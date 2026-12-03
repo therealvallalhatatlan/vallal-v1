@@ -1,0 +1,231 @@
+import { NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
+import { z } from "zod";
+
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getUserFromToken, parseBearerToken } from "@/lib/auth";
+import { guardWriteOperation } from "@/lib/systemGuard";
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { buildCheckoutMetadata } from "@/lib/stripeAttribution";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const stripeKey = process.env.STRIPE_SECRET_KEY;
+const stripe = stripeKey
+  ? new Stripe(stripeKey, { apiVersion: "2025-07-30.basil" })
+  : null;
+
+const PRODUCT_PRICE_HUF = 11900;
+const FOXPOST_FEE_HUF = 2500;
+const NOTIFICATION_PRODUCT_NAME = "VAKNYÚL / 2026";
+
+const schema = z.object({
+  orderFor: z.enum(["self", "gift"]),
+  recipientName: z.string().trim().max(120).default(""),
+  profile: z.enum(["masculine", "feminine", "neutral", "surprise"]),
+  profileDetails: z.string().trim().max(500).default(""),
+  ownedBooks: z.enum(["none", "book1", "book2", "both", "unknown"]),
+  deliveryMethod: z.enum(["dead-drop", "postaautomata", "personal"]),
+  city: z.string().trim().min(1).max(100),
+  pickupPoint: z.string().trim().max(240).default(""),
+  giftMessage: z.string().trim().max(500).default(""),
+  customerName: z.string().trim().min(1).max(120),
+  customerEmail: z.string().trim().email().max(254),
+  customerPhone: z.string().trim().min(8).max(40),
+  consent: z.literal(true),
+});
+
+function toSafeMetadata(input: z.infer<typeof schema>, shippingAmountHuf: number) {
+  return {
+    source: "vaknyul_2026",
+    campaign: "vaknyul-2026",
+    orderFor: input.orderFor,
+    recipientName: input.recipientName,
+    profile: input.profile,
+    profileDetails: input.profileDetails,
+    ownedBooks: input.ownedBooks,
+    deliveryMethod: input.deliveryMethod,
+    city: input.city,
+    pickupPoint: input.pickupPoint,
+    giftMessage: input.giftMessage,
+    customerName: input.customerName,
+    customerPhone: input.customerPhone,
+    shippingAmountHuf,
+    totalAmountHuf: PRODUCT_PRICE_HUF + shippingAmountHuf,
+    consentAt: new Date().toISOString(),
+  };
+}
+
+export async function POST(req: NextRequest) {
+  const guarded = await guardWriteOperation(req);
+  if (guarded) return guarded;
+
+  const rate = checkRateLimit("vaknyul-2026:" + getClientIp(req), 5, 60 * 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfterSeconds: rate.retryAfterSeconds },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds), "Cache-Control": "no-store" } },
+    );
+  }
+
+  let input: z.infer<typeof schema>;
+  try {
+    input = schema.parse(await req.json());
+  } catch {
+    return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
+  }
+
+  if (input.orderFor === "gift" && !input.recipientName) {
+    return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
+  }
+  if (input.deliveryMethod === "postaautomata" && !input.pickupPoint) {
+    return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
+  }
+
+  if (!stripe) {
+    return NextResponse.json({ error: "payment_unavailable" }, { status: 503 });
+  }
+
+  const token = parseBearerToken(req.headers);
+  const user = token ? await getUserFromToken(token) : null;
+  const shippingAmountHuf = input.deliveryMethod === "postaautomata" ? FOXPOST_FEE_HUF : 0;
+  const metadata = toSafeMetadata(input, shippingAmountHuf);
+  const db = supabaseAdmin();
+  let orderId: string | null = null;
+
+  try {
+    const { data: order, error: orderError } = await db
+      .from("shop_orders")
+      .insert({
+        order_type: "merch",
+        status: "pending",
+        currency: "huf",
+        subtotal_amount: PRODUCT_PRICE_HUF * 100,
+        customer_email: input.customerEmail.toLowerCase(),
+        user_id: user?.id ?? null,
+        metadata,
+      })
+      .select("id")
+      .single();
+
+    if (orderError || !order) {
+      console.error("[vaknyul-2026] order draft insert failed", orderError);
+      return NextResponse.json({ error: "order_save_failed" }, { status: 500 });
+    }
+    orderId = order.id;
+
+    const { error: itemError } = await db.from("shop_order_items").insert({
+      order_id: order.id,
+      product_id: "vaknyul-2026",
+      product_type: "mystery-box",
+      product_name: NOTIFICATION_PRODUCT_NAME,
+      variant_id: null,
+      quantity: 1,
+      unit_amount: PRODUCT_PRICE_HUF * 100,
+      preorder_campaign_slug: null,
+      metadata: {
+        campaign: "vaknyul-2026",
+        deliveryMethod: input.deliveryMethod,
+        shippingAmountHuf,
+      },
+    });
+
+    if (itemError) {
+      console.error("[vaknyul-2026] order item insert failed", itemError);
+      await db.from("shop_orders").delete().eq("id", order.id);
+      return NextResponse.json({ error: "order_save_failed" }, { status: 500 });
+    }
+
+    const checkoutMetadata = await buildCheckoutMetadata(
+      req,
+      {
+        orderType: "merch",
+        source: "vaknyul_2026",
+        product_id: "vaknyul-2026",
+        deliveryMethod: input.deliveryMethod,
+        shippingAmount: String(shippingAmountHuf * 100),
+        totalAmount: String((PRODUCT_PRICE_HUF + shippingAmountHuf) * 100),
+        campaign: "vaknyul-2026",
+      },
+      {
+        orderId: order.id,
+        cartSummary: "vaknyul-2026x1;delivery:" + input.deliveryMethod,
+        userUuid: user?.id ?? null,
+      },
+    );
+
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      {
+        price_data: {
+          currency: "huf",
+          product_data: {
+            name: NOTIFICATION_PRODUCT_NAME,
+            description: "Összeállított titkos téli csomag. A tartalom meglepetés.",
+          },
+          unit_amount: PRODUCT_PRICE_HUF * 100,
+        },
+        quantity: 1,
+      },
+    ];
+
+    if (shippingAmountHuf > 0) {
+      lineItems.push({
+        price_data: {
+          currency: "huf",
+          product_data: { name: "Foxpost kézbesítés" },
+          unit_amount: shippingAmountHuf * 100,
+        },
+        quantity: 1,
+      });
+    }
+
+    const origin = (
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.NEXT_PUBLIC_BASE_URL ||
+      "https://www.vallalhatatlan.online"
+    ).replace(/\/+$/, "");
+
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      currency: "huf",
+      locale: "hu",
+      payment_method_types: ["card"],
+      billing_address_collection: "auto",
+      customer_email: input.customerEmail.toLowerCase(),
+      line_items: lineItems,
+      success_url: origin + "/shop/order/success?session_id={CHECKOUT_SESSION_ID}&source=vaknyul",
+      cancel_url: origin + "/karacsony-2026?payment=cancelled",
+      client_reference_id: order.id,
+      metadata: checkoutMetadata,
+      payment_intent_data: {
+        metadata: checkoutMetadata,
+        receipt_email: input.customerEmail.toLowerCase(),
+      },
+    });
+
+    const { error: updateError } = await db
+      .from("shop_orders")
+      .update({
+        stripe_checkout_session_id: session.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id);
+
+    if (updateError) throw updateError;
+
+    return NextResponse.json({ ok: true, url: session.url });
+  } catch (error) {
+    console.error("[vaknyul-2026] checkout creation failed", error);
+    if (orderId) {
+      await db
+        .from("shop_orders")
+        .update({
+          status: "payment_failed",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orderId);
+    }
+    return NextResponse.json({ error: "checkout_failed" }, { status: 502 });
+  }
+}
