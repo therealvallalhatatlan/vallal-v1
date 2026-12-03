@@ -7,6 +7,8 @@ import { getUserFromToken, parseBearerToken } from "@/lib/auth";
 import { guardWriteOperation } from "@/lib/systemGuard";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { buildCheckoutMetadata } from "@/lib/stripeAttribution";
+import { formatFoxpostPickupPoint, foxpostPickupPointMetadata, parseFoxpostPickupPoint } from "@/lib/foxpost";
+import type { FoxpostPickupPoint } from "@/types/foxpost";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,8 +18,7 @@ const stripe = stripeKey
   ? new Stripe(stripeKey, { apiVersion: "2025-07-30.basil" })
   : null;
 
-const PRODUCT_PRICE_HUF = 11900;
-const FOXPOST_FEE_HUF = 2500;
+const PRODUCT_PRICE_HUF = 12000;
 const NOTIFICATION_PRODUCT_NAME = "VAKNYÚL / 2026";
 
 const schema = z.object({
@@ -26,18 +27,22 @@ const schema = z.object({
   profile: z.enum(["masculine", "feminine", "neutral", "surprise"]),
   profileDetails: z.string().trim().max(500).default(""),
   ownedBooks: z.enum(["none", "book1", "book2", "both", "unknown"]),
-  deliveryMethod: z.enum(["dead-drop", "postaautomata", "personal"]),
-  distributionCellId: z.string().trim().max(64).default(""),
-  city: z.string().trim().min(1).max(100),
+  deliveryMethod: z.enum(["dead-drop", "postaautomata"]),
+  city: z.string().trim().max(100).default(""),
   pickupPoint: z.string().trim().max(240).default(""),
+  foxpostPickupPoint: z.unknown().optional(),
   giftMessage: z.string().trim().max(500).default(""),
   customerName: z.string().trim().min(1).max(120),
   customerEmail: z.string().trim().email().max(254),
-  customerPhone: z.string().trim().min(8).max(40),
+  customerPhone: z.string().trim().max(40).default(""),
   consent: z.literal(true),
 });
 
-function toSafeMetadata(input: z.infer<typeof schema>, shippingAmountHuf: number) {
+function toSafeMetadata(
+  input: z.infer<typeof schema>,
+  foxpostPoint: FoxpostPickupPoint | null,
+) {
+  const foxpostMetadata = foxpostPoint ? foxpostPickupPointMetadata(foxpostPoint) : {};
   return {
     source: "vaknyul_2026",
     campaign: "vaknyul-2026",
@@ -47,16 +52,16 @@ function toSafeMetadata(input: z.infer<typeof schema>, shippingAmountHuf: number
     profileDetails: input.profileDetails,
     ownedBooks: input.ownedBooks,
     deliveryMethod: input.deliveryMethod,
-    distributionCellId: input.distributionCellId,
-    city: input.city,
-    pickupPoint: input.pickupPoint,
+    city: foxpostPoint?.city || input.city,
+    pickupPoint: foxpostPoint ? formatFoxpostPickupPoint(foxpostPoint) : "",
+    ...foxpostMetadata,
     giftMessage: input.giftMessage,
     customerName: input.customerName,
     customerPhone: input.customerPhone,
-    shippingAmount: shippingAmountHuf * 100,
-    totalAmount: (PRODUCT_PRICE_HUF + shippingAmountHuf) * 100,
-    shippingAmountHuf,
-    totalAmountHuf: PRODUCT_PRICE_HUF + shippingAmountHuf,
+    shippingAmount: 0,
+    totalAmount: PRODUCT_PRICE_HUF * 100,
+    shippingAmountHuf: 0,
+    totalAmountHuf: PRODUCT_PRICE_HUF,
     consentAt: new Date().toISOString(),
   };
 }
@@ -83,10 +88,15 @@ export async function POST(req: NextRequest) {
   if (input.orderFor === "gift" && !input.recipientName) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
-  if (input.deliveryMethod === "postaautomata" && !input.pickupPoint) {
+  if (input.deliveryMethod === "dead-drop" && !["Buda", "Pest"].includes(input.city)) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
-  if (input.deliveryMethod === "personal" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.distributionCellId)) {
+
+  const foxpostPoint = input.deliveryMethod === "postaautomata"
+    ? parseFoxpostPickupPoint(input.foxpostPickupPoint)
+    : null;
+
+  if (input.deliveryMethod === "postaautomata" && !foxpostPoint) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
 
@@ -96,35 +106,18 @@ export async function POST(req: NextRequest) {
 
   const token = parseBearerToken(req.headers);
   const user = token ? await getUserFromToken(token) : null;
-  const shippingAmountHuf = input.deliveryMethod === "postaautomata" ? FOXPOST_FEE_HUF : 0;
+  const shippingAmountHuf = 0;
   const db = supabaseAdmin();
   let orderId: string | null = null;
-  let checkoutInput = input;
+  const checkoutInput = foxpostPoint
+    ? {
+        ...input,
+        city: foxpostPoint.city,
+        pickupPoint: formatFoxpostPickupPoint(foxpostPoint),
+      }
+    : input;
 
-  if (input.deliveryMethod === "personal") {
-    const { data: pickupCell, error: pickupCellError } = await db
-      .from("distribution_cells")
-      .select("id, name, city, pickup_public_name, pickup_area")
-      .eq("id", input.distributionCellId)
-      .eq("status", "active")
-      .eq("pickup_enabled", true)
-      .maybeSingle();
-
-    if (pickupCellError) {
-      console.error("[vaknyul-2026] pickup point validation failed", pickupCellError);
-      return NextResponse.json({ error: "pickup_points_unavailable" }, { status: 500 });
-    }
-    if (!pickupCell) {
-      return NextResponse.json({ error: "pickup_point_unavailable" }, { status: 400 });
-    }
-    checkoutInput = {
-      ...input,
-      city: pickupCell.city,
-      pickupPoint: [pickupCell.pickup_public_name?.trim() || pickupCell.name, pickupCell.pickup_area, pickupCell.city].filter(Boolean).join(" · "),
-    };
-  }
-
-  const metadata = toSafeMetadata(checkoutInput, shippingAmountHuf);
+  const metadata = toSafeMetadata(checkoutInput, foxpostPoint);
 
   try {
     const { data: order, error: orderError } = await db
@@ -159,8 +152,8 @@ export async function POST(req: NextRequest) {
       metadata: {
         campaign: "vaknyul-2026",
         deliveryMethod: input.deliveryMethod,
-        shippingAmountHuf,
-        distributionCellId: checkoutInput.deliveryMethod === "personal" ? checkoutInput.distributionCellId : null,
+        shippingAmountHuf: 0,
+        pickupPointId: foxpostPoint?.destinationId ?? null,
       },
     });
 
@@ -177,12 +170,12 @@ export async function POST(req: NextRequest) {
         source: "vaknyul_2026",
         product_id: "vaknyul-2026",
         deliveryMethod: checkoutInput.deliveryMethod,
-        distributionCellId: checkoutInput.deliveryMethod === "personal" ? checkoutInput.distributionCellId : "",
         pickupPoint: checkoutInput.pickupPoint,
         city: checkoutInput.city,
-        shippingAmount: String(shippingAmountHuf * 100),
-        totalAmount: String((PRODUCT_PRICE_HUF + shippingAmountHuf) * 100),
+        shippingAmount: "0",
+        totalAmount: String(PRODUCT_PRICE_HUF * 100),
         campaign: "vaknyul-2026",
+        ...(foxpostPoint ? foxpostPickupPointMetadata(foxpostPoint) : {}),
       },
       {
         orderId: order.id,
@@ -197,24 +190,13 @@ export async function POST(req: NextRequest) {
           currency: "huf",
           product_data: {
             name: NOTIFICATION_PRODUCT_NAME,
-            description: "Összeállított titkos téli csomag. A tartalom meglepetés.",
+            description: "Összeállított titkos téli csomag. A tartalom meglepetés. A Foxpost szállítás díja benne van az árban.",
           },
           unit_amount: PRODUCT_PRICE_HUF * 100,
         },
         quantity: 1,
       },
     ];
-
-    if (shippingAmountHuf > 0) {
-      lineItems.push({
-        price_data: {
-          currency: "huf",
-          product_data: { name: "Foxpost kézbesítés" },
-          unit_amount: shippingAmountHuf * 100,
-        },
-        quantity: 1,
-      });
-    }
 
     const origin = (
       process.env.NEXT_PUBLIC_SITE_URL ||
