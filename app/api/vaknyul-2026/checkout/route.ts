@@ -53,6 +53,8 @@ function toSafeMetadata(input: z.infer<typeof schema>, shippingAmountHuf: number
     giftMessage: input.giftMessage,
     customerName: input.customerName,
     customerPhone: input.customerPhone,
+    shippingAmount: shippingAmountHuf * 100,
+    totalAmount: (PRODUCT_PRICE_HUF + shippingAmountHuf) * 100,
     shippingAmountHuf,
     totalAmountHuf: PRODUCT_PRICE_HUF + shippingAmountHuf,
     consentAt: new Date().toISOString(),
