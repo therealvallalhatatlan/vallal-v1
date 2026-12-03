@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Snowflake } from "lucide-react";
 
 type Answers = {
@@ -11,6 +11,7 @@ type Answers = {
   profileDetails: string;
   ownedBooks: "none" | "book1" | "book2" | "both" | "unknown" | "";
   deliveryMethod: "dead-drop" | "postaautomata" | "personal" | "";
+  distributionCellId: string;
   city: string;
   pickupPoint: string;
   giftMessage: string;
@@ -22,7 +23,7 @@ type Answers = {
 
 const empty: Answers = {
   orderFor: "", recipientName: "", profile: "", profileDetails: "",
-  ownedBooks: "", deliveryMethod: "", city: "", pickupPoint: "",
+  ownedBooks: "", deliveryMethod: "", distributionCellId: "", city: "", pickupPoint: "",
   giftMessage: "", customerName: "", customerEmail: "", customerPhone: "",
   consent: false,
 };
@@ -67,11 +68,32 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+type PickupPoint = { id: string; name: string; city: string; countryCode: string; area: string | null; description: string | null };
+
 export default function VaknyulOrderFlow() {
   const [a, setA] = useState<Answers>(empty);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>([]);
+  const [pickupLoading, setPickupLoading] = useState(false);
+  const [pickupUnavailable, setPickupUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (step !== 4 || a.deliveryMethod !== "personal") return;
+    let cancelled = false;
+    setPickupLoading(true);
+    setPickupUnavailable(false);
+    fetch("/api/shop/pickup-points", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !Array.isArray(payload?.pickupPoints)) throw new Error("pickup_points_unavailable");
+        if (!cancelled) setPickupPoints(payload.pickupPoints);
+      })
+      .catch(() => { if (!cancelled) setPickupUnavailable(true); })
+      .finally(() => { if (!cancelled) setPickupLoading(false); });
+    return () => { cancelled = true; };
+  }, [step, a.deliveryMethod]);
 
   const flakes = useMemo(() => Array.from({ length: 48 }, (_, i) => ({
     left: (i * 37 + 11) % 100,
@@ -118,7 +140,8 @@ export default function VaknyulOrderFlow() {
     if (step === 2 && !a.ownedBooks) return "Jelöld meg, melyik kötet van már meg.";
     if (step === 3 && !a.deliveryMethod) return "Válassz kézbesítési módot.";
     if (step === 4) {
-      if (!a.city.trim()) return "Írd meg, melyik városban találjon meg a küldemény.";
+      if (a.deliveryMethod === "personal" && !a.distributionCellId) return "Válassz egy aktív disztribútori átvételi pontot.";
+      if (a.deliveryMethod !== "personal" && !a.city.trim()) return "Írd meg, melyik városban találjon meg a küldemény.";
       if (a.deliveryMethod === "postaautomata" && !a.pickupPoint.trim()) return "Add meg a Foxpost automata nevét vagy címét.";
     }
     if (step === 6) {
@@ -268,17 +291,45 @@ export default function VaknyulOrderFlow() {
                 <Choice active={a.deliveryMethod === "personal"} title="Disztrónyúl" description="Személyes vagy közösségi átvétel egy helyi nyúlnál." meta="0 FT" onClick={() => set("deliveryMethod", "personal")} />
               </> : null}
 
-              {step === 4 ? <>
-                <label className="block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Város
-                  <input className={fieldClass} list="vaknyul-cities" maxLength={100} value={a.city} onChange={(e) => set("city", e.target.value)} placeholder="Budapest, Pécs, Szeged..." />
-                  <datalist id="vaknyul-cities"><option value="Budapest" /><option value="Pécs" /><option value="Szeged" /><option value="Debrecen" /><option value="Győr" /><option value="London" /></datalist>
-                </label>
-                {a.deliveryMethod === "postaautomata" ? <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Foxpost automata / csomagpont
-                  <input className={fieldClass} maxLength={240} value={a.pickupPoint} onChange={(e) => set("pickupPoint", e.target.value)} placeholder="Automata neve vagy címe" />
-                </label> : <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Környék / átvételi pont <span className="text-zinc-700">/ nem kötelező</span>
-                  <input className={fieldClass} maxLength={240} value={a.pickupPoint} onChange={(e) => set("pickupPoint", e.target.value)} placeholder={a.deliveryMethod === "personal" ? "Ismert disztrónyúl vagy találkozási pont" : "Városrész vagy egyeztetési támpont"} />
-                </label>}
-              </> : null}
+              {step === 4 ? (
+                a.deliveryMethod === "personal" ? (
+                  <div className="space-y-2.5">
+                    {pickupLoading ? <p className="border border-zinc-800 px-3 py-4 font-mono text-[10px] text-zinc-500">ÁTVÉTELI PONTOK KERESÉSE...</p> : null}
+                    {pickupUnavailable ? <p role="alert" className="border border-amber-200/20 bg-amber-100/[0.04] px-3 py-4 text-[11px] leading-relaxed text-amber-100/80">Most nem sikerült betölteni az aktív disztribútori pontokat. Lépj vissza, és válassz másik kézbesítést.</p> : null}
+                    {!pickupLoading && !pickupUnavailable && pickupPoints.length === 0 ? <p className="border border-zinc-800 px-3 py-4 text-[11px] leading-relaxed text-zinc-500">Jelenleg nincs aktív, személyes átvételre beállított pont. Lépj vissza, és válassz dead drop vagy Foxpost kézbesítést.</p> : null}
+                    {pickupPoints.map((point) => (
+                      <Choice
+                        key={point.id}
+                        active={a.distributionCellId === point.id}
+                        title={point.name}
+                        description={[point.city, point.area, point.description].filter(Boolean).join(" · ")}
+                        meta={point.countryCode || "PONT"}
+                        onClick={() => {
+                          setA((current) => ({
+                            ...current,
+                            distributionCellId: point.id,
+                            city: point.city,
+                            pickupPoint: [point.area, point.description].filter(Boolean).join(" · "),
+                          }));
+                          setError("");
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <label className="block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Város
+                      <input className={fieldClass} list="vaknyul-cities" maxLength={100} value={a.city} onChange={(e) => set("city", e.target.value)} placeholder="Budapest, Pécs, Szeged..." />
+                      <datalist id="vaknyul-cities"><option value="Budapest" /><option value="Pécs" /><option value="Szeged" /><option value="Debrecen" /><option value="Győr" /><option value="London" /></datalist>
+                    </label>
+                    {a.deliveryMethod === "postaautomata" ? <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Foxpost automata / csomagpont
+                      <input className={fieldClass} maxLength={240} value={a.pickupPoint} onChange={(e) => set("pickupPoint", e.target.value)} placeholder="Automata neve vagy címe" />
+                    </label> : <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Környék / átvételi pont <span className="text-zinc-700">/ nem kötelező</span>
+                      <input className={fieldClass} maxLength={240} value={a.pickupPoint} onChange={(e) => set("pickupPoint", e.target.value)} placeholder="Városrész vagy egyeztetési támpont" />
+                    </label>}
+                  </>
+                )
+              ) : null}
 
               {step === 5 ? <label className="block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">
                 {a.orderFor === "gift" ? "Üzenet az ajándékozottnak" : "Megjegyzés V.-nek"} <span className="text-zinc-700">/ nem kötelező</span>
