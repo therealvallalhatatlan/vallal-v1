@@ -1,8 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Snowflake } from "lucide-react";
+import { FoxpostPickupPointSelector } from "@/components/foxpost/FoxpostPickupPointSelector";
+import { formatFoxpostPickupPoint } from "@/lib/foxpost";
+import type { FoxpostPickupPoint } from "@/types/foxpost";
 
 type Answers = {
   orderFor: "self" | "gift" | "";
@@ -10,10 +13,10 @@ type Answers = {
   profile: "masculine" | "feminine" | "neutral" | "surprise" | "";
   profileDetails: string;
   ownedBooks: "none" | "book1" | "book2" | "both" | "unknown" | "";
-  deliveryMethod: "dead-drop" | "postaautomata" | "personal" | "";
-  distributionCellId: string;
+  deliveryMethod: "dead-drop" | "postaautomata" | "";
   city: string;
   pickupPoint: string;
+  foxpostPickupPoint: FoxpostPickupPoint | null;
   giftMessage: string;
   customerName: string;
   customerEmail: string;
@@ -23,7 +26,7 @@ type Answers = {
 
 const empty: Answers = {
   orderFor: "", recipientName: "", profile: "", profileDetails: "",
-  ownedBooks: "", deliveryMethod: "", distributionCellId: "", city: "", pickupPoint: "",
+  ownedBooks: "", deliveryMethod: "", city: "", pickupPoint: "", foxpostPickupPoint: null,
   giftMessage: "", customerName: "", customerEmail: "", customerPhone: "",
   consent: false,
 };
@@ -68,32 +71,12 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-type PickupPoint = { id: string; name: string; city: string; countryCode: string; area: string | null; description: string | null };
-
 export default function VaknyulOrderFlow() {
   const [a, setA] = useState<Answers>(empty);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>([]);
-  const [pickupLoading, setPickupLoading] = useState(false);
-  const [pickupUnavailable, setPickupUnavailable] = useState(false);
 
-  useEffect(() => {
-    if (step !== 4 || a.deliveryMethod !== "personal") return;
-    let cancelled = false;
-    setPickupLoading(true);
-    setPickupUnavailable(false);
-    fetch("/api/shop/pickup-points", { cache: "no-store" })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !Array.isArray(payload?.pickupPoints)) throw new Error("pickup_points_unavailable");
-        if (!cancelled) setPickupPoints(payload.pickupPoints);
-      })
-      .catch(() => { if (!cancelled) setPickupUnavailable(true); })
-      .finally(() => { if (!cancelled) setPickupLoading(false); });
-    return () => { cancelled = true; };
-  }, [step, a.deliveryMethod]);
 
   const flakes = useMemo(() => Array.from({ length: 48 }, (_, i) => ({
     left: (i * 37 + 11) % 100,
@@ -108,8 +91,7 @@ export default function VaknyulOrderFlow() {
     setError("");
   };
 
-  const deliveryFee = a.deliveryMethod === "postaautomata" ? 2500 : 0;
-  const total = 11900 + deliveryFee;
+  const total = 12000;
 
   const answerFor = (index: number) => {
     if (index === 0) return a.orderFor === "gift" ? "Ajándékba" : "Magamnak";
@@ -122,12 +104,16 @@ export default function VaknyulOrderFlow() {
       return names[a.ownedBooks] || "";
     }
     if (index === 3) {
-      const names: Record<string, string> = { "dead-drop": "Dead drop / hálózati átadás", postaautomata: "Foxpost automata · +2 500 Ft", personal: "Disztrónyúl / személyes átvétel" };
+      const names: Record<string, string> = { "dead-drop": "Dead Drop · Budapest", postaautomata: "Foxpost automata · a szállítás benne van az árban" };
       return names[a.deliveryMethod] || "";
     }
-    if (index === 4) return a.city + (a.pickupPoint ? " · " + a.pickupPoint : "");
+    if (index === 4) {
+      return a.deliveryMethod === "dead-drop"
+        ? "Budapest · " + a.city
+        : [a.foxpostPickupPoint?.name, a.foxpostPickupPoint?.address].filter(Boolean).join(" · ");
+    }
     if (index === 5) return a.giftMessage || "Nem kérek külön üzenetet.";
-    if (index === 6) return a.customerName + " · " + a.customerEmail;
+    if (index === 6) return a.customerName + " · " + a.customerEmail + (a.customerPhone ? " · " + a.customerPhone : "");
     return "";
   };
 
@@ -140,14 +126,12 @@ export default function VaknyulOrderFlow() {
     if (step === 2 && !a.ownedBooks) return "Jelöld meg, melyik kötet van már meg.";
     if (step === 3 && !a.deliveryMethod) return "Válassz kézbesítési módot.";
     if (step === 4) {
-      if (a.deliveryMethod === "personal" && !a.distributionCellId) return "Válassz egy aktív disztribútori átvételi pontot.";
-      if (a.deliveryMethod !== "personal" && !a.city.trim()) return "Írd meg, melyik városban találjon meg a küldemény.";
-      if (a.deliveryMethod === "postaautomata" && !a.pickupPoint.trim()) return "Add meg a Foxpost automata nevét vagy címét.";
+      if (a.deliveryMethod === "dead-drop" && !["Buda", "Pest"].includes(a.city)) return "Válaszd ki, Budán vagy Pesten legyen a Dead Drop átadás.";
+      if (a.deliveryMethod === "postaautomata" && !a.foxpostPickupPoint?.destinationId) return "Válassz ki egy Foxpost automatát a térképen.";
     }
     if (step === 6) {
       if (!a.customerName.trim()) return "Add meg a nevedet.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.customerEmail.trim())) return "Adj meg egy érvényes e-mail-címet.";
-      if (a.customerPhone.trim().replace(/[^\d+]/g, "").length < 8) return "Add meg a telefonszámodat is.";
     }
     if (step === 7 && !a.consent) return "A rendeléshez fogadd el az adatkezelési tájékoztatót.";
     return "";
@@ -200,7 +184,7 @@ export default function VaknyulOrderFlow() {
     "@media(prefers-reduced-motion:reduce){.vaknyul-snow span{animation:none;top:5vh}}";
 
   return (
-    <main className="vaknyul-page relative min-h-[100svh] overflow-hidden bg-[#050706] text-zinc-100">
+    <main className="vaknyul-page relative min-h-[100svh] bg-[#050706] text-zinc-100">
       <div className="vaknyul-snow" aria-hidden="true">
         {flakes.map((f, i) => (
           <span key={i} style={{ left: f.left + "%", animationDelay: f.delay + "s", animationDuration: f.duration + "s", fontSize: f.size + "px", opacity: f.opacity }}>
@@ -233,7 +217,7 @@ export default function VaknyulOrderFlow() {
               <span>RENDELÉSI PROTOKOLL</span><span className="text-lime-100/70">{String(step + 1).padStart(2, "0")} / 08</span>
             </div>
             <div className="mt-3 h-[2px] w-full bg-zinc-800"><div className="h-full bg-lime-200 transition-all duration-500" style={{ width: ((step + 1) / 8) * 100 + "%" }} /></div>
-            <p className="mt-3 font-mono text-[8px] tracking-[0.12em] text-zinc-700">TITKOS TÉLI KÜLDEMÉNY · 11 900 FT + KÉZBESÍTÉS</p>
+            <p className="mt-3 font-mono text-[8px] tracking-[0.12em] text-zinc-700">TITKOS TÉLI KÜLDEMÉNY · 12 000 FT · SZÁLLÍTÁS BENNE</p>
           </div>
 
           {step > 0 ? (
@@ -256,11 +240,11 @@ export default function VaknyulOrderFlow() {
                 {step === 0 ? "Nem kell tudnod, mi van a dobozban. Csak azt, hogy kinek szánjuk."
                   : step === 1 ? "Nem személyiségteszt. Egy irányt keresünk, hogy ne teljesen vakon válogassunk."
                   : step === 2 ? "Nem szeretnénk ugyanazt kétszer küldeni. A többit nem áruljuk el."
-                  : step === 3 ? "Három út vezet ki innen. Válaszd ki, melyiken érkezzen a küldemény."
-                  : step === 4 ? "Csak annyira pontosan, hogy megtaláljuk a megfelelő átadási pontot."
+                  : step === 3 ? "Két út vezet ki innen. Válaszd ki, melyiken érkezzen a küldemény."
+                  : step === 4 ? (a.deliveryMethod === "dead-drop" ? "A Dead Drop egyelőre csak Budapesten érhető el. Elég kiválasztanod, Buda vagy Pest legyen." : "Válaszd ki a pontos Foxpost automatát a térképen. A kézbesítés díja már benne van a 12 000 Ft-os árban.")
                   : step === 5 ? "Pár mondat is elég. A dobozba kerül, nem a nyilvánosság elé."
-                  : step === 6 ? "A fizetési visszaigazolást és a küldemény részleteit ide küldjük."
-                  : "Ellenőrizd az adatokat. A csomag ára 11 900 Ft, a Foxpost kézbesítés külön tétel."}
+                  : step === 6 ? "A fizetési visszaigazolást és a küldemény részleteit az e-mail-címedre küldjük."
+                  : "Ellenőrizd az adatokat. A csomag ára 12 000 Ft, a Foxpost szállítási díját is tartalmazza."}
               </p>
             </div>
 
@@ -290,48 +274,41 @@ export default function VaknyulOrderFlow() {
               </> : null}
 
               {step === 3 ? <>
-                <Choice active={a.deliveryMethod === "dead-drop"} title="Dead drop" description="Rejtett, előre egyeztetett átadás a hálózaton keresztül." meta="0 FT" onClick={() => set("deliveryMethod", "dead-drop")} />
-                <Choice active={a.deliveryMethod === "postaautomata"} title="Foxpost / csomagautomata" description="Belföldi automata vagy csomagpont." meta="+2 500 FT" onClick={() => set("deliveryMethod", "postaautomata")} />
-                <Choice active={a.deliveryMethod === "personal"} title="Disztrónyúl" description="Személyes vagy közösségi átvétel egy helyi nyúlnál." meta="0 FT" onClick={() => set("deliveryMethod", "personal")} />
+                <Choice active={a.deliveryMethod === "dead-drop"} title="Dead Drop" description="Budapesten, előre egyeztetett átadás a hálózaton keresztül." meta="BUDAPEST" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "dead-drop", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
+                <Choice active={a.deliveryMethod === "postaautomata"} title="Foxpost automata" description="Válaszd ki a pontos automatát a térképen. A szállítás díja benne van a csomag árában." meta="BENNE VAN" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "postaautomata", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
               </> : null}
 
               {step === 4 ? (
-                a.deliveryMethod === "personal" ? (
+                a.deliveryMethod === "dead-drop" ? (
                   <div className="space-y-2.5">
-                    {pickupLoading ? <p className="border border-zinc-800 px-3 py-4 font-mono text-[10px] text-zinc-500">ÁTVÉTELI PONTOK KERESÉSE...</p> : null}
-                    {pickupUnavailable ? <p role="alert" className="border border-amber-200/20 bg-amber-100/[0.04] px-3 py-4 text-[11px] leading-relaxed text-amber-100/80">Most nem sikerült betölteni az aktív disztribútori pontokat. Lépj vissza, és válassz másik kézbesítést.</p> : null}
-                    {!pickupLoading && !pickupUnavailable && pickupPoints.length === 0 ? <p className="border border-zinc-800 px-3 py-4 text-[11px] leading-relaxed text-zinc-500">Jelenleg nincs aktív, személyes átvételre beállított pont. Lépj vissza, és válassz dead drop vagy Foxpost kézbesítést.</p> : null}
-                    {pickupPoints.map((point) => (
-                      <Choice
-                        key={point.id}
-                        active={a.distributionCellId === point.id}
-                        title={point.name}
-                        description={[point.city, point.area, point.description].filter(Boolean).join(" · ")}
-                        meta={point.countryCode || "PONT"}
-                        onClick={() => {
-                          setA((current) => ({
-                            ...current,
-                            distributionCellId: point.id,
-                            city: point.city,
-                            pickupPoint: [point.name, point.area, point.description].filter(Boolean).join(" · "),
-                          }));
-                          setError("");
-                        }}
-                      />
-                    ))}
+                    <p className="border border-zinc-800 bg-black/35 px-3 py-3 text-[11px] leading-relaxed text-zinc-500">
+                      A pontos átadási részleteket később egyeztetjük. Most csak azt jelöld meg, melyik oldalon vagy.
+                    </p>
+                    <Choice active={a.city === "Buda"} title="Buda" description="Budai átadási körzet." onClick={() => set("city", "Buda")} />
+                    <Choice active={a.city === "Pest"} title="Pest" description="Pesti átadási körzet." onClick={() => set("city", "Pest")} />
                   </div>
                 ) : (
-                  <>
-                    <label className="block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Város
-                      <input className={fieldClass} list="vaknyul-cities" maxLength={100} value={a.city} onChange={(e) => set("city", e.target.value)} placeholder="Budapest, Pécs, Szeged..." />
-                      <datalist id="vaknyul-cities"><option value="Budapest" /><option value="Pécs" /><option value="Szeged" /><option value="Debrecen" /><option value="Győr" /><option value="London" /></datalist>
-                    </label>
-                    {a.deliveryMethod === "postaautomata" ? <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Foxpost automata / csomagpont
-                      <input className={fieldClass} maxLength={240} value={a.pickupPoint} onChange={(e) => set("pickupPoint", e.target.value)} placeholder="Automata neve vagy címe" />
-                    </label> : <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Környék / átvételi pont <span className="text-zinc-700">/ nem kötelező</span>
-                      <input className={fieldClass} maxLength={240} value={a.pickupPoint} onChange={(e) => set("pickupPoint", e.target.value)} placeholder="Városrész vagy egyeztetési támpont" />
-                    </label>}
-                  </>
+                  <div>
+                    <FoxpostPickupPointSelector onChange={(point) => {
+                      setA((current) => ({
+                        ...current,
+                        foxpostPickupPoint: point,
+                        pickupPoint: formatFoxpostPickupPoint(point),
+                        city: point.city,
+                      }));
+                      setError("");
+                    }} />
+                    {a.foxpostPickupPoint ? (
+                      <div className="mt-3 border border-lime-200/30 bg-lime-200/[0.04] p-3">
+                        <p className="text-[9px] uppercase tracking-[0.18em] text-lime-100/60">KIVÁLASZTOTT FOXPOST AUTOMATA</p>
+                        <p className="mt-2 text-xs font-semibold text-zinc-100">{a.foxpostPickupPoint.variant} · {a.foxpostPickupPoint.destinationId}</p>
+                        <p className="mt-1 text-sm text-zinc-200">{a.foxpostPickupPoint.name}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-500">{a.foxpostPickupPoint.address}</p>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-[11px] leading-relaxed text-amber-200/80">A továbblépéshez válassz ki egy automatát a Foxpost keresőben.</p>
+                    )}
+                  </div>
                 )
               ) : null}
 
@@ -347,7 +324,7 @@ export default function VaknyulOrderFlow() {
                 <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">E-mail-cím
                   <input className={fieldClass} autoComplete="email" type="email" maxLength={254} value={a.customerEmail} onChange={(e) => set("customerEmail", e.target.value)} placeholder="email@pelda.hu" />
                 </label>
-                <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Telefonszám
+                <label className="mt-4 block font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Telefonszám <span className="text-zinc-700">/ opcionális</span>
                   <input className={fieldClass} autoComplete="tel" inputMode="tel" type="tel" maxLength={40} value={a.customerPhone} onChange={(e) => set("customerPhone", e.target.value)} placeholder="+36 30 123 4567" />
                 </label>
               </> : null}
@@ -356,20 +333,20 @@ export default function VaknyulOrderFlow() {
                 <div className="space-y-3 border border-zinc-800 bg-black/45 p-4">
                   <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-3">
                     <div><p className="font-mono text-[8px] tracking-[0.16em] text-zinc-600">TITKOS TÉLI KÜLDEMÉNY</p><p className="mt-1 text-[14px] font-semibold text-zinc-100">VAKNYÚL / 2026</p></div>
-                    <p className="font-mono text-[13px] text-lime-100">11 900 Ft</p>
+                    <p className="font-mono text-[13px] text-lime-100">12 000 Ft</p>
                   </div>
                   <SummaryRow label="Címzett" value={a.orderFor === "gift" ? a.recipientName : a.customerName} />
                   <SummaryRow label="Irány" value={answerFor(1)} />
                   <SummaryRow label="Kötetek" value={answerFor(2)} />
                   <SummaryRow label="Kézbesítés" value={answerFor(3)} />
                   <SummaryRow label="Helyszín" value={answerFor(4)} />
-                  <SummaryRow label="Kapcsolat" value={a.customerEmail + " · " + a.customerPhone} />
+                  <SummaryRow label="Kapcsolat" value={a.customerEmail + (a.customerPhone ? " · " + a.customerPhone : "")} />
                   {a.giftMessage ? <SummaryRow label="Üzenet" value={a.giftMessage} /> : null}
                   <div className="flex items-center justify-between border-t border-zinc-800 pt-3">
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-zinc-500">Fizetendő</span>
                     <span className="font-mono text-[14px] font-bold text-lime-100">{total.toLocaleString("hu-HU")} Ft</span>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-zinc-600">{deliveryFee > 0 ? "A Foxpost kézbesítés díja 2 500 Ft. A teljes összeg a Stripe biztonságos fizetési oldalán jelenik meg." : "A választott átadási mód jelenleg díjmentes. A fizetés a Stripe biztonságos oldalán történik."}</p>
+                  <p className="text-[10px] leading-relaxed text-zinc-600">A 12 000 Ft-os ár a Foxpost kézbesítés díját is tartalmazza. A fizetés a Stripe biztonságos oldalán történik.</p>
                 </div>
                 <label className="mt-5 flex cursor-pointer items-start gap-3 text-[11px] leading-relaxed text-zinc-400">
                   <input type="checkbox" checked={a.consent} onChange={(e) => set("consent", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-lime-200" />
