@@ -179,7 +179,11 @@ export default function VaknyulOrderFlow() {
           ? "A fizetési csatorna jelenleg nem elérhető. A rendelést most nem rögzítettük."
           : payload?.error === "rate_limited"
             ? "Túl sok próbálkozás történt. Kérlek, próbáld újra később."
-            : "A rendelés indítása most nem sikerült. Próbáld újra pár perc múlva.");
+            : payload?.error === "pickup_point_unavailable"
+              ? "A kiválasztott átvételi pont időközben már nem aktív. Lépj vissza, és válassz másikat."
+              : payload?.error === "pickup_points_unavailable"
+                ? "Most nem tudjuk ellenőrizni az átvételi pontokat. Próbáld újra később."
+                : "A rendelés indítása most nem sikerült. Próbáld újra pár perc múlva.");
       }
       window.location.assign(payload.url);
     } catch (e) {
@@ -309,7 +313,7 @@ export default function VaknyulOrderFlow() {
                             ...current,
                             distributionCellId: point.id,
                             city: point.city,
-                            pickupPoint: [point.area, point.description].filter(Boolean).join(" · "),
+                            pickupPoint: [point.name, point.area, point.description].filter(Boolean).join(" · "),
                           }));
                           setError("");
                         }}
