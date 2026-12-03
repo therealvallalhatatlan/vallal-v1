@@ -1685,7 +1685,7 @@ async function ensureVaknyulFulfillment(
   shopOrderId: string,
 ) {
   const metadata = session.metadata ?? {};
-  if (metadata.source !== "vaknyul_2026" || metadata.product_id !== "vaknyul-2026") {
+  if (metadata.campaign !== "vaknyul-2026" || metadata.product_id !== "vaknyul-2026") {
     return;
   }
 
@@ -1813,7 +1813,7 @@ async function handleMerchCheckoutCompleted(session: Stripe.Checkout.Session, st
 
   await upsertPaidOrderFromSession(session);
 
-  if (metadata.source === "vaknyul_2026" && metadata.product_id === "vaknyul-2026") {
+  if (metadata.campaign === "vaknyul-2026" && metadata.product_id === "vaknyul-2026") {
     await ensureVaknyulFulfillment(session, orderId);
   }
 
