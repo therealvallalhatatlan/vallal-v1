@@ -27,6 +27,7 @@ const schema = z.object({
   profileDetails: z.string().trim().max(500).default(""),
   ownedBooks: z.enum(["none", "book1", "book2", "both", "unknown"]),
   deliveryMethod: z.enum(["dead-drop", "postaautomata", "personal"]),
+  distributionCellId: z.string().trim().max(64).default(""),
   city: z.string().trim().min(1).max(100),
   pickupPoint: z.string().trim().max(240).default(""),
   giftMessage: z.string().trim().max(500).default(""),
@@ -46,6 +47,7 @@ function toSafeMetadata(input: z.infer<typeof schema>, shippingAmountHuf: number
     profileDetails: input.profileDetails,
     ownedBooks: input.ownedBooks,
     deliveryMethod: input.deliveryMethod,
+    distributionCellId: input.distributionCellId,
     city: input.city,
     pickupPoint: input.pickupPoint,
     giftMessage: input.giftMessage,
@@ -82,6 +84,9 @@ export async function POST(req: NextRequest) {
   if (input.deliveryMethod === "postaautomata" && !input.pickupPoint) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
+  if (input.deliveryMethod === "personal" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.distributionCellId)) {
+    return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
+  }
 
   if (!stripe) {
     return NextResponse.json({ error: "payment_unavailable" }, { status: 503 });
@@ -90,9 +95,34 @@ export async function POST(req: NextRequest) {
   const token = parseBearerToken(req.headers);
   const user = token ? await getUserFromToken(token) : null;
   const shippingAmountHuf = input.deliveryMethod === "postaautomata" ? FOXPOST_FEE_HUF : 0;
-  const metadata = toSafeMetadata(input, shippingAmountHuf);
   const db = supabaseAdmin();
   let orderId: string | null = null;
+  let checkoutInput = input;
+
+  if (input.deliveryMethod === "personal") {
+    const { data: pickupCell, error: pickupCellError } = await db
+      .from("distribution_cells")
+      .select("id, name, city, pickup_public_name, pickup_area")
+      .eq("id", input.distributionCellId)
+      .eq("status", "active")
+      .eq("pickup_enabled", true)
+      .maybeSingle();
+
+    if (pickupCellError) {
+      console.error("[vaknyul-2026] pickup point validation failed", pickupCellError);
+      return NextResponse.json({ error: "pickup_points_unavailable" }, { status: 500 });
+    }
+    if (!pickupCell) {
+      return NextResponse.json({ error: "pickup_point_unavailable" }, { status: 400 });
+    }
+    checkoutInput = {
+      ...input,
+      city: pickupCell.city,
+      pickupPoint: [pickupCell.pickup_public_name?.trim() || pickupCell.name, pickupCell.pickup_area, pickupCell.city].filter(Boolean).join(" · "),
+    };
+  }
+
+  const metadata = toSafeMetadata(checkoutInput, shippingAmountHuf);
 
   try {
     const { data: order, error: orderError } = await db
@@ -128,6 +158,7 @@ export async function POST(req: NextRequest) {
         campaign: "vaknyul-2026",
         deliveryMethod: input.deliveryMethod,
         shippingAmountHuf,
+        distributionCellId: checkoutInput.deliveryMethod === "personal" ? checkoutInput.distributionCellId : null,
       },
     });
 
@@ -143,7 +174,10 @@ export async function POST(req: NextRequest) {
         orderType: "merch",
         source: "vaknyul_2026",
         product_id: "vaknyul-2026",
-        deliveryMethod: input.deliveryMethod,
+        deliveryMethod: checkoutInput.deliveryMethod,
+        distributionCellId: checkoutInput.deliveryMethod === "personal" ? checkoutInput.distributionCellId : "",
+        pickupPoint: checkoutInput.pickupPoint,
+        city: checkoutInput.city,
         shippingAmount: String(shippingAmountHuf * 100),
         totalAmount: String((PRODUCT_PRICE_HUF + shippingAmountHuf) * 100),
         campaign: "vaknyul-2026",
