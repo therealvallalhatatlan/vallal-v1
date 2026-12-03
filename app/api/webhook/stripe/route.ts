@@ -1680,6 +1680,104 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripeE
   }
 }
 
+async function ensureVaknyulFulfillment(
+  session: Stripe.Checkout.Session,
+  shopOrderId: string,
+) {
+  const metadata = session.metadata ?? {};
+  if (metadata.source !== "vaknyul_2026" || metadata.product_id !== "vaknyul-2026") {
+    return;
+  }
+
+  const deliveryMethod =
+    metadata.deliveryMethod === "dead-drop"
+      ? "dead-drop"
+      : metadata.deliveryMethod === "postaautomata"
+        ? "postaautomata"
+        : metadata.deliveryMethod === "personal"
+          ? "personal"
+          : null;
+
+  if (!deliveryMethod) {
+    throw new Error(`[vaknyul-2026] Unsupported delivery method for paid order ${shopOrderId}`);
+  }
+
+  const db = supabaseAdmin();
+  const { data: existing, error: existingError } = await db
+    .from("order_fulfillment")
+    .select("id")
+    .eq("shop_order_id", shopOrderId)
+    .maybeSingle<{ id: string }>();
+
+  if (existingError) {
+    console.error("[vaknyul-2026] fulfillment lookup failed", existingError);
+    throw existingError;
+  }
+  if (existing) {
+    console.log("[vaknyul-2026] fulfillment already exists", shopOrderId);
+    return;
+  }
+
+  const { data: operationalOrder, error: operationalOrderError } = await db
+    .from("orders")
+    .select("id")
+    .eq("stripe_session_id", session.id)
+    .maybeSingle<{ id: string }>();
+
+  if (operationalOrderError) {
+    console.error("[vaknyul-2026] operational order lookup failed", operationalOrderError);
+    throw operationalOrderError;
+  }
+
+  const pickupPoint = metadata.pickupPoint?.trim() || metadata.city?.trim() || null;
+  const { data: inserted, error: insertError } = await db
+    .from("order_fulfillment")
+    .insert({
+      orders_order_id: operationalOrder?.id ?? null,
+      shop_order_id: shopOrderId,
+      delivery_method: deliveryMethod,
+      pickup_point: pickupPoint,
+      carrier: deliveryMethod === "postaautomata" ? "Foxpost" : null,
+    })
+    .select("id")
+    .single<{ id: string }>();
+
+  if (insertError) {
+    // Stripe can deliver the same event concurrently. Accept a unique-index
+    // conflict only when another webhook has already created the fulfillment.
+    if (insertError.code === "23505") {
+      const { data: duplicateByShop, error: shopLookupError } = await db
+        .from("order_fulfillment")
+        .select("id")
+        .eq("shop_order_id", shopOrderId)
+        .maybeSingle<{ id: string }>();
+
+      if (shopLookupError) throw shopLookupError;
+      if (duplicateByShop) return;
+
+      if (operationalOrder?.id) {
+        const { data: duplicateByOperationalOrder, error: operationalLookupError } = await db
+          .from("order_fulfillment")
+          .select("id")
+          .eq("orders_order_id", operationalOrder.id)
+          .maybeSingle<{ id: string }>();
+
+        if (operationalLookupError) throw operationalLookupError;
+        if (duplicateByOperationalOrder) return;
+      }
+    }
+
+    console.error("[vaknyul-2026] fulfillment insert failed", insertError);
+    throw insertError;
+  }
+
+  console.log("[vaknyul-2026] fulfillment record created", {
+    shopOrderId,
+    fulfillmentId: inserted.id,
+    deliveryMethod,
+  });
+}
+
 async function handleMerchCheckoutCompleted(session: Stripe.Checkout.Session, stripeEventId: string) {
   if (session.payment_status !== 'paid') {
     console.log(`ℹ️ Merch session ${session.id} is not paid yet, skipping`);
@@ -1714,6 +1812,10 @@ async function handleMerchCheckoutCompleted(session: Stripe.Checkout.Session, st
   }
 
   await upsertPaidOrderFromSession(session);
+
+  if (metadata.source === "vaknyul_2026" && metadata.product_id === "vaknyul-2026") {
+    await ensureVaknyulFulfillment(session, orderId);
+  }
 
   console.log('✅ Merch order payment finalized', data);
   revalidatePath('/shop');
