@@ -353,6 +353,30 @@ function GuestHome() {
             </p>
           </div>
           <div className="mx-auto mt-16 w-full max-w-5xl">
+            <Link
+              href="/karacsony-2026"
+              aria-label="Vállalhatatlan Karácsonyi Csomag megrendelése 12 000 forintért"
+              className="group relative mb-5 block overflow-hidden rounded-sm border border-lime-200/30 bg-[linear-gradient(115deg,rgba(18,24,12,0.96),rgba(7,7,7,0.98)_58%)] p-5 transition-colors hover:border-lime-200/60 sm:mb-7 sm:p-7"
+            >
+              <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-20 h-52 w-52 rounded-full border border-lime-200/10 sm:-right-4 sm:-top-28 sm:h-72 sm:w-72" />
+              <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="max-w-2xl">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-lime-200/65">Téli küldemény · 2026</p>
+                  <h2 className="mt-3 font-mono text-2xl uppercase leading-tight tracking-tight text-zinc-100 sm:text-3xl">
+                    Vállalhatatlan<br className="sm:hidden" /> Karácsonyi Csomag
+                  </h2>
+                  <p className="mt-3 font-mono text-sm leading-6 text-zinc-400 sm:text-base">
+                    Rendeld meg magadnak vagy a szerettednek.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-5 border-t border-lime-100/10 pt-4 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                  <span className="font-mono text-lg text-lime-100 sm:text-xl">12 000 Ft</span>
+                  <span className="inline-flex items-center gap-2 border border-lime-200/50 bg-lime-200/[0.08] px-4 py-3 font-mono text-xs uppercase tracking-[0.12em] text-lime-100 transition-colors group-hover:bg-lime-200 group-hover:text-black">
+                    Megrendelem <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                  </span>
+                </div>
+              </div>
+            </Link>
             <BookPurchaseSection />
           </div>
 

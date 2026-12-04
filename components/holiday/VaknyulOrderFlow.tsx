@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Snowflake } from "lucide-react";
 import { FoxpostPickupPointSelector } from "@/components/foxpost/FoxpostPickupPointSelector";
 import { formatFoxpostPickupPoint } from "@/lib/foxpost";
@@ -33,9 +33,9 @@ const empty: Answers = {
 };
 
 const questions = [
-  "Kinek készítsük?",
-  "Milyen embernek készítsük?",
-  "Melyik kötet van már meg?",
+  "Kinek készül a csomag?",
+  "Milyen embernek készítjük?",
+  "Melyik van már meg?",
   "Hogyan jusson el hozzád?",
   "Hol találjon meg?",
   "Kerüljön üzenet a csomagba?",
@@ -97,46 +97,15 @@ type DistributionPickupPoint = {
   description: string | null;
 };
 
-export default function VaknyulOrderFlow() {
+export default function VaknyulOrderFlow({ initialPickupPoints }: {
+  initialPickupPoints: DistributionPickupPoint[] | null;
+}) {
   const [a, setA] = useState<Answers>(empty);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [distributionPickupPoints, setDistributionPickupPoints] = useState<DistributionPickupPoint[]>([]);
-  const [pickupLoading, setPickupLoading] = useState(false);
-  const [pickupUnavailable, setPickupUnavailable] = useState(false);
-  const [pickupPointsLoaded, setPickupPointsLoaded] = useState(false);
-
-  useEffect(() => {
-    if (step !== 4 || a.deliveryMethod !== "personal" || pickupPointsLoaded) return;
-
-    let active = true;
-    setPickupLoading(true);
-    setPickupUnavailable(false);
-
-    fetch("/api/shop/pickup-points", { cache: "no-store" })
-      .then(async (response) => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !Array.isArray(payload?.pickupPoints)) {
-          throw new Error("pickup_points_unavailable");
-        }
-        return payload.pickupPoints as DistributionPickupPoint[];
-      })
-      .then((points) => {
-        if (active) setDistributionPickupPoints(points);
-      })
-      .catch(() => {
-        if (active) setPickupUnavailable(true);
-      })
-      .finally(() => {
-        if (active) {
-          setPickupLoading(false);
-          setPickupPointsLoaded(true);
-        }
-      });
-
-    return () => { active = false; };
-  }, [step, a.deliveryMethod, pickupPointsLoaded]);
+  const distributionPickupPoints = initialPickupPoints ?? [];
+  const pickupUnavailable = initialPickupPoints === null;
 
   const flakes = useMemo(() => Array.from({ length: 48 }, (_, i) => ({
     left: (i * 37 + 11) % 100,
@@ -263,26 +232,22 @@ export default function VaknyulOrderFlow() {
         <header className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-lime-100/50 bg-zinc-900 shadow-[0_0_22px_rgba(190,242,100,.10)]">
-              <Image src="/img/avatar.webp" alt="V nyuszimaszkos portréja" fill sizes="44px" priority className="object-cover object-[50%_24%]" />
+              <Image src="/img/avatar2.png" alt="V nyuszimaszkos portréja" fill sizes="44px" priority className="object-cover object-[50%_24%]" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-mono text-[12px] font-bold tracking-[0.18em] text-zinc-100">V. <span className="text-lime-200/80">//</span> VAKNYÚL</p>
-              <p className="mt-1 font-mono text-[8px] tracking-[0.2em] text-zinc-600">WINTER CHANNEL / 2026</p>
+              <p className="truncate font-mono text-[13px] font-bold tracking-[0.18em] text-zinc-100">VÁLLALHATATLAN <span className="text-lime-200/80">//</span> KARÁCSONY</p>
+              <p className="mt-1 font-mono text-[9px] tracking-[0.2em] text-zinc-400">TÉLI KIADÁS / 2026</p>
             </div>
-          </div>
-          <div className="ml-3 flex shrink-0 items-center gap-2 font-mono text-[8px] tracking-[0.12em] text-lime-100/70 sm:text-[9px]">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime-300 opacity-25" /><span className="relative inline-flex h-2 w-2 rounded-full bg-lime-300" /></span>
-            <span className="hidden sm:inline">KAPCSOLAT AKTÍV</span><span className="sm:hidden">ONLINE</span>
           </div>
         </header>
 
-        <div className="mx-auto mt-7 w-full max-w-[520px] flex-1">
+        <div className="mx-auto mt-4 w-full max-w-[520px] flex-1">
           <div className="mb-7">
             <div className="flex items-center justify-between font-mono text-[9px] tracking-[0.17em] text-zinc-600">
               <span>RENDELÉSI PROTOKOLL</span><span className="text-lime-100/70">{String(step + 1).padStart(2, "0")} / 08</span>
             </div>
             <div className="mt-3 h-[2px] w-full bg-zinc-800"><div className="h-full bg-lime-200 transition-all duration-500" style={{ width: ((step + 1) / 8) * 100 + "%" }} /></div>
-            <p className="mt-3 font-mono text-[8px] tracking-[0.12em] text-zinc-700">TITKOS TÉLI KÜLDEMÉNY · 12 000 FT · SZÁLLÍTÁS BENNE</p>
+            <p className="mt-3 font-mono text-[10px] tracking-[0.12em] text-zinc-400">TITKOS TÉLI KÜLDEMÉNY · 12 000 FT · SZÁLLÍTÁS BENNE</p>
           </div>
 
           {step > 0 ? (
@@ -294,20 +259,17 @@ export default function VaknyulOrderFlow() {
 
           <section aria-live="polite">
             <div className="mb-4 flex items-center gap-2">
-              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-lime-100/40 bg-zinc-900">
-                <Image src="/img/avatar.webp" alt="" fill sizes="28px" className="object-cover object-[50%_24%]" />
-              </div>
               <p className="font-mono text-[8px] tracking-[0.17em] text-lime-100/60">V. / KÜLDŐ · ÜZENET {String(step + 1).padStart(2, "0")}</p>
             </div>
             <div className="border-l border-lime-100/35 pl-4 sm:pl-5">
               <h1 className="text-[28px] font-semibold leading-[1.08] tracking-[-0.045em] text-zinc-100 sm:text-[36px]">{questions[step]}</h1>
-              <p className="mt-3 max-w-[440px] text-[12px] leading-[1.8] text-zinc-500 sm:text-[13px]">
-                {step === 0 ? "Nem kell tudnod, mi van a dobozban. Csak azt, hogy kinek szánjuk."
+              <p className="mt-3 max-w-[440px] text-[14px] leading-[1.4] text-zinc-400 sm:text-[13px]">
+                {step === 0 ? "Nem kell tudnod, mi lesz a dobozban. Csak azt, hogy kinek szánjuk."
                   : step === 1 ? "Nem személyiségteszt. Egy irányt keresünk, hogy ne teljesen vakon válogassunk."
                   : step === 2 ? "Nem szeretnénk ugyanazt kétszer küldeni. A többit nem áruljuk el."
-                  : step === 3 ? "Három út vezet ki innen. Válaszd ki, melyiken érkezzen a küldemény."
+                  : step === 3 ? "Válaszd ki, milyen úton jusson el a címzetthez csomag."
                   : step === 4 ? (a.deliveryMethod === "dead-drop" ? "A Dead Drop egyelőre csak Budapesten érhető el. Elég kiválasztanod, Buda vagy Pest legyen." : a.deliveryMethod === "personal" ? "Válassz egy aktív Disztrónyúl átvételi pontot. A pontos átadást később egyeztetjük." : "Válaszd ki a pontos Foxpost automatát a térképen. A kézbesítés díja már benne van a 12 000 Ft-os árban.")
-                  : step === 5 ? "Pár mondat is elég. A dobozba kerül, nem a nyilvánosság elé."
+                  : step === 5 ? "Egy kis kártyára nyomtatjuk az üzeneted, és elhelyezzük a csomagban."
                   : step === 6 ? "A fizetési visszaigazolást és a küldemény részleteit az e-mail-címedre küldjük."
                   : "Ellenőrizd az adatokat. A csomag ára 12 000 Ft, a Foxpost szállítási díját is tartalmazza."}
               </p>
@@ -315,8 +277,8 @@ export default function VaknyulOrderFlow() {
 
             <div className="mt-6 space-y-2.5">
               {step === 0 ? <>
-                <Choice active={a.orderFor === "self"} title="Magamnak" description="A csomag közvetlenül hozzám érkezik." onClick={() => set("orderFor", "self")} />
-                <Choice active={a.orderFor === "gift"} title="Ajándékba" description="Valaki másnak készítjük. A nevét később megadod." onClick={() => set("orderFor", "gift")} />
+                <Choice active={a.orderFor === "self"} title="Magamnak" description="A csomagot magamnak rendelem." onClick={() => set("orderFor", "self")} />
+                <Choice active={a.orderFor === "gift"} title="Ajándékba" description="Valaki másnak adnám ajándékba" onClick={() => set("orderFor", "gift")} />
               </> : null}
 
               {step === 1 ? <>
@@ -339,8 +301,8 @@ export default function VaknyulOrderFlow() {
               </> : null}
 
               {step === 3 ? <>
-                <Choice active={a.deliveryMethod === "dead-drop"} title="Dead Drop" description="Budapesten, előre egyeztetett átadás a hálózaton keresztül." meta="BUDAPEST" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "dead-drop", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
-                <Choice active={a.deliveryMethod === "postaautomata"} title="Foxpost automata" description="Válaszd ki a pontos automatát a térképen. A szállítás díja benne van a csomag árában." meta="BENNE VAN" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "postaautomata", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
+                <Choice active={a.deliveryMethod === "dead-drop"} title="Dead Drop" description="Budapesten, egyeztetett időpontban és egy titkos helyszínen." meta="BUDAPEST" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "dead-drop", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
+                <Choice active={a.deliveryMethod === "postaautomata"} title="Foxpost automata" description="Válaszd ki a pontos automatát a térképen. A díja benne van a csomag árában." meta="0 Ft" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "postaautomata", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
                 <Choice active={a.deliveryMethod === "personal"} title="Disztrónyúl / személyes átvétel" description="Válassz egy aktív közösségi átvételi pontot." meta="0 FT" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "personal", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setPickupPointsLoaded(false); setPickupUnavailable(false); setError(""); }} />
               </> : null}
 
@@ -348,7 +310,7 @@ export default function VaknyulOrderFlow() {
                 a.deliveryMethod === "dead-drop" ? (
                   <div className="space-y-2.5">
                     <p className="border border-zinc-800 bg-black/35 px-3 py-3 text-[11px] leading-relaxed text-zinc-500">
-                      A pontos átadási részleteket később egyeztetjük. Most csak azt jelöld meg, melyik oldalon vagy.
+                      A pontos átadási részleteket később egyeztetjük. Most csak azt jelöld meg, melyik oldal szimpatikusabb.
                     </p>
                     <Choice active={a.city === "Buda"} title="Buda" description="Budai átadási körzet." onClick={() => set("city", "Buda")} />
                     <Choice active={a.city === "Pest"} title="Pest" description="Pesti átadási körzet." onClick={() => set("city", "Pest")} />
