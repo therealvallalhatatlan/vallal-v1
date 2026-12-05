@@ -19,6 +19,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 const resendApiKey = process.env.RESEND_API_KEY;
 const emailFrom = process.env.EMAIL_FROM;
+const vaknyulAdminEmail = "therealvallalhatatlan@gmail.com";
 const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
@@ -301,19 +302,325 @@ async function sendCheckoutSessionEmail(session: Stripe.Checkout.Session, subjec
   }
 
   try {
-    await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: emailFrom,
       to: [customerEmail],
       subject,
       html,
     });
 
-    console.log(`✅ Email notification sent for Stripe session ${session.id} to ${customerEmail}`);
+    if (error) {
+      console.error(`⚠️ Email notification rejected for Stripe session ${session.id}:`, error);
+      return false;
+    }
+
+    if (!data?.id) {
+      console.error(`⚠️ Email notification returned no message ID for Stripe session ${session.id}`);
+      return false;
+    }
+
+    console.log(`✅ Email notification accepted by Resend for Stripe session ${session.id} to ${customerEmail} (email ${data.id})`);
     return true;
   } catch (error) {
     console.error(`⚠️ Email notification failed for Stripe session ${session.id}:`, error);
     return false;
   }
+}
+
+function formatVaknyulAdminValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Igen" : "Nem";
+  if (typeof value === "object") {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+  return String(value);
+}
+
+function formatVaknyulAdminAmount(amountMinor: number, currency: string): string {
+  const normalizedCurrency = currency.toLowerCase();
+  const amount = amountMinor / 100;
+  try {
+    return new Intl.NumberFormat("hu-HU", {
+      style: "currency",
+      currency: normalizedCurrency.toUpperCase(),
+      maximumFractionDigits: normalizedCurrency === "huf" ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toLocaleString("hu-HU")} ${normalizedCurrency.toUpperCase()}`;
+  }
+}
+
+async function sendVaknyulAdminNotification(
+  session: Stripe.Checkout.Session,
+  shopOrderId: string,
+  stripeEventId: string,
+): Promise<boolean> {
+  const sessionMetadata = session.metadata ?? {};
+  if (
+    sessionMetadata.campaign !== "vaknyul-2026" ||
+    sessionMetadata.product_id !== "vaknyul-2026"
+  ) {
+    return true;
+  }
+
+  const db = supabaseAdmin();
+  const { data: order, error: orderError } = await db
+    .from("shop_orders")
+    .select("id, order_type, status, currency, subtotal_amount, customer_email, stripe_checkout_session_id, stripe_payment_intent_id, metadata, created_at, paid_at")
+    .eq("id", shopOrderId)
+    .maybeSingle<{
+      id: string;
+      order_type: string;
+      status: string;
+      currency: string;
+      subtotal_amount: number;
+      customer_email: string | null;
+      stripe_checkout_session_id: string | null;
+      stripe_payment_intent_id: string | null;
+      metadata: Record<string, unknown> | null;
+      created_at: string;
+      paid_at: string | null;
+    }>();
+
+  if (orderError || !order) {
+    console.error("[vaknyul-2026] admin notification could not load shop order", {
+      shopOrderId,
+      error: orderError,
+    });
+    return false;
+  }
+
+  const storedMetadata = order.metadata ?? {};
+  if (typeof storedMetadata.adminNotificationSentAt === "string") {
+    console.log("[vaknyul-2026] admin notification already sent", {
+      shopOrderId,
+      sentAt: storedMetadata.adminNotificationSentAt,
+    });
+    return true;
+  }
+
+  const { data: items, error: itemsError } = await db
+    .from("shop_order_items")
+    .select("product_id, product_type, product_name, variant_id, quantity, unit_amount, preorder_campaign_slug, metadata")
+    .eq("order_id", shopOrderId)
+    .order("created_at", { ascending: true });
+
+  if (itemsError) {
+    console.error("[vaknyul-2026] admin notification could not load order items", {
+      shopOrderId,
+      error: itemsError,
+    });
+  }
+
+  if (!resend || !emailFrom) {
+    console.error("[vaknyul-2026] admin notification skipped: Resend configuration is missing", {
+      shopOrderId,
+      hasResendApiKey: Boolean(resendApiKey),
+      hasEmailFrom: Boolean(emailFrom),
+    });
+    return false;
+  }
+
+  const metadata: Record<string, unknown> = {
+    ...storedMetadata,
+    ...sessionMetadata,
+  };
+  const metadataLabels: Record<string, string> = {
+    campaign: "Kampány",
+    source: "Forrás",
+    orderFor: "Kinek készül",
+    recipientName: "Címzett neve",
+    profile: "Stílus / profil",
+    profileDetails: "Címzett leírása",
+    ownedBooks: "Már meglévő kötetek",
+    deliveryMethod: "Kézbesítési mód",
+    city: "Város / átadási körzet",
+    pickupPoint: "Kiválasztott átvételi pont",
+    distributionCellId: "Disztrónyúl pont azonosítója",
+    pickupPointId: "Foxpost pont azonosítója",
+    pickupPointName: "Foxpost automata neve",
+    pickupPointAddress: "Foxpost automata címe",
+    pickupPointZip: "Foxpost irányítószám",
+    pickupPointCity: "Foxpost város",
+    pickupPointVariant: "Foxpost automata típusa",
+    giftMessage: "Csomagba kért üzenet",
+    customerName: "Megrendelő neve",
+    customerPhone: "Telefonszám",
+    consentAt: "Adatkezelési hozzájárulás időpontja",
+    totalAmountHuf: "Végösszeg (HUF)",
+    shippingAmountHuf: "Szállítási díj (HUF)",
+    totalAmount: "Stripe által rögzített összeg",
+    shippingAmount: "Stripe szállítási összeg",
+  };
+
+  const metadataRows = Object.entries(metadata)
+    .filter(([key]) => !key.startsWith("adminNotification"))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `
+      <tr>
+        <td style="padding:9px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;vertical-align:top;">${escapeHtml(metadataLabels[key] ?? key)}</td>
+        <td style="padding:9px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(formatVaknyulAdminValue(value))}</td>
+      </tr>
+    `).join("");
+
+  const currency = order.currency || session.currency || "huf";
+  const totalAmount = formatVaknyulAdminAmount(
+    order.subtotal_amount ?? session.amount_total ?? 0,
+    currency,
+  );
+  const customerEmail =
+    order.customer_email ??
+    session.customer_details?.email ??
+    session.customer_email ??
+    "—";
+  const customerName =
+    formatVaknyulAdminValue(metadata.customerName ?? session.customer_details?.name);
+  const customerPhone =
+    formatVaknyulAdminValue(metadata.customerPhone ?? session.customer_details?.phone);
+  const paymentIntentId =
+    order.stripe_payment_intent_id ??
+    (typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id ?? null);
+  const itemRows = (items ?? []).map((item) => {
+    const lineTotal = item.unit_amount * item.quantity;
+    return `
+      <tr>
+        <td style="padding:9px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;">${escapeHtml(item.product_name)}<br><span style="color:#737373;font-size:10px;">${escapeHtml(item.product_id)} · ${escapeHtml(item.product_type)}${item.variant_id ? " · " + escapeHtml(item.variant_id) : ""}</span></td>
+        <td style="padding:9px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;text-align:center;">${item.quantity}</td>
+        <td style="padding:9px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;text-align:right;">${escapeHtml(formatVaknyulAdminAmount(item.unit_amount, currency))}</td>
+        <td style="padding:9px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;text-align:right;">${escapeHtml(formatVaknyulAdminAmount(lineTotal, currency))}</td>
+      </tr>
+    `;
+  }).join("");
+
+  const createdAt = new Date(order.created_at).toLocaleString("hu-HU", { timeZone: "Europe/Budapest" });
+  const paidAt = order.paid_at
+    ? new Date(order.paid_at).toLocaleString("hu-HU", { timeZone: "Europe/Budapest" })
+    : new Date().toLocaleString("hu-HU", { timeZone: "Europe/Budapest" });
+  const shippingDetails = (session as Stripe.Checkout.Session & {
+    shipping_details?: {
+      name?: string | null;
+      phone?: string | null;
+      address?: Stripe.Address | null;
+    } | null;
+  }).shipping_details;
+  const shippingDetailsText = shippingDetails
+    ? formatVaknyulAdminValue(shippingDetails)
+    : "Nincs külön szállítási cím megadva.";
+
+  const html = `
+    <div style="margin:0;background:#050706;color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;padding:28px 14px;line-height:1.55;">
+      <div style="max-width:760px;margin:0 auto;border:1px solid #333;background:#0b0d0b;padding:24px;">
+        <p style="margin:0 0 8px;color:#bef264;font-family:monospace;font-size:11px;letter-spacing:.18em;">VÁLLALHATATLAN // VAKNYÚL 2026</p>
+        <h1 style="margin:0 0 8px;color:#fff;font-size:25px;">Új, sikeresen kifizetett rendelés</h1>
+        <p style="margin:0 0 22px;color:#a3a3a3;font-size:13px;">A Stripe fizetés sikeres, a rendelés bekerült a webshop adatbázisába.</p>
+
+        <div style="margin-bottom:20px;padding:15px;border:1px solid #3f4b2d;background:#131a0d;">
+          <div style="color:#a3a3a3;font-size:10px;letter-spacing:.12em;text-transform:uppercase;">Fizetendő / kifizetve</div>
+          <div style="margin-top:5px;color:#d9f99d;font-size:28px;font-weight:bold;">${escapeHtml(totalAmount)}</div>
+          <div style="margin-top:5px;color:#a3a3a3;font-size:11px;">Státusz: ${escapeHtml(order.status)} · Fizetési állapot: ${escapeHtml(session.payment_status)}</div>
+        </div>
+
+        <h2 style="margin:22px 0 8px;color:#d9f99d;font-size:15px;">Rendelés és fizetés</h2>
+        <table role="presentation" style="width:100%;border-collapse:collapse;">
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Webshop rendelés ID</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;overflow-wrap:anywhere;">${escapeHtml(order.id)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Rendelés létrejött</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;">${escapeHtml(createdAt)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Fizetés időpontja</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;">${escapeHtml(paidAt)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Megrendelő neve</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;">${escapeHtml(customerName)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">E-mail</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;">${escapeHtml(customerEmail)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Telefonszám</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:12px;">${escapeHtml(customerPhone)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Stripe Checkout Session</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:11px;overflow-wrap:anywhere;">${escapeHtml(session.id)}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Stripe Payment Intent</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:11px;overflow-wrap:anywhere;">${escapeHtml(paymentIntentId ?? "—")}</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#9ca3af;font-size:12px;">Stripe webhook event</td><td style="padding:8px 10px;border-bottom:1px solid #252525;color:#f4f4f5;font-size:11px;overflow-wrap:anywhere;">${escapeHtml(stripeEventId)}</td></tr>
+        </table>
+
+        <h2 style="margin:22px 0 8px;color:#d9f99d;font-size:15px;">Termékek</h2>
+        <table role="presentation" style="width:100%;border-collapse:collapse;">
+          <thead><tr>
+            <th style="padding:8px 10px;color:#9ca3af;font-size:10px;text-align:left;">Termék</th>
+            <th style="padding:8px 10px;color:#9ca3af;font-size:10px;text-align:center;">Db</th>
+            <th style="padding:8px 10px;color:#9ca3af;font-size:10px;text-align:right;">Egységár</th>
+            <th style="padding:8px 10px;color:#9ca3af;font-size:10px;text-align:right;">Összesen</th>
+          </tr></thead>
+          <tbody>${itemRows || '<tr><td colspan="4" style="padding:10px;color:#fca5a5;font-size:12px;">A terméksorok nem voltak lekérdezhetők.</td></tr>'}</tbody>
+        </table>
+
+        <h2 style="margin:22px 0 8px;color:#d9f99d;font-size:15px;">A rendelési űrlap összes válasza</h2>
+        <table role="presentation" style="width:100%;border-collapse:collapse;"><tbody>${metadataRows}</tbody></table>
+
+        <h2 style="margin:22px 0 8px;color:#d9f99d;font-size:15px;">Szállítási adatok</h2>
+        <div style="padding:12px;border:1px solid #252525;color:#d4d4d8;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(shippingDetailsText)}</div>
+
+        <p style="margin:24px 0 0;border-top:1px solid #252525;padding-top:14px;color:#737373;font-family:monospace;font-size:10px;">Automatikus értesítés · VÁLLALHATATLAN / VAKNYÚL 2026</p>
+      </div>
+    </div>
+  `;
+
+  const { data: emailData, error: emailError } = await resend.emails.send({
+    from: emailFrom,
+    to: [vaknyulAdminEmail],
+    subject: `[VAKNYÚL / ÚJ RENDELÉS] ${totalAmount} · ${order.id.slice(0, 8)}`,
+    html,
+  });
+
+  if (emailError || !emailData?.id) {
+    const failureMessage = emailError?.message ?? "Resend did not return an email ID";
+    console.error("[vaknyul-2026] admin email failed", {
+      shopOrderId,
+      recipient: vaknyulAdminEmail,
+      error: emailError,
+      hasEmailId: Boolean(emailData?.id),
+    });
+
+    const { error: metadataUpdateError } = await db
+      .from("shop_orders")
+      .update({
+        metadata: {
+          ...storedMetadata,
+          adminNotificationLastAttemptAt: new Date().toISOString(),
+          adminNotificationLastError: failureMessage,
+        },
+      })
+      .eq("id", shopOrderId);
+
+    if (metadataUpdateError) {
+      console.error("[vaknyul-2026] failed to persist admin email error", metadataUpdateError);
+    }
+    return false;
+  }
+
+  const sentAt = new Date().toISOString();
+  const { error: sentMetadataError } = await db
+    .from("shop_orders")
+    .update({
+      metadata: {
+        ...storedMetadata,
+        adminNotificationSentAt: sentAt,
+        adminNotificationEmailId: emailData.id,
+        adminNotificationRecipient: vaknyulAdminEmail,
+      },
+    })
+    .eq("id", shopOrderId);
+
+  if (sentMetadataError) {
+    console.error("[vaknyul-2026] admin email sent but delivery marker could not be saved", {
+      shopOrderId,
+      emailId: emailData.id,
+      error: sentMetadataError,
+    });
+  }
+
+  console.log("[vaknyul-2026] admin order email accepted by Resend", {
+    shopOrderId,
+    recipient: vaknyulAdminEmail,
+    emailId: emailData.id,
+  });
+  return true;
 }
 
 async function sendTelegramAccessGrantMessage(input: {
@@ -1815,6 +2122,7 @@ async function handleMerchCheckoutCompleted(session: Stripe.Checkout.Session, st
 
   if (metadata.campaign === "vaknyul-2026" && metadata.product_id === "vaknyul-2026") {
     await ensureVaknyulFulfillment(session, orderId);
+    await sendVaknyulAdminNotification(session, orderId, stripeEventId);
   }
 
   console.log('✅ Merch order payment finalized', data);
