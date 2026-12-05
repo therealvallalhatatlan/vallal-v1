@@ -303,7 +303,7 @@ export default function VaknyulOrderFlow({ initialPickupPoints }: {
               {step === 3 ? <>
                 <Choice active={a.deliveryMethod === "dead-drop"} title="Dead Drop" description="Budapesten, egyeztetett időpontban és egy titkos helyszínen." meta="BUDAPEST" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "dead-drop", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
                 <Choice active={a.deliveryMethod === "postaautomata"} title="Foxpost automata" description="Válaszd ki a pontos automatát a térképen. A díja benne van a csomag árában." meta="0 Ft" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "postaautomata", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
-                <Choice active={a.deliveryMethod === "personal"} title="Disztrónyúl / személyes átvétel" description="Válassz egy aktív közösségi átvételi pontot." meta="0 FT" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "personal", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setPickupPointsLoaded(false); setPickupUnavailable(false); setError(""); }} />
+                <Choice active={a.deliveryMethod === "personal"} title="Disztrónyúl / személyes átvétel" description="Válassz egy aktív közösségi átvételi pontot." meta="0 FT" onClick={() => { setA((current) => ({ ...current, deliveryMethod: "personal", distributionCellId: "", city: "", pickupPoint: "", foxpostPickupPoint: null })); setError(""); }} />
               </> : null}
 
               {step === 4 ? (
@@ -317,16 +317,13 @@ export default function VaknyulOrderFlow({ initialPickupPoints }: {
                   </div>
                 ) : a.deliveryMethod === "personal" ? (
                   <div className="space-y-2.5">
-                    {pickupLoading ? (
-                      <p className="border border-zinc-800 px-3 py-4 font-mono text-[10px] text-zinc-500">DISZTRÓNYÚL PONTOK KERESÉSE...</p>
-                    ) : null}
                     {pickupUnavailable ? (
                       <div role="alert" className="border border-amber-200/20 bg-amber-100/[0.04] px-3 py-4 text-[11px] leading-relaxed text-amber-100/80">
                         Most nem sikerült betölteni az aktív átvételi pontokat.
-                        <button type="button" onClick={() => setPickupPointsLoaded(false)} className="ml-2 underline underline-offset-4">Újrapróbálom</button>
+                        <button type="button" onClick={() => window.location.reload()} className="ml-2 underline underline-offset-4">Újrapróbálom</button>
                       </div>
                     ) : null}
-                    {!pickupLoading && !pickupUnavailable && distributionPickupPoints.length === 0 ? (
+                    {!pickupUnavailable && distributionPickupPoints.length === 0 ? (
                       <p className="border border-zinc-800 px-3 py-4 text-[11px] leading-relaxed text-zinc-500">Jelenleg nincs aktív Disztrónyúl átvételi pont. Lépj vissza, és válassz másik kézbesítést.</p>
                     ) : null}
                     {distributionPickupPoints.map((point) => (
