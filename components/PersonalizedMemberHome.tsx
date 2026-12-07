@@ -16,7 +16,6 @@ import {
 } from "lucide-react"
 import { useSessionGuard } from "@/hooks/useSessionGuard"
 import Footer from "@/components/Footer"
-import SiteHeader from "@/components/SiteHeader"
 import UserAvatarWithBadges from "@/components/UserAvatarWithBadges"
 import type {
   HomepageBlock,
@@ -1043,13 +1042,12 @@ export default function PersonalizedMemberHome() {
   }, [loading, token])
 
   if (loading || loadingPlan) {
-    return <SiteHeader />
+    return null
   }
 
   if (error || !plan) {
     return (
       <>
-        <SiteHeader />
         <div className="mx-auto flex min-h-[50vh] w-full max-w-5xl items-center px-5 sm:px-8">
           <div>
             <p className="text-3xl text-zinc-300">Szia.</p>
@@ -1083,7 +1081,6 @@ export default function PersonalizedMemberHome() {
 
   return (
     <>
-      <SiteHeader />
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-24 pt-0 sm:pb-32">
         <section className="pt-16 pb-8 sm:pt-7">
