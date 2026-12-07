@@ -6,7 +6,6 @@ import Image from "next/image"
 import { Mail, ArrowUpRight, LoaderCircle, ClipboardList, MessageCircle } from "lucide-react"
 import Reviews from "@/components/Reviews"
 import Footer from "@/components/Footer"
-import SiteHeader from "@/components/SiteHeader"
 import MainContent from "@/components/MainContent"
 import { useSessionGuard } from "@/hooks/useSessionGuard"
 import type { HomepageBlock, HomepagePlan } from "@/lib/homepage-ai/types"
@@ -333,7 +332,6 @@ function GuestHome() {
 
   return (
     <>
-      <SiteHeader />
       <div className="mx-auto w-full pb-10 pt-0 sm:pb-32">
         <section className="w-full animate-fadeIn">
           <HomepageVideoCarousel />
@@ -687,7 +685,6 @@ function MemberHome({ session }: { session: SessionShape }) {
 
   return (
     <>
-      <SiteHeader />
       <main className="animate-fadeIn mx-auto w-full max-w-6xl px-5 pb-24 pt-0 sm:px-8 sm:pb-32">
         <MemberGreeting greeting={plan?.greeting ?? "Szia. Jó, hogy itt vagy."} />
         {!loadingPlan && !error && usefulBlocks.map(block => (
