@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import {
   ArrowLeft, ArrowRight, Bookmark, CalendarDays, ChevronLeft, ChevronRight,
   FileText, Image as ImageIcon, Layers, Loader2, Mic, MoreHorizontal, Pause, Play,
-  Plus, Search, Settings, Trash2, UserRound, Video, X
+  Plus, Trash2, UserRound, Video, X
 } from "lucide-react"
 
 type Tab = "today" | "calendar" | "drops" | "profile" | "admin"
@@ -40,23 +40,6 @@ const cx = {
 function IconButton({ label, children, onClick }: { label: string; children: React.ReactNode; onClick?: () => void }) {
   return <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-10 w-10 place-items-center text-[#c5cbc5] transition hover:bg-white/10">{children}</button>
 }
-function Brand() {
-  return (
-    <div className="flex h-[55px] w-[128px] shrink-0 items-center">
-      <img
-        src="/img/logo.png?v=20261207-2"
-        alt=""
-        width={128}
-        height={55}
-        loading="eager"
-        decoding="async"
-        fetchPriority="high"
-        className="block h-[55px] w-[128px] object-contain object-left"
-      />
-    </div>
-  )
-}
-
 export default function KalendariumDemo() {
   const [tab, setTab] = useState<Tab>("today")
   const [calendarView, setCalendarView] = useState<View>("week")
@@ -151,17 +134,7 @@ export default function KalendariumDemo() {
   return (
     <main className="min-h-screen bg-[#111512] text-[#e8eae6] selection:bg-[#dce2dc] selection:text-[#111512]">
       <div className="mx-auto min-h-screen w-full max-w-[1440px]">
-        <header className="sticky top-0 z-30 border-b border-[#39413b] bg-[#111512]/95 px-4 py-4 backdrop-blur sm:px-7 lg:px-10">
-          <div className="flex items-center justify-between">
-            <Brand />
-            <div className="flex items-center gap-1">
-              <IconButton label="Keresés" onClick={()=>setTab("drops")}><Search size={19}/></IconButton>
-              <IconButton label="Beállítások" onClick={()=>setModal("settings")}><Settings size={19}/></IconButton>
-            </div>
-          </div>
-        </header>
-
-        <div className="grid min-h-[calc(100vh-78px)] lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="grid min-h-screen pt-[72px] lg:grid-cols-[220px_minmax(0,1fr)]">
           <aside className="hidden border-r border-[#39413b] p-5 lg:block">
             <div className={cx.eyebrow}>2027 / NAVIGÁCIÓ</div>
             <nav className="mt-7 space-y-1">
@@ -186,14 +159,14 @@ export default function KalendariumDemo() {
                   <span className="kalendarium-featured-track absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[#39413b]" aria-hidden="true">
                     <span className="kalendarium-featured-progress block h-full w-full origin-left scale-x-0 bg-[#e8eae6]" />
                   </span>
-                  <button onClick={()=>openDrop("0327")} className="group kalendarium-featured-box relative block w-full overflow-hidden border-b border-[#59625b] text-left">
+                  <button onClick={()=>openDrop("0327")} className="group kalendarium-featured-box relative block w-full overflow-hidden border-b border-[#39413b] text-left">
                     <div className="absolute inset-0"><img src={drops[0].image} alt="" className="h-full w-full object-cover opacity-45 grayscale transition duration-500 group-hover:scale-[1.02] group-hover:opacity-60"/><div className="absolute inset-0 bg-gradient-to-r from-[#111512] via-[#111512]/80 to-transparent"/></div>
                     <div className="relative flex min-h-[260px] flex-col justify-end px-0 py-5 sm:min-h-[320px] sm:py-8">
                       <div className={cx.eyebrow}>MAI KÜLDEMÉNY / 03.27.</div><div className={`${cx.title} mt-3 max-w-xl text-4xl sm:text-6xl`}>A NEGYEDIK<br/>SZOMSZÉD</div><div className="mt-3 text-xs text-[#c3cbc4]">Rövid történet&nbsp;&nbsp; / &nbsp;&nbsp;Zene&nbsp;&nbsp; / &nbsp;&nbsp;Fotósorozat</div><div className="mt-5 flex items-center gap-2 text-xs uppercase tracking-widest">Megnyitás <ArrowRight size={15}/></div>
                     </div>
                   </button>
                 </div>
-                <div className="grid gap-3 border-b border-[#39413b] pb-5 sm:grid-cols-[150px_1fr]">
+                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
                   <div>
                     <div className={cx.eyebrow}>NAPI FELADATOK</div>
                     <div className="mt-1 text-sm tabular-nums">{tasks.filter(task=>task.done).length} / {tasks.length} KÉSZ</div>
@@ -211,7 +184,7 @@ export default function KalendariumDemo() {
                     <button onClick={()=>setModal("task")} className="flex items-center gap-2 pt-1 text-xs text-[#969f97] hover:text-white"><Plus size={14}/> Új napi feladat</button>
                   </div>
                 </div>
-                <div className="grid gap-3 border-b border-[#39413b] pb-5 sm:grid-cols-[150px_1fr]">
+                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
                   <div><div className={cx.eyebrow}>ESEMÉNYEK</div><div className="mt-1 text-sm">MA</div></div>
                   <div className="space-y-2">
                     {events.map(event=>(
@@ -224,22 +197,22 @@ export default function KalendariumDemo() {
                     <button onClick={()=>setModal("event")} className="flex items-center gap-2 pt-1 text-xs text-[#969f97] hover:text-white"><Plus size={14}/> Esemény hozzáadása</button>
                   </div>
                 </div>
-                <div className="grid gap-3 pb-3 sm:grid-cols-[150px_1fr]">
+                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
                   <div><div className={cx.eyebrow}>JEGYZETEK</div><div className="mt-1 text-sm">SAJÁT TÉR</div></div>
                   <div className="space-y-4">
-                    <div className="flex flex-wrap gap-2 border-b border-[#39413b] pb-3">
-                      <button onClick={()=>setNoteMode("text")} className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] uppercase tracking-[.14em] ${noteMode==="text"?"bg-[#e8eae6] text-[#111512]":"border border-[#59625b] text-[#aeb7af]"}`}><FileText size={14}/> Szöveges jegyzet</button>
-                      <button onClick={()=>setNoteMode("audio")} className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] uppercase tracking-[.14em] ${noteMode==="audio"?"bg-[#e8eae6] text-[#111512]":"border border-[#59625b] text-[#aeb7af]"}`}><Mic size={14}/> Hangjegyzet</button>
+                    <div className="flex flex-wrap items-center gap-5">
+                      <button onClick={()=>setNoteMode("text")} className={`inline-flex items-center gap-2 py-2 text-[10px] uppercase tracking-[.14em] transition-colors ${noteMode==="text"?"text-[#e8eae6]":"text-[#879087] hover:text-[#cdd4cd]"}`}><FileText size={14}/> Szöveges jegyzet</button>
+                      <button onClick={()=>setNoteMode("audio")} className={`inline-flex items-center gap-2 py-2 text-[10px] uppercase tracking-[.14em] transition-colors ${noteMode==="audio"?"text-[#e8eae6]":"text-[#879087] hover:text-[#cdd4cd]"}`}><Mic size={14}/> Hangjegyzet</button>
                     </div>
                     {noteMode==="text"?(
                       <div className="space-y-3">
-                        <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Gondolat, ötlet, emlékeztető…" rows={3} className="w-full resize-y border border-[#59625b] bg-transparent p-3 text-sm outline-none placeholder:text-[#7b847c] focus:border-[#e8eae6]"/>
+                        <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Gondolat, ötlet, emlékeztető…" rows={3} className="w-full resize-y border-0 border-b border-[#59625b] bg-transparent py-3 text-sm outline-none placeholder:text-[#7b847c] focus:border-[#e8eae6]"/>
                         <div className="flex justify-end"><button onClick={saveTextNote} disabled={!note.trim()} className={cx.button}><Plus size={14}/> Szöveges jegyzet hozzáadása</button></div>
                       </div>
                     ):(
-                      <div className="border border-[#39413b] p-4">
+                      <div className="py-2">
                         <div className="flex items-center gap-3">
-                          <span className="grid h-11 w-11 shrink-0 place-items-center border border-[#59625b] text-[#e8eae6]"><Mic size={19}/></span>
+                          <span className="grid h-11 w-11 shrink-0 place-items-center text-[#e8eae6]"><Mic size={19}/></span>
                           <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Hangjegyzet</div><p className="mt-1 text-xs leading-5 text-[#899289]">Rögzíts egy gondolatot útközben. A hangrögzítés kezelése hamarosan érkezik.</p></div>
                         </div>
                         <div className="my-4 flex h-8 items-center justify-center gap-1 opacity-70" aria-hidden="true">
@@ -248,9 +221,9 @@ export default function KalendariumDemo() {
                         <button onClick={addAudioNotePlaceholder} className={cx.button}><Mic size={14}/> Hangjegyzet létrehozása</button>
                       </div>
                     )}
-                    {notes.length>0&&<div className="space-y-2 border-t border-[#39413b] pt-3">
+                    {notes.length>0&&<div className="space-y-2 pt-3">
                       <div className={cx.eyebrow}>ELMENTETT JEGYZETEK</div>
-                      {notes.map(item=><div key={item.id} className="flex items-start gap-3 border-b border-[#303831] py-3">
+                      {notes.map(item=><div key={item.id} className="flex items-start gap-3 py-3">
                         <span className="mt-0.5 text-[#9ba39c]">{item.type==="audio"?<Mic size={15}/>:<FileText size={15}/>}</span>
                         <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{item.title}</div>{item.content&&<p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#899289]">{item.content}</p>}</div>
                         <IconButton label="Jegyzet törlése" onClick={()=>removeNote(item.id)}><Trash2 size={14}/></IconButton>

@@ -101,7 +101,7 @@ export default function GlobalSiteNavigation() {
 
   return (
     <header
-      className="fixed left-0 right-0 top-0 z-50 flex h-[72px] items-center justify-between border-b border-[#333a34] bg-[#080a08] px-5 sm:px-7"
+      className="fixed left-0 right-0 top-0 z-50 flex h-[72px] items-center justify-between bg-[#111512] px-5 sm:px-7"
       style={{
         paddingTop: "env(safe-area-inset-top)",
         pointerEvents: "auto",
@@ -116,12 +116,12 @@ export default function GlobalSiteNavigation() {
         <img
           src="/img/logo.png?v=20261207-global-nav"
           alt="Vállalhatatlan"
-          width={128}
-          height={55}
+          width={56}
+          height={24}
           loading="eager"
           decoding="async"
           fetchPriority="high"
-          className="block h-[46px] w-[107px] object-contain object-left"
+          className="block h-[24px] w-[56px] object-contain object-left"
         />
       </Link>
 
@@ -130,10 +130,9 @@ export default function GlobalSiteNavigation() {
           <button
             type="button"
             aria-label="Oldalnavigáció megnyitása"
-            className="group relative inline-flex h-11 w-11 items-center justify-center border border-[#414a42] text-[#dfe4df] transition-colors hover:border-[#aab4aa] hover:bg-white/[0.045] hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#c5cec5]"
+            className="group inline-flex h-11 w-11 items-center justify-center text-[#dfe4df] transition-colors hover:bg-white/[0.035] hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#c5cec5]"
           >
             <Menu className="h-5 w-5 transition-transform duration-200 group-hover:scale-105" strokeWidth={1.6} />
-            <span className="absolute bottom-1 left-1/2 h-px w-3 -translate-x-1/2 bg-[#858f85] opacity-70" aria-hidden="true" />
           </button>
         </SheetTrigger>
 
