@@ -5,7 +5,6 @@ import { Mail } from "lucide-react"
 import Link from "next/link"
 import Reviews from "@/components/Reviews"
 import Footer from "@/components/Footer"
-import SiteHeader from "@/components/SiteHeader"
 import MainContent from "@/components/MainContent"
 import PersonalizedMemberHome from "@/components/PersonalizedMemberHome"
 import { useSessionGuard } from "@/hooks/useSessionGuard"
@@ -36,7 +35,6 @@ function GuestHome() {
 
   return (
     <>
-      <SiteHeader />
 
       <div className="mx-auto w-full pb-28 pt-18 sm:pb-32">
         <section className="mx-auto w-full max-w-5xl px-5 sm:px-8">
@@ -121,7 +119,6 @@ export default function HomepageExperience() {
       {!loading && !session ? <GuestHome /> : null}
       {!loading && session ? <PersonalizedMemberHome /> : null}
 
-{loading ? <SiteHeader /> : null}
     </MainContent>
   )
 }
