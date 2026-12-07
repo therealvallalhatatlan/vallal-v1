@@ -169,12 +169,17 @@ export default function KalendariumDemo() {
                   <div className="pb-2 text-[12px] uppercase tracking-wider text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                   <div className="hidden h-20 w-20 items-center justify-center bg-[#e8eae6] text-4xl font-black text-[#111512] sm:flex">V.</div>
                 </div>
-                <button onClick={()=>openDrop("0327")} className="group kalendarium-card-enter relative block w-full overflow-hidden border-b border-[#59625b] text-left">
-                  <div className="absolute inset-0"><img src={drops[0].image} alt="" className="h-full w-full object-cover opacity-45 grayscale transition duration-500 group-hover:scale-[1.02] group-hover:opacity-60"/><div className="absolute inset-0 bg-gradient-to-r from-[#111512] via-[#111512]/80 to-transparent"/></div>
-                  <div className="relative flex min-h-[260px] flex-col justify-end px-0 py-5 sm:min-h-[320px] sm:py-8">
-                    <div className={cx.eyebrow}>MAI KÜLDEMÉNY / 03.27.</div><div className={`${cx.title} mt-3 max-w-xl text-4xl sm:text-6xl`}>A NEGYEDIK<br/>SZOMSZÉD</div><div className="mt-3 text-xs text-[#c3cbc4]">Rövid történet&nbsp;&nbsp; / &nbsp;&nbsp;Zene&nbsp;&nbsp; / &nbsp;&nbsp;Fotósorozat</div><div className="mt-5 flex items-center gap-2 text-xs uppercase tracking-widest">Megnyitás <ArrowRight size={15}/></div>
-                  </div>
-                </button>
+                <div className="kalendarium-featured-shell relative w-full overflow-hidden pt-[2px]">
+                  <span className="kalendarium-featured-track absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[#39413b]" aria-hidden="true">
+                    <span className="kalendarium-featured-progress block h-full w-full origin-left scale-x-0 bg-[#e8eae6]" />
+                  </span>
+                  <button onClick={()=>openDrop("0327")} className="group kalendarium-featured-box relative block w-full overflow-hidden border-b border-[#59625b] text-left">
+                    <div className="absolute inset-0"><img src={drops[0].image} alt="" className="h-full w-full object-cover opacity-45 grayscale transition duration-500 group-hover:scale-[1.02] group-hover:opacity-60"/><div className="absolute inset-0 bg-gradient-to-r from-[#111512] via-[#111512]/80 to-transparent"/></div>
+                    <div className="relative flex min-h-[260px] flex-col justify-end px-0 py-5 sm:min-h-[320px] sm:py-8">
+                      <div className={cx.eyebrow}>MAI KÜLDEMÉNY / 03.27.</div><div className={`${cx.title} mt-3 max-w-xl text-4xl sm:text-6xl`}>A NEGYEDIK<br/>SZOMSZÉD</div><div className="mt-3 text-xs text-[#c3cbc4]">Rövid történet&nbsp;&nbsp; / &nbsp;&nbsp;Zene&nbsp;&nbsp; / &nbsp;&nbsp;Fotósorozat</div><div className="mt-5 flex items-center gap-2 text-xs uppercase tracking-widest">Megnyitás <ArrowRight size={15}/></div>
+                    </div>
+                  </button>
+                </div>
                 <div className="grid gap-3 border-b border-[#39413b] pb-5 sm:grid-cols-[150px_1fr]">
                   <div>
                     <div className={cx.eyebrow}>NAPI FELADATOK</div>
@@ -309,9 +314,35 @@ export default function KalendariumDemo() {
         </div>}
 
         <style>{`
-          @keyframes kalendarium-card-enter {
-            from { clip-path: inset(0 0 100% 0); opacity: .35; transform: translateY(-5px); }
-            to { clip-path: inset(0 0 0 0); opacity: 1; transform: translateY(0); }
+          @keyframes kalendarium-featured-progress {
+            0% { transform: scaleX(0); opacity: .35; }
+            78% { transform: scaleX(.88); opacity: 1; }
+            100% { transform: scaleX(1); opacity: .9; }
+          }
+          @keyframes kalendarium-featured-open {
+            0% {
+              clip-path: inset(0 0 100% 0 round 3px 3px 0 0);
+              opacity: .24;
+              transform: scaleY(.965) translateY(-5px);
+            }
+            48% {
+              clip-path: inset(0 0 57% 0 round 2px 2px 0 0);
+              opacity: .9;
+              transform: scaleY(.99) translateY(-1px);
+            }
+            74% {
+              clip-path: inset(0 0 13% 0 round 1px 1px 0 0);
+              transform: scaleY(1.006) translateY(1px);
+            }
+            88% {
+              clip-path: inset(0 0 -1.5% 0);
+              transform: scaleY(1.012) translateY(0);
+            }
+            100% {
+              clip-path: inset(0 0 0 0);
+              opacity: 1;
+              transform: scaleY(1) translateY(0);
+            }
           }
           @keyframes kalendarium-unfold {
             0% { clip-path: inset(0 0 100% 0); opacity: .25; transform: translateY(-8px); }
@@ -323,11 +354,24 @@ export default function KalendariumDemo() {
             80% { transform: scaleX(1); transform-origin: left; opacity: 1; }
             100% { transform: scaleX(1); transform-origin: left; opacity: .65; }
           }
-          .kalendarium-card-enter { animation: kalendarium-card-enter 900ms cubic-bezier(.2,.75,.2,1) both; }
+          .kalendarium-featured-progress {
+            animation: kalendarium-featured-progress 560ms cubic-bezier(.32,.08,.2,1) both;
+          }
+          .kalendarium-featured-box {
+            transform-origin: top center;
+            animation: kalendarium-featured-open 1120ms cubic-bezier(.2,.78,.22,1) 520ms both;
+            will-change: clip-path, transform, opacity;
+          }
           .kalendarium-unfold { animation: kalendarium-unfold 780ms cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
           .kalendarium-loader-line { animation: kalendarium-loader-line 620ms ease-out both; }
           @media (prefers-reduced-motion: reduce) {
-            .kalendarium-card-enter, .kalendarium-unfold, .kalendarium-loader-line { animation: none !important; }
+            .kalendarium-featured-progress, .kalendarium-featured-box, .kalendarium-unfold, .kalendarium-loader-line {
+              animation: none !important;
+              clip-path: none !important;
+              opacity: 1 !important;
+              transform: none !important;
+              will-change: auto !important;
+            }
           }
         `}</style>
 
