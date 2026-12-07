@@ -191,13 +191,30 @@ export default function SiteHeader() {
         touchAction: "manipulation",
       }}
     >
-      <Link href="/" className="group">
-        <h1
-          className="text-[22px] font-bold italic text-zinc-100 transition-colors group-hover:text-lime-200"
-          style={{ fontFamily: "var(--font-logo)" }}
-        >
-          {pathname === "/halozat" ? "Hálózat" : "Vállalhatatlan"}
-        </h1>
+      <Link
+        href="/"
+        aria-label="Vállalhatatlan kezdőlap"
+        className="group inline-flex shrink-0 items-center"
+      >
+        {pathname === "/halozat" ? (
+          <span
+            className="text-[22px] font-bold italic text-zinc-100 transition-colors group-hover:text-lime-200"
+            style={{ fontFamily: "var(--font-logo)" }}
+          >
+            Hálózat
+          </span>
+        ) : (
+          <img
+            src="/img/logo.png?v=20261207-siteheader"
+            alt="Vállalhatatlan"
+            width={128}
+            height={55}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="block h-[55px] w-[128px] object-contain object-left"
+          />
+        )}
       </Link>
 
       <div
