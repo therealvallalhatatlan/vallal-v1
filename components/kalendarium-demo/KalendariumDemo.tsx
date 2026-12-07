@@ -359,7 +359,7 @@ export default function KalendariumDemo() {
           }
           .kalendarium-featured-box {
             transform-origin: top center;
-            animation: kalendarium-featured-open 1120ms cubic-bezier(.2,.78,.22,1) 520ms both;
+            animation: kalendarium-featured-open 1120ms cubic-bezier(.2,.78,.22,1) 600ms both;
             will-change: clip-path, transform, opacity;
           }
           .kalendarium-unfold { animation: kalendarium-unfold 780ms cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
