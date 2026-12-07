@@ -42,11 +42,16 @@ function IconButton({ label, children, onClick }: { label: string; children: Rea
 }
 function Brand() {
   return (
-    <div className="flex h-8 items-center">
+    <div className="flex h-[55px] w-[128px] shrink-0 items-center">
       <img
-        src="/img/logo.png"
-        alt="Vállalhatatlan"
-        className="block h-full w-auto max-w-[190px] object-contain object-left"
+        src="/img/logo.png?v=20261207-2"
+        alt=""
+        width={128}
+        height={55}
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
+        className="block h-[55px] w-[128px] object-contain object-left"
       />
     </div>
   )
