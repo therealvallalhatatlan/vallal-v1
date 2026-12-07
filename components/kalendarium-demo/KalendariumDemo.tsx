@@ -104,7 +104,7 @@ export default function KalendariumDemo() {
   function saveTextNote() {
     const content = note.trim()
     if (!content) return
-    setNotes(current => [...current, { id: Date.now(), type: "text", title: content.split(/\\s+/).slice(0, 5).join(" "), content }])
+    setNotes(current => [...current, { id: Date.now(), type: "text", title: content.split(/\s+/).slice(0, 5).join(" "), content }])
     setNote("")
   }
   function addAudioNotePlaceholder() {
@@ -336,7 +336,7 @@ export default function KalendariumDemo() {
           {modal==="settings"?<div className="space-y-4 text-sm"><p className="text-[#aeb7af]">A szinkronizáció és értesítések a működő verzióban kapcsolódnak majd külső szolgáltatásokhoz.</p><button className={cx.button} onClick={()=>setModal("none")}>Rendben</button></div>:<div className="space-y-4">
             {(modal==="add"||modal==="event"||modal==="task"||modal==="note")&&<input autoFocus value={newTitle} onChange={e=>setNewTitle(e.target.value)} placeholder={modal==="note"?"Írd ide a jegyzetet…":"Mi legyen a címe?"} className="w-full border-b border-[#59625b] bg-transparent py-3 text-sm outline-none"/>}
             {(modal==="add"||modal==="event")&&<input type="time" value={newTime} onChange={e=>setNewTime(e.target.value)} className="w-full border-b border-[#59625b] bg-transparent py-3 text-sm"/>}
-            <div className="flex flex-wrap gap-2">{modal==="add"?<><button onClick={()=>setModal("task")} className={cx.button}>Feladat</button><button onClick={()=>setModal("event")} className={cx.button}>Esemény</button><button onClick={()=>setModal("note")} className={cx.button}>Jegyzet</button></>:<button onClick={()=>{if(modal==="task")addTask();else if(modal==="event")addEvent();else {const content=(newTitle||note).trim();if(content)setNotes(current=>[...current,{id:Date.now(),type:"text",title:content.split(/\\s+/).slice(0,5).join(" "),content}]);setNote("");setNewTitle("");setModal("none")}}} className={cx.button}>Mentés</button>}</div>
+            <div className="flex flex-wrap gap-2">{modal==="add"?<><button onClick={()=>setModal("task")} className={cx.button}>Feladat</button><button onClick={()=>setModal("event")} className={cx.button}>Esemény</button><button onClick={()=>setModal("note")} className={cx.button}>Jegyzet</button></>:<button onClick={()=>{if(modal==="task")addTask();else if(modal==="event")addEvent();else {const content=(newTitle||note).trim();if(content)setNotes(current=>[...current,{id:Date.now(),type:"text",title:content.split(/\s+/).slice(0,5).join(" "),content}]);setNote("");setNewTitle("");setModal("none")}}} className={cx.button}>Mentés</button>}</div>
           </div>}
         </div></div>}
       </div>
