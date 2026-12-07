@@ -41,7 +41,15 @@ function IconButton({ label, children, onClick }: { label: string; children: Rea
   return <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-10 w-10 place-items-center text-[#c5cbc5] transition hover:bg-white/10">{children}</button>
 }
 function Brand() {
-  return <div className="leading-none"><div className="text-[15px] font-black uppercase tracking-[-.04em]">VÁLLALHATATLAN</div><div className="mt-1 text-[12px] font-light tracking-[.02em] text-[#b7beb8]">KALENDÁRIUM 2027</div></div>
+  return (
+    <div className="flex h-8 items-center">
+      <img
+        src="/img/logo.png"
+        alt="Vállalhatatlan"
+        className="block h-full w-auto max-w-[190px] object-contain object-left"
+      />
+    </div>
+  )
 }
 
 export default function KalendariumDemo() {
