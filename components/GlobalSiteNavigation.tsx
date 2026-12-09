@@ -45,31 +45,6 @@ const navigationSections = [
     ],
   },
   {
-    label: "FELFEDEZÉS",
-    items: [
-      {
-        href: "/halozat",
-        label: "HÁLÓZAT",
-        description: "Kapcsolódási pontok és belső útvonalak.",
-      },
-      {
-        href: "/lab",
-        label: "LABOR",
-        description: "Kísérletek, szoftver és neuromarketing.",
-      },
-      {
-        href: "/nyitott-muhely",
-        label: "NYITOTT MŰHELY",
-        description: "A készülő dolgok és a műhely belseje.",
-      },
-      {
-        href: "/projektek",
-        label: "PROJEKTEK",
-        description: "Aktív és lezárt beavatkozások.",
-      },
-    ],
-  },
-  {
     label: "KÖZÖSSÉG",
     items: [
       {
@@ -121,7 +96,7 @@ export default function GlobalSiteNavigation() {
           loading="eager"
           decoding="async"
           fetchPriority="high"
-          className="block h-[24px] w-[56px] object-contain object-left"
+          className="block h-[34px] w-[64px] object-contain object-left"
         />
       </Link>
 
@@ -132,7 +107,7 @@ export default function GlobalSiteNavigation() {
             aria-label="Oldalnavigáció megnyitása"
             className="group inline-flex h-11 w-11 items-center justify-center text-[#dfe4df] transition-colors hover:bg-white/[0.035] hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#c5cec5]"
           >
-            <Menu className="h-5 w-5 transition-transform duration-200 group-hover:scale-105" strokeWidth={1.6} />
+            <Menu className="h-8 w-8 transition-transform duration-200 group-hover:scale-105" strokeWidth={1.6} />
           </button>
         </SheetTrigger>
 

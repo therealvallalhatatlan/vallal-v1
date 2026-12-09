@@ -144,38 +144,39 @@ export default function KalendariumDemo() {
               <div className={cx.eyebrow}>GYORS MŰVELET</div>
               <button className="mt-4 flex w-full items-center gap-3 py-2 text-sm text-[#d1d7d1]" onClick={()=>setModal("add")}><Plus size={16}/> Új hozzáadása</button>
             </div>
-            <button onClick={()=>setTab("admin")} className="mt-12 w-full border-t border-[#39413b] pt-4 text-left text-[10px] uppercase tracking-widest text-[#788079]">Szerkesztőség ↗</button>
+            <button onClick={()=>setTab("admin")} className="mt-12 w-full pt-4 text-left text-[10px] uppercase tracking-widest text-[#788079]">Szerkesztőség ↗</button>
           </aside>
 
-          <section className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-7 lg:px-10 lg:pb-12">
+          <section className="mx-auto w-full max-w-5xl px-0 pb-28 pt-6 sm:px-7 lg:px-10 lg:pb-12">
             {tab === "today" && (
               <div className="space-y-6">
-                <div className="grid grid-cols-[1fr_auto] items-end gap-3 border-b border-[#39413b] pb-5 sm:grid-cols-[auto_1fr_auto]">
+                <div className="px-4 grid grid-cols-[1fr_auto] items-end gap-3 pb-0 sm:grid-cols-[auto_1fr_auto]">
                   <div className={`${cx.title} text-[clamp(4.5rem,17vw,9rem)] tabular-nums`}>03.27.</div>
                   <div className="pb-2 text-[12px] uppercase tracking-wider text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                   <div className="hidden h-20 w-20 items-center justify-center bg-[#e8eae6] text-4xl font-black text-[#111512] sm:flex">V.</div>
                 </div>
-                <div className="kalendarium-featured-shell relative w-full overflow-hidden pt-[2px]">
-                  <span className="kalendarium-featured-track absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[#39413b]" aria-hidden="true">
-                    <span className="kalendarium-featured-progress block h-full w-full origin-left scale-x-0 bg-[#e8eae6]" />
+                <div className="pb-8 kalendarium-featured-card kalendarium-featured-shell relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#111512] shadow-[0_12px_32px_rgba(0,0,0,0.28)]">
+                  <span className="kalendarium-featured-track absolute inset-x-0 top-0 z-10 h-[2px] overflow-hidden bg-[#39413b]" aria-hidden="true">
+                    <span className="kalendarium-featured-progress block h-full w-full origin-left scale-x-0 bg-black" />
                   </span>
-                  <button onClick={()=>openDrop("0327")} className="group kalendarium-featured-box relative block w-full overflow-hidden border-b border-[#39413b] text-left">
-                    <div className="absolute inset-0"><img src={drops[0].image} alt="" className="h-full w-full object-cover opacity-45 grayscale transition duration-500 group-hover:scale-[1.02] group-hover:opacity-60"/><div className="absolute inset-0 bg-gradient-to-r from-[#111512] via-[#111512]/80 to-transparent"/></div>
-                    <div className="relative flex min-h-[260px] flex-col justify-end px-0 py-5 sm:min-h-[320px] sm:py-8">
-                      <div className={cx.eyebrow}>MAI KÜLDEMÉNY / 03.27.</div><div className={`${cx.title} mt-3 max-w-xl text-4xl sm:text-6xl`}>A NEGYEDIK<br/>SZOMSZÉD</div><div className="mt-3 text-xs text-[#c3cbc4]">Rövid történet&nbsp;&nbsp; / &nbsp;&nbsp;Zene&nbsp;&nbsp; / &nbsp;&nbsp;Fotósorozat</div><div className="mt-5 flex items-center gap-2 text-xs uppercase tracking-widest">Megnyitás <ArrowRight size={15}/></div>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-7 top-0 z-10 h-14 w-8 bg-[#e8eae6] shadow-md [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]" />
+                  <button onClick={()=>openDrop("0327")} className="group kalendarium-featured-box relative block w-full overflow-hidden rounded-xl text-left">
+                    <div className="absolute inset-0"><img src={drops[0].image} alt="" className="h-full w-full object-cover opacity-100 grayscale transition duration-500 group-hover:scale-[1.02] group-hover:opacity-60"/><div className="absolute inset-0 bg-gradient-to-r from-[#111512] via-[#111512]/40 to-transparent"/></div>
+                    <div className="relative flex min-h-[260px] flex-col justify-end px-4 py-5 sm:min-h-[320px] sm:py-8">
+                      <div className={cx.eyebrow}>MAI KÜLDEMÉNY / 03.27.</div><div className={`${cx.title} mt-3 max-w-lg text-3xl sm:text-5xl `}>Találkozás az<br/>erdő Isteneivel</div><div className="mt-3 text-[12px] opacity-60 text-[#c3cbc4]">Rövid történet&nbsp;&nbsp; / &nbsp;&nbsp;Zene&nbsp;&nbsp; / &nbsp;&nbsp;Fotósorozat</div><div className="mt-5 flex items-center gap-2 text-xs uppercase tracking-widest">Megnyitás <ArrowRight size={15}/></div>
                     </div>
                   </button>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
+                <div className="mt-10 px-4 grid gap-3 sm:grid-cols-[150px_1fr]">
                   <div>
-                    <div className={cx.eyebrow}>NAPI FELADATOK</div>
-                    <div className="mt-1 text-sm tabular-nums">{tasks.filter(task=>task.done).length} / {tasks.length} KÉSZ</div>
+                    <div className="text-sm font-semibold uppercase tracking-wide">NAPI FELADATOK</div>
+                    <div className="mt-1 text-[10px] tabular-nums uppercase tracking-wider text-[#9ba39c]">{tasks.filter(task=>task.done).length} / {tasks.length} KÉSZ</div>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-4">
                     {tasks.map(task=>(
-                      <div key={task.id} className="flex items-center gap-2">
-                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-1 text-sm text-[#dce1dc]">
-                          <input type="checkbox" checked={task.done} onChange={()=>toggleTask(task.id)} className="h-4 w-4 shrink-0 accent-[#e8eae6]"/>
+                      <div key={task.id} className="flex items-center gap-2 bg-white/5 rounded-sm border-b border-white/10 ">
+                        <label className="px-2 flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-1 text-md text-[#dce1dc]">
+                          <input type="checkbox" checked={task.done} onChange={()=>toggleTask(task.id)} className="h-4 w-4 shrink-0 accent-lime-200"/>
                           <span className={task.done?"text-[#818a82] line-through":"truncate"}>{task.title}</span>
                         </label>
                         <IconButton label={`Feladat törlése: ${task.title}`} onClick={()=>removeTask(task.id)}><Trash2 size={15}/></IconButton>
@@ -184,11 +185,11 @@ export default function KalendariumDemo() {
                     <button onClick={()=>setModal("task")} className="flex items-center gap-2 pt-1 text-xs text-[#969f97] hover:text-white"><Plus size={14}/> Új napi feladat</button>
                   </div>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
-                  <div><div className={cx.eyebrow}>ESEMÉNYEK</div><div className="mt-1 text-sm">MA</div></div>
-                  <div className="space-y-2">
+                <div className="border-t border-white/10 pt-8 px-4 mt-8 grid gap-3 sm:grid-cols-[150px_1fr]">
+                  <div><div className="text-sm font-semibold uppercase tracking-wide">ESEMÉNYEK</div><div className="mt-1 text-[10px] uppercase tracking-wider text-[#9ba39c]">MA</div></div>
+                  <div className="space-y-4 pb-4">
                     {events.map(event=>(
-                      <div key={event.id} className="grid grid-cols-[66px_minmax(0,1fr)_40px] items-center gap-2 text-sm">
+                      <div key={event.id} className="px-2 rounded-sm border-b border-white/10 bg-white/5 grid grid-cols-[66px_minmax(0,1fr)_40px] items-center gap-2 text-md">
                         <strong className="tabular-nums">{event.time}</strong>
                         <span className="min-w-0">{event.title}</span>
                         <IconButton label={`Esemény törlése: ${event.title}`} onClick={()=>removeEvent(event.id)}><Trash2 size={15}/></IconButton>
@@ -197,16 +198,16 @@ export default function KalendariumDemo() {
                     <button onClick={()=>setModal("event")} className="flex items-center gap-2 pt-1 text-xs text-[#969f97] hover:text-white"><Plus size={14}/> Esemény hozzáadása</button>
                   </div>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
-                  <div><div className={cx.eyebrow}>JEGYZETEK</div><div className="mt-1 text-sm">SAJÁT TÉR</div></div>
+                <div className="border-t border-white/10 pt-8 px-4 mt-8 grid gap-3 sm:grid-cols-[150px_1fr]">
+                  <div><div className="text-sm font-semibold uppercase tracking-wide">JEGYZETEK</div></div>
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-5">
+                    <div className="flex flex-wrap items-center gap-9">
                       <button onClick={()=>setNoteMode("text")} className={`inline-flex items-center gap-2 py-2 text-[10px] uppercase tracking-[.14em] transition-colors ${noteMode==="text"?"text-[#e8eae6]":"text-[#879087] hover:text-[#cdd4cd]"}`}><FileText size={14}/> Szöveges jegyzet</button>
                       <button onClick={()=>setNoteMode("audio")} className={`inline-flex items-center gap-2 py-2 text-[10px] uppercase tracking-[.14em] transition-colors ${noteMode==="audio"?"text-[#e8eae6]":"text-[#879087] hover:text-[#cdd4cd]"}`}><Mic size={14}/> Hangjegyzet</button>
                     </div>
                     {noteMode==="text"?(
                       <div className="space-y-3">
-                        <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Gondolat, ötlet, emlékeztető…" rows={3} className="w-full resize-y border-0 border-b border-[#59625b] bg-transparent py-3 text-sm outline-none placeholder:text-[#7b847c] focus:border-[#e8eae6]"/>
+                        <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Gondolat, ötlet, emlékeztető…" rows={3} className="px-2 w-full resize-y border-0 border-b border-[#59625b] rounded-md bg-white/5 py-3 text-md outline-none placeholder:text-[#7b847c] focus:border-[#e8eae6]"/>
                         <div className="flex justify-end"><button onClick={saveTextNote} disabled={!note.trim()} className={cx.button}><Plus size={14}/> Szöveges jegyzet hozzáadása</button></div>
                       </div>
                     ):(
@@ -305,30 +306,10 @@ export default function KalendariumDemo() {
             78% { transform: scaleX(.88); opacity: 1; }
             100% { transform: scaleX(1); opacity: .9; }
           }
-          @keyframes kalendarium-featured-open {
-            0% {
-              clip-path: inset(0 0 100% 0 round 3px 3px 0 0);
-              opacity: .24;
-              transform: scaleY(.965) translateY(-5px);
-            }
-            48% {
-              clip-path: inset(0 0 57% 0 round 2px 2px 0 0);
-              opacity: .9;
-              transform: scaleY(.99) translateY(-1px);
-            }
-            74% {
-              clip-path: inset(0 0 13% 0 round 1px 1px 0 0);
-              transform: scaleY(1.006) translateY(1px);
-            }
-            88% {
-              clip-path: inset(0 0 -1.5% 0);
-              transform: scaleY(1.012) translateY(0);
-            }
-            100% {
-              clip-path: inset(0 0 0 0);
-              opacity: 1;
-              transform: scaleY(1) translateY(0);
-            }
+          @keyframes kalendarium-featured-enter {
+            0% { opacity: 0; transform: translateY(20px) scale(.97); }
+            72% { opacity: 1; transform: translateY(-3px) scale(1.006); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
           }
           @keyframes kalendarium-unfold {
             0% { clip-path: inset(0 0 100% 0); opacity: .25; transform: translateY(-8px); }
@@ -343,17 +324,16 @@ export default function KalendariumDemo() {
           .kalendarium-featured-progress {
             animation: kalendarium-featured-progress 560ms cubic-bezier(.32,.08,.2,1) both;
           }
-          .kalendarium-featured-box {
-            transform-origin: top center;
-            animation: kalendarium-featured-open 1120ms cubic-bezier(.2,.78,.22,1) 600ms both;
-            will-change: clip-path, transform, opacity;
+          .kalendarium-featured-card {
+            transform-origin: center;
+            animation: kalendarium-featured-enter 820ms cubic-bezier(.2,.75,.25,1) 180ms both;
+            will-change: transform, opacity;
           }
           .kalendarium-unfold { animation: kalendarium-unfold 780ms cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
           .kalendarium-loader-line { animation: kalendarium-loader-line 620ms ease-out both; }
           @media (prefers-reduced-motion: reduce) {
-            .kalendarium-featured-progress, .kalendarium-featured-box, .kalendarium-unfold, .kalendarium-loader-line {
+            .kalendarium-featured-progress, .kalendarium-featured-card, .kalendarium-unfold, .kalendarium-loader-line {
               animation: none !important;
-              clip-path: none !important;
               opacity: 1 !important;
               transform: none !important;
               will-change: auto !important;

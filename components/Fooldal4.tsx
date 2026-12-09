@@ -10,7 +10,6 @@ import MainContent from "@/components/MainContent"
 import { useSessionGuard } from "@/hooks/useSessionGuard"
 import type { HomepageBlock, HomepagePlan } from "@/lib/homepage-ai/types"
 import Fooldal4HuntingMap from "@/components/Fooldal4HuntingMap"
-import HomepageVideoCarousel from "@/components/HomepageVideoCarousel"
 import FaszanLevadasztadShare from "@/components/FaszanLevadasztadShare"
 import OrbitalisHiba from "@/components/OrbitalisHiba"
 
@@ -333,17 +332,6 @@ function GuestHome() {
   return (
     <>
       <div className="mx-auto w-full pb-10 pt-0 sm:pb-32">
-        <section className="w-full animate-fadeIn">
-          <HomepageVideoCarousel />
-        </section>
-        <Image
-          src="/img/ketkonyv.png"
-          alt="Vállalhatatlan I. és II. köteti"
-          width={1536}
-          height={864}
-          sizes="(min-width: 640px) 132px, 104px"
-          className="aspect-[2/2.8] h-auto w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
-        />
         <section className="animate-fadeIn mx-auto mt-6 w-full max-w-5xl px-6 sm:mt-16">
           <div className="ml-auto max-w-3xl">
             <p className="text-right text-[19px] italic leading-[1.5] text-zinc-300 sm:text-[23px]" style={{ fontFamily: "var(--font-mono-tech)" }}>
