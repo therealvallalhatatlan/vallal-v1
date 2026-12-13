@@ -21,6 +21,8 @@ export default function HangUzenetPage() {
   const [duration, setDuration] = useState(0);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
+  const progressRef = useRef({ current: 0, duration: 0 });
+  progressRef.current = { current, duration };
 
   const label = useMemo(() => id.replace(/[-_]+/g, " ").trim(), [id]);
 
@@ -117,7 +119,7 @@ export default function HangUzenetPage() {
         }
         const barHeight = Math.max(3, amount * (height * 0.82));
         const x = index * (barWidth + gap);
-        context.fillStyle = index / bars.length < (duration ? current / duration : 0) ? "#e5f4df" : "rgba(224,235,222,.48)";
+        context.fillStyle = index / bars.length < (progressRef.current.duration ? progressRef.current.current / progressRef.current.duration : 0) ? "#e5f4df" : "rgba(224,235,222,.48)";
         context.fillRect(x, center - barHeight / 2, barWidth, barHeight);
       });
       frame += 1;
@@ -131,7 +133,7 @@ export default function HangUzenetPage() {
       try { sourceNode?.disconnect(); analyser?.disconnect(); } catch {}
       if (audioContext && audioContext.state !== "closed") void audioContext.close();
     };
-  }, [src, playing, current, duration]);
+  }, [src, playing]);
 
   return (
     <main className="gift-audio-page">
