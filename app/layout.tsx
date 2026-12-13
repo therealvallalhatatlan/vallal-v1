@@ -1,4 +1,5 @@
 import type React from "react"
+import { Suspense } from "react"
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
 import { GeistSans } from "geist/font/sans"
@@ -18,6 +19,7 @@ import NetworkInboxSheet from "@/components/notifications/NetworkInboxSheet";
 import GlobalNotificationToasts from "@/components/notifications/GlobalNotificationToasts";
 import LayoutNavigationGuard from "@/components/LayoutNavigationGuard";
 import CuriosityLayer from "@/components/CuriosityLayer";
+import MatricaNav from "@/components/matrica/MatricaNav";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vallalhatatlan.online"),
@@ -152,6 +154,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
 
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <Suspense fallback={null}>
+            <MatricaNav />
+          </Suspense>
           <FacebookSDK />
           <div className="content-above relative z-20">
             <AuthUrlSessionSync />
