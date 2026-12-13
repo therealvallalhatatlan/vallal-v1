@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { useParams } from "next/navigation";
 
@@ -32,8 +32,218 @@ export default function KaracsonyTokenPage() {
   const [shareUrl, setShareUrl] = useState("");
   const [uploadState, setUploadState] = useState<"idle" | "uploading" | "ready" | "error">("idle");
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyState, setReplyState] = useState<"idle" | "recording" | "preview" | "uploading" | "sent" | "error">("idle");
+  const [replySecondsRemaining, setReplySecondsRemaining] = useState(90);
+  const [replyDuration, setReplyDuration] = useState(0);
+  const [replyFile, setReplyFile] = useState<File | null>(null);
+  const [replyPreviewUrl, setReplyPreviewUrl] = useState("");
+  const [replyNotice, setReplyNotice] = useState("");
+  const [replyAlreadySent, setReplyAlreadySent] = useState(false);
+  const replyRecorderRef = useRef<MediaRecorder | null>(null);
+  const replyStreamRef = useRef<MediaStream | null>(null);
+  const replyChunksRef = useRef<BlobPart[]>([]);
+  const replyTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const replyStartedAtRef = useRef(0);
+  const replyPreviewUrlRef = useRef("");
 
   const src = useMemo(() => "/api/voice-packages/" + encodeURIComponent(token), [token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(src + "/reply", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then(result => {
+        if (!cancelled && result?.hasReply) {
+          setReplyAlreadySent(true);
+          setReplyNotice("Ehhez az ajándékhoz már érkezett válasz. Köszönöm!");
+        }
+      })
+      .catch(() => {
+        // The reply status check is best-effort; the server enforces one reply.
+      });
+    return () => { cancelled = true; };
+  }, [src]);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current) window.clearInterval(replyTimerRef.current);
+      if (replyRecorderRef.current && replyRecorderRef.current.state !== "inactive") {
+        try { replyRecorderRef.current.stop(); } catch { /* Ignore unmount cleanup errors. */ }
+      }
+      replyStreamRef.current?.getTracks().forEach(track => track.stop());
+      if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current);
+    };
+  }, []);
+
+  const clearReplyTimer = () => {
+    if (replyTimerRef.current) {
+      window.clearInterval(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+  };
+
+  const startReplyRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setReplyState("error");
+      setReplyNotice("Ez a böngésző nem támogatja a hangfelvételt. Próbáld meg egy másik, naprakész böngészőben.");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      replyStreamRef.current = stream;
+
+      const supportedTypes = [
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+        "audio/webm",
+      ];
+      const mimeType = supportedTypes.find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current);
+      replyPreviewUrlRef.current = "";
+      setReplyPreviewUrl("");
+      setReplyFile(null);
+      setReplyNotice("");
+      setReplySecondsRemaining(90);
+      setReplyDuration(0);
+      replyChunksRef.current = [];
+      replyStartedAtRef.current = Date.now();
+      replyRecorderRef.current = recorder;
+
+      recorder.ondataavailable = event => {
+        if (event.data && event.data.size > 0) replyChunksRef.current.push(event.data);
+      };
+
+      recorder.onerror = () => {
+        clearReplyTimer();
+        setReplyState("error");
+        setReplyNotice("Hiba történt a hangfelvétel közben. Próbáld meg újra.");
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      recorder.onstop = () => {
+        clearReplyTimer();
+        stream.getTracks().forEach(track => track.stop());
+        const elapsed = Math.min(90, Math.max(1, Math.round((Date.now() - replyStartedAtRef.current) / 1000)));
+        const mime = recorder.mimeType || "audio/webm";
+        const blob = new Blob(replyChunksRef.current, { type: mime });
+
+        if (!blob.size) {
+          setReplyState("error");
+          setReplyNotice("Nem sikerült rögzíteni a hangot. Ellenőrizd a mikrofonengedélyt, és próbáld újra.");
+          return;
+        }
+
+        const extension = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
+        const file = new File([blob], "valasz-v-nek." + extension, { type: mime.split(";")[0] });
+        const previewUrl = URL.createObjectURL(file);
+        replyPreviewUrlRef.current = previewUrl;
+        setReplyFile(file);
+        setReplyPreviewUrl(previewUrl);
+        setReplyDuration(elapsed);
+        setReplySecondsRemaining(90 - elapsed);
+        setReplyState("preview");
+        setReplyNotice("Hallgasd vissza. Ha megfelel, küldd el V.-nek.");
+      };
+
+      recorder.start(250);
+      setReplyState("recording");
+      setReplyNotice("A mikrofon aktív. Beszélj nyugodtan, legfeljebb 90 másodperced van.");
+
+      replyTimerRef.current = window.setInterval(() => {
+        const elapsed = Math.min(90, Math.floor((Date.now() - replyStartedAtRef.current) / 1000));
+        setReplySecondsRemaining(Math.max(0, 90 - elapsed));
+        if (elapsed >= 90 && recorder.state !== "inactive") {
+          recorder.stop();
+        }
+      }, 200);
+    } catch (error) {
+      replyStreamRef.current?.getTracks().forEach(track => track.stop());
+      replyStreamRef.current = null;
+      setReplyState("error");
+      const name = error instanceof Error ? error.name : "";
+      setReplyNotice(
+        name === "NotAllowedError" || name === "PermissionDeniedError"
+          ? "A mikrofon használatát nem engedélyezted. A böngésző címsoránál bekapcsolhatod a mikrofonengedélyt."
+          : "Nem sikerült elindítani a mikrofont. Ellenőrizd a mikrofon csatlakozását, majd próbáld újra."
+      );
+    }
+  };
+
+  const stopReplyRecording = () => {
+    clearReplyTimer();
+    const recorder = replyRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
+  };
+
+  const discardReplyRecording = () => {
+    clearReplyTimer();
+    if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current);
+    replyPreviewUrlRef.current = "";
+    setReplyPreviewUrl("");
+    setReplyFile(null);
+    setReplyDuration(0);
+    setReplySecondsRemaining(90);
+    setReplyNotice("");
+    setReplyState("idle");
+  };
+
+  const sendReplyRecording = async () => {
+    if (!replyFile || replyDuration < 1 || replyDuration > 90) return;
+    setReplyState("uploading");
+    setReplyNotice("A hangüzenet feltöltése folyamatban…");
+
+    try {
+      const form = new FormData();
+      form.set("audio", replyFile);
+      form.set("durationSeconds", String(replyDuration));
+      const response = await fetch(src + "/reply", { method: "POST", body: form });
+      const result = await response.json();
+
+      if (response.status === 409 || result.error === "already_replied") {
+        setReplyAlreadySent(true);
+        setReplyState("sent");
+        setReplyNotice("Ehhez az ajándékhoz már érkezett válasz. Köszönöm!");
+        return;
+      }
+      if (!response.ok) {
+        const messages: Record<string, string> = {
+          invalid_file: "A felvétel túl nagy vagy üres. Próbáld újra.",
+          invalid_audio_type: "Ezt a hangformátumot nem tudjuk fogadni.",
+          invalid_duration: "A felvétel hossza nem megfelelő.",
+          upload_failed: "A hangfájl feltöltése nem sikerült. Próbáld újra.",
+          save_failed: "A hangüzenet mentése nem sikerült. Próbáld újra.",
+          rate_limited: "Túl sok küldési kísérlet történt. Próbáld meg később.",
+        };
+        throw new Error(messages[result.error] || "A küldés nem sikerült. Próbáld meg újra.");
+      }
+
+      setReplyAlreadySent(true);
+      setReplyState("sent");
+      setReplyNotice("Elküldted a hangüzenetedet V.-nek. Köszönöm!");
+      if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current);
+      replyPreviewUrlRef.current = "";
+      setReplyPreviewUrl("");
+      setReplyFile(null);
+    } catch (error) {
+      setReplyState("preview");
+      setReplyNotice(error instanceof Error ? error.message : "A küldés nem sikerült. Próbáld újra.");
+    }
+  };
+
 
   const seek = (seconds: number) => {
     const player = audio.current;
@@ -521,6 +731,120 @@ export default function KaracsonyTokenPage() {
                 </div>
               </>
             )}
+
+            <div className="mt-5 border-t border-white/15 pt-5">
+              <button
+                type="button"
+                onClick={() => setReplyOpen(value => !value)}
+                disabled={replyAlreadySent}
+                className="flex min-h-14 w-full items-center justify-center gap-2 border border-white/80 bg-white/[.04] px-4 py-4 text-[11px] font-medium tracking-[.16em] text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:border-white/30 disabled:text-white/65"
+              >
+                <span aria-hidden="true" className="text-base">↩</span>
+                {replyAlreadySent ? "MÁR VÁLASZOLTÁL V.-NEK" : "VISSZAÜZENEK V-NEK"}
+              </button>
+
+              {replyOpen && !replyAlreadySent && (
+                <div className="mt-4 border border-white/25 bg-black/20 p-4 text-left">
+                  <div className="mb-4 flex items-center justify-between">
+                    <p className="text-[10px] tracking-[.18em] text-white/75">HANGÜZENET V.-NEK</p>
+                    <p className="font-mono text-sm tabular-nums text-white">
+                      {time(replySecondsRemaining)} <span className="text-white/45">/ 1:30</span>
+                    </p>
+                  </div>
+
+                  {replyState === "recording" && (
+                    <>
+                      <div className="mb-4 h-1 w-full bg-white/15">
+                        <div
+                          className="h-1 bg-white/85 transition-all"
+                          style={{ width: ((90 - replySecondsRemaining) / 90 * 100) + "%" }}
+                        />
+                      </div>
+                      <p className="mb-4 text-xs leading-relaxed text-white/65">
+                        A felvétel folyamatban van. A 90 másodperc végén automatikusan leáll.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={stopReplyRecording}
+                        className="w-full border border-white/75 px-4 py-3 text-[10px] tracking-[.14em] text-white hover:bg-white/10"
+                      >
+                        FELVÉTEL LEÁLLÍTÁSA
+                      </button>
+                    </>
+                  )}
+
+                  {(replyState === "idle" || replyState === "error") && (
+                    <>
+                      <p className="mb-4 text-xs leading-relaxed text-white/65">
+                        Legfeljebb 90 másodpercben válaszolhatsz. A felvételt elküldés előtt visszahallgathatod.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void startReplyRecording()}
+                        className="w-full border border-white/75 px-4 py-3 text-[10px] tracking-[.14em] text-white hover:bg-white/10"
+                      >
+                        <span aria-hidden="true" className="mr-2">●</span>
+                        FELVÉTEL INDÍTÁSA
+                      </button>
+                    </>
+                  )}
+
+                  {replyState === "preview" && replyPreviewUrl && (
+                    <>
+                      <audio
+                        controls
+                        preload="metadata"
+                        src={replyPreviewUrl}
+                        className="mb-4 w-full"
+                      />
+                      <p className="mb-4 text-[11px] text-white/65">
+                        Felvétel hossza: {time(replyDuration)} · {(replyFile?.size || 0) / 1024 < 1
+                          ? "< 1 KB"
+                          : ((replyFile?.size || 0) / 1024).toFixed(0) + " KB"}
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={discardReplyRecording}
+                          className="border border-white/40 px-3 py-3 text-[10px] tracking-[.12em] text-white/80 hover:bg-white/10"
+                        >
+                          ÚJRAFELVÉTEL
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void sendReplyRecording()}
+                          className="border border-white/85 bg-white px-3 py-3 text-[10px] font-medium tracking-[.12em] text-black hover:bg-white/90"
+                        >
+                          ELKÜLDÖM V.-NEK
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {replyState === "uploading" && (
+                    <div className="py-3 text-center text-xs text-white/70">
+                      <span className="mb-2 block animate-pulse text-lg">●</span>
+                      A hangüzenet mentése…
+                    </div>
+                  )}
+
+                  {replyState === "sent" && (
+                    <p className="py-3 text-center text-xs leading-relaxed text-white/80">
+                      A hangüzeneted megérkezett V.-hez.
+                    </p>
+                  )}
+
+                  {replyNotice && (
+                    <p role="status" aria-live="polite" className="mt-4 text-[11px] leading-relaxed text-white/70">
+                      {replyNotice}
+                    </p>
+                  )}
+                </div>
+              )}
+              {replyAlreadySent && replyNotice && (
+                <p className="mt-3 text-center text-[11px] leading-relaxed text-white/65">{replyNotice}</p>
+              )}
+            </div>
 
             {videoNotice && <p role="status" aria-live="polite" className="mt-4 text-[11px] leading-relaxed text-white/75">{videoNotice}</p>}
             {videoFile && videoState === "ready" && (
