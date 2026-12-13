@@ -17,6 +17,7 @@ export default function KaracsonyTokenPage() {
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [notice, setNotice] = useState("");
+  const [manualLink, setManualLink] = useState("");
   const src = useMemo(() => "/api/voice-packages/" + encodeURIComponent(token), [token]);
   const downloadSrc = src + "?download=1";
 
@@ -28,11 +29,43 @@ export default function KaracsonyTokenPage() {
   };
 
   const copyLink = async () => {
+    const url = window.location.href;
+
+    // Prefer the modern Clipboard API, then fall back for embedded browsers.
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setNotice("A linket kimásoltam. Könyvjelzőként is elmentheted.");
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setManualLink("");
+        setNotice("A link a vágólapra került.");
+        return;
+      }
     } catch {
-      setNotice("A link másolása nem sikerült. Másold ki a böngésző címsorából.");
+      // Continue with the legacy browser fallback below.
+    }
+
+    try {
+      const field = document.createElement("textarea");
+      field.value = url;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      field.style.pointerEvents = "none";
+      document.body.appendChild(field);
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+      const copied = document.execCommand("copy");
+      document.body.removeChild(field);
+
+      if (copied) {
+        setManualLink("");
+        setNotice("A link a vágólapra került.");
+      } else {
+        setManualLink(url);
+        setNotice("A böngésző nem engedte a másolást. Jelöld ki és másold ki a linket.");
+      }
+    } catch {
+      setManualLink(url);
+      setNotice("Jelöld ki és másold ki a linket.");
     }
   };
 
@@ -55,10 +88,7 @@ export default function KaracsonyTokenPage() {
     }
   };
 
-  const shareToFacebook = () => {
-    const url = encodeURIComponent(window.location.href);
-    window.open("https://www.facebook.com/sharer/sharer.php?u=" + url, "_blank", "noopener,noreferrer");
-  };
+
 
   return (
     <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080a09] px-6 py-10 text-[#f2f4ef]">
@@ -176,14 +206,28 @@ export default function KaracsonyTokenPage() {
               <button type="button" onClick={copyLink} className="underline underline-offset-4 decoration-white/40 hover:text-white">
                 Link másolása
               </button>
-              <button type="button" onClick={shareToFacebook} className="underline underline-offset-4 decoration-white/40 hover:text-white">
+              <a
+                href={"https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent("https://vallalhatatlan.online/karacsony/" + encodeURIComponent(token) + "/")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 decoration-white/40 hover:text-white"
+              >
                 Facebook
-              </button>
+              </a>
             </div>
             <p className="mt-4 text-[10px] leading-relaxed text-white/60">
               A megosztás a telefonodon elérhető alkalmazásokat is felkínálja. A linket könyvjelzőként is elmentheted.
             </p>
             {notice && <p role="status" aria-live="polite" className="mt-3 text-xs text-white/90">{notice}</p>}
+            {manualLink && (
+              <input
+                aria-label="Megosztható link"
+                readOnly
+                value={manualLink}
+                onFocus={event => event.currentTarget.select()}
+                className="mt-3 w-full border-b border-white/40 bg-transparent px-1 py-2 text-center text-xs text-white/90 outline-none"
+              />
+            )}
           </div>
         )}
       </section>
