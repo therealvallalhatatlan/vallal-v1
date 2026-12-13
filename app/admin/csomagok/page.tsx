@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/browser";
 
 type PackageRow = { id:string; serial_number:number; title:string; status:string; created_at:string };
@@ -14,7 +13,6 @@ export default function VoicePackagesAdmin() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [created,setCreated] = useState<CreatedPackage|null>(null);
-  const [qr,setQr] = useState("");
 
   const token = useCallback(async()=> {
     const {data} = await createClient().auth.getSession();
@@ -31,7 +29,6 @@ export default function VoicePackagesAdmin() {
   },[token]);
 
   useEffect(()=>{void load()},[load]);
-  useEffect(()=>{if(created?.url) void QRCode.toDataURL(created.url,{width:480,margin:2,color:{dark:"#111111",light:"#ffffff"}}).then(setQr)},[created]);
 
   async function submit(e:React.FormEvent){
     e.preventDefault();setError("");setCreated(null);
@@ -49,8 +46,8 @@ export default function VoicePackagesAdmin() {
   }
 
   async function downloadQr(url:string,name:string){
-    const data=await QRCode.toDataURL(url,{width:900,margin:3});
-    const a=document.createElement("a");a.href=data;a.download=`vallalhatatlan-${name}-qr.png`;a.click();
+    const data = `https://api.qrserver.com/v1/create-qr-code/?size=900x900&margin=24&data=${encodeURIComponent(url)}`;
+    const a=document.createElement("a");a.href=data;a.target="_blank";a.rel="noreferrer";a.download=`vallalhatatlan-${name}-qr.png`;a.click();
   }
 
   return <main className="min-h-screen bg-[#090b09] text-[#edf1ea] p-5 md:p-10">
@@ -70,7 +67,7 @@ export default function VoicePackagesAdmin() {
       </form>
       {created&&<section className="border border-[#a7c39d]/50 rounded-2xl p-5 mb-8 flex flex-wrap gap-6 items-center">
         <div><h2 className="font-semibold">Elkészült: {String(created.package.serial_number).padStart(3,"0")}</h2><p className="text-sm text-white/60 mt-1 break-all">{created.url}</p><p className="text-xs text-[#b8cdb0] mt-2">A teljes titkos linket most másold vagy nyomtasd ki. Később a rendszer csak a csomag sorszámát tárolja a listában.</p><button onClick={()=>void navigator.clipboard.writeText(created.url)} className="mt-3 mr-2 border border-white/25 rounded-lg px-3 py-2 text-sm">Link másolása</button><button onClick={()=>void downloadQr(created.url,String(created.package.serial_number).padStart(3,"0"))} className="mt-3 border border-white/25 rounded-lg px-3 py-2 text-sm">QR letöltése</button></div>
-        {qr&&<img src={qr} alt="A létrehozott csomag QR-kódja" className="w-40 h-40 bg-white p-2 rounded-lg"/>}
+        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data=${encodeURIComponent(created.url)}`} alt="A létrehozott csomag QR-kódja" className="w-40 h-40 bg-white p-2 rounded-lg"/>
       </section>}
       <section className="border border-white/15 rounded-2xl overflow-hidden">
         <div className="p-5 border-b border-white/10 flex justify-between"><h2 className="font-semibold">Csomagok</h2><span className="text-xs text-white/50">{items.length} db</span></div>
