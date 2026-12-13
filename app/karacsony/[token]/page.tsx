@@ -773,12 +773,12 @@ export default function KaracsonyTokenPage() {
 
       {replyOpen && !replyAlreadySent && (
         <div
-          className="fixed inset-0 z-[100] flex min-h-[100svh] min-h-[100dvh] items-center justify-center overflow-y-auto overscroll-y-contain bg-[#050605]/95 px-4 py-4 backdrop-blur-md"
+          className="fixed inset-0 z-[100] flex min-h-[100svh] min-h-[100dvh] items-center justify-center overflow-y-auto overscroll-y-contain bg-black/40 px-4 py-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reply-dialog-title"
         >
-          <div className="relative w-full max-w-sm border border-white/25 bg-[#111411] p-5 text-left shadow-2xl sm:p-6">
+          <div className="relative w-full max-w-sm bg-black/25 p-5 text-left shadow-2xl backdrop-blur-md sm:p-6">
             <div className="mb-5 flex items-center justify-between border-b border-white/15 pb-4">
               <p className="text-[9px] tracking-[.22em] text-white/55">VÁLASZÜZENET</p>
               <button
