@@ -129,27 +129,6 @@ export default function KaracsonyTokenPage() {
     }
   };
 
-  const share = async () => {
-    const shareData = {
-      title: "Egy üzenet V.-től.",
-      text: "Egy kis ajándék neked.",
-      url: window.location.href,
-    };
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-        setNotice("");
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") return;
-        await copyLink();
-      }
-    } else {
-      await copyLink();
-    }
-  };
-
-
-
   return (
     <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080a09] px-6 py-10 text-[#f2f4ef]">
       <video
