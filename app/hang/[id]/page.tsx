@@ -116,7 +116,7 @@ export default function HangUzenetPage() {
 
   return (
     <main className="audio-page">
-      <video className="background-video" src="/videos/video3_vertical.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+      <video className="background-video" src="/videos/ai-bg.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
       <div className="background-shade" />
       <div className="grain" aria-hidden="true" />
       <section className="player-shell" aria-label="Hangüzenet-lejátszó">
