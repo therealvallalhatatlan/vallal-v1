@@ -69,6 +69,18 @@ export default function KaracsonyTokenPage() {
   }, [src]);
 
   useEffect(() => {
+    if (!replyOpen) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousOverscroll = document.documentElement.style.overscrollBehaviorY;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overscrollBehaviorY = "none";
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overscrollBehaviorY = previousOverscroll;
+    };
+  }, [replyOpen]);
+
+  useEffect(() => {
     return () => {
       if (replyTimerRef.current) window.clearInterval(replyTimerRef.current);
       if (replyRecorderRef.current && replyRecorderRef.current.state !== "inactive") {
@@ -553,7 +565,7 @@ export default function KaracsonyTokenPage() {
   };
 
   return (
-    <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080a09] px-6 py-10 text-[#f2f4ef]">
+    <main className="relative isolate flex min-h-[100svh] min-h-[100dvh] items-center justify-center overflow-hidden bg-[#080a09] px-4 py-4 text-[#f2f4ef] sm:px-6 sm:py-7">
       <video
         ref={backgroundVideo}
         aria-hidden="true"
@@ -569,9 +581,9 @@ export default function KaracsonyTokenPage() {
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-black/50" />
 
       <section className="relative z-10 flex w-full max-w-sm flex-col items-center text-center">
-        <div className="mb-9">
+        <div className="mb-6">
           <p className="text-[11px] font-medium tracking-[.25em] text-white/85">EGY KIS AJÁNDÉK NEKED</p>
-          <h1 className="mt-4 text-[27px] leading-tight text-white" style={{ fontFamily: "Georgia,serif" }}>
+          <h1 className="mt-3 text-[26px] leading-tight text-white" style={{ fontFamily: "Georgia,serif" }}>
             Egy üzenet V.-től.
           </h1>
         </div>
@@ -609,7 +621,7 @@ export default function KaracsonyTokenPage() {
           />
         </div>
 
-        <div className="mt-8 flex items-center justify-center gap-8">
+        <div className="mt-6 flex items-center justify-center gap-7">
           <button
             type="button"
             aria-label="15 másodperc vissza"
@@ -644,7 +656,7 @@ export default function KaracsonyTokenPage() {
         {failed && <p role="status" className="mt-6 text-sm text-white/85">Ez az üzenet jelenleg nem érhető el.</p>}
 
         {completed && !failed && (
-          <div className="mt-10 w-full border-t border-white/25 pt-7">
+          <div className="mt-7 w-full border-t border-white/25 pt-5">
             <p className="mb-5 text-[10px] tracking-[.24em] text-white/75">TARTSD MEG VAGY ADD TOVÁBB</p>
 
             {videoState === "ready" ? (
@@ -732,115 +744,17 @@ export default function KaracsonyTokenPage() {
               </>
             )}
 
-            <div className="mt-5 border-t border-white/15 pt-5">
+            <div className="mt-4 border-t border-white/15 pt-4">
               <button
                 type="button"
-                onClick={() => setReplyOpen(value => !value)}
+                onClick={() => setReplyOpen(true)}
                 disabled={replyAlreadySent}
-                className="flex min-h-14 w-full items-center justify-center gap-2 border border-white/80 bg-white/[.04] px-4 py-4 text-[11px] font-medium tracking-[.16em] text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:border-white/30 disabled:text-white/65"
+                className="flex min-h-12 w-full items-center justify-center gap-2 border border-white/80 bg-white/[.04] px-4 py-3 text-[11px] font-medium tracking-[.16em] text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:border-white/30 disabled:text-white/65"
               >
                 <span aria-hidden="true" className="text-base">↩</span>
                 {replyAlreadySent ? "MÁR VÁLASZOLTÁL V.-NEK" : "Visszaüzenek V-nek"}
               </button>
 
-              {replyOpen && !replyAlreadySent && (
-                <div className="mt-4 border border-white/25 bg-black/20 p-4 text-left">
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="text-[10px] tracking-[.18em] text-white/75">HANGÜZENET V.-NEK</p>
-                    <p className="font-mono text-sm tabular-nums text-white">
-                      {time(replySecondsRemaining)} <span className="text-white/45">/ 1:30</span>
-                    </p>
-                  </div>
-
-                  {replyState === "recording" && (
-                    <>
-                      <div className="mb-4 h-1 w-full bg-white/15">
-                        <div
-                          className="h-1 bg-white/85 transition-all"
-                          style={{ width: ((90 - replySecondsRemaining) / 90 * 100) + "%" }}
-                        />
-                      </div>
-                      <p className="mb-4 text-xs leading-relaxed text-white/65">
-                        A felvétel folyamatban van. A 90 másodperc végén automatikusan leáll.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={stopReplyRecording}
-                        className="w-full border border-white/75 px-4 py-3 text-[10px] tracking-[.14em] text-white hover:bg-white/10"
-                      >
-                        FELVÉTEL LEÁLLÍTÁSA
-                      </button>
-                    </>
-                  )}
-
-                  {(replyState === "idle" || replyState === "error") && (
-                    <>
-                      <p className="mb-4 text-xs leading-relaxed text-white/65">
-                        Legfeljebb 90 másodpercben válaszolhatsz. A felvételt elküldés előtt visszahallgathatod.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => void startReplyRecording()}
-                        className="w-full border border-white/75 px-4 py-3 text-[10px] tracking-[.14em] text-white hover:bg-white/10"
-                      >
-                        <span aria-hidden="true" className="mr-2">●</span>
-                        FELVÉTEL INDÍTÁSA
-                      </button>
-                    </>
-                  )}
-
-                  {replyState === "preview" && replyPreviewUrl && (
-                    <>
-                      <audio
-                        controls
-                        preload="metadata"
-                        src={replyPreviewUrl}
-                        className="mb-4 w-full"
-                      />
-                      <p className="mb-4 text-[11px] text-white/65">
-                        Felvétel hossza: {time(replyDuration)} · {(replyFile?.size || 0) / 1024 < 1
-                          ? "< 1 KB"
-                          : ((replyFile?.size || 0) / 1024).toFixed(0) + " KB"}
-                      </p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={discardReplyRecording}
-                          className="border border-white/40 px-3 py-3 text-[10px] tracking-[.12em] text-white/80 hover:bg-white/10"
-                        >
-                          ÚJRAFELVÉTEL
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void sendReplyRecording()}
-                          className="border border-white/85 bg-white px-3 py-3 text-[10px] font-medium tracking-[.12em] text-black hover:bg-white/90"
-                        >
-                          ELKÜLDÖM V.-NEK
-                        </button>
-                      </div>
-                    </>
-                  )}
-
-                  {replyState === "uploading" && (
-                    <div className="py-3 text-center text-xs text-white/70">
-                      <span className="mb-2 block animate-pulse text-lg">●</span>
-                      A hangüzenet mentése…
-                    </div>
-                  )}
-
-                  {replyState === "sent" && (
-                    <p className="py-3 text-center text-xs leading-relaxed text-white/80">
-                      A hangüzeneted megérkezett V.-hez.
-                    </p>
-                  )}
-
-                  {replyNotice && (
-                    <p role="status" aria-live="polite" className="mt-4 text-[11px] leading-relaxed text-white/70">
-                      {replyNotice}
-                    </p>
-                  )}
-                </div>
-              )}
               {replyAlreadySent && replyNotice && (
                 <p className="mt-3 text-center text-[11px] leading-relaxed text-white/65">{replyNotice}</p>
               )}
@@ -856,6 +770,128 @@ export default function KaracsonyTokenPage() {
           </div>
         )}
       </section>
+
+      {replyOpen && !replyAlreadySent && (
+        <div
+          className="fixed inset-0 z-[100] flex min-h-[100svh] min-h-[100dvh] items-center justify-center overflow-y-auto overscroll-y-contain bg-[#050605]/95 px-4 py-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reply-dialog-title"
+        >
+          <div className="relative w-full max-w-sm border border-white/25 bg-[#111411] p-5 text-left shadow-2xl sm:p-6">
+            <div className="mb-5 flex items-center justify-between border-b border-white/15 pb-4">
+              <p className="text-[9px] tracking-[.22em] text-white/55">VÁLASZÜZENET</p>
+              <button
+                type="button"
+                aria-label="Bezárás"
+                onClick={() => {
+                  if (replyState === "recording") stopReplyRecording();
+                  setReplyOpen(false);
+                }}
+                className="flex h-9 w-9 items-center justify-center border border-white/25 text-lg text-white/75 transition-colors hover:bg-white/10"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 id="reply-dialog-title" className="text-[21px] leading-tight text-white" style={{ fontFamily: "Georgia,serif" }}>
+                Visszaüzenek V.-nek
+              </h2>
+              {replyState === "recording" && (
+                <span role="status" aria-label="Felvétel folyamatban" className="flex shrink-0 items-center gap-2 text-[9px] tracking-[.16em] text-red-400">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                  REC
+                </span>
+              )}
+            </div>
+
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[10px] tracking-[.18em] text-white/65">HANGÜZENET V.-NEK</p>
+              <p className="font-mono text-sm tabular-nums text-white">
+                {time(replySecondsRemaining)} <span className="text-white/45">/ 1:30</span>
+              </p>
+            </div>
+
+            {replyState === "recording" && (
+              <>
+                <div className="mb-4 h-1 w-full bg-white/15">
+                  <div
+                    className="h-1 bg-red-500 transition-all"
+                    style={{ width: ((90 - replySecondsRemaining) / 90 * 100) + "%" }}
+                  />
+                </div>
+                <p className="mb-5 text-xs leading-relaxed text-white/65">
+                  A felvétel folyamatban van. A 90 másodperc végén automatikusan leáll.
+                </p>
+                <button
+                  type="button"
+                  onClick={stopReplyRecording}
+                  className="w-full border border-white/75 px-4 py-3 text-[10px] tracking-[.14em] text-white hover:bg-white/10"
+                >
+                  FELVÉTEL LEÁLLÍTÁSA
+                </button>
+              </>
+            )}
+
+            {(replyState === "idle" || replyState === "error") && (
+              <>
+                <p className="mb-5 text-xs leading-relaxed text-white/65">
+                  Legfeljebb 90 másodpercben válaszolhatsz. A felvételt elküldés előtt visszahallgathatod.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void startReplyRecording()}
+                  className="w-full border border-white/75 px-4 py-3 text-[10px] tracking-[.14em] text-white hover:bg-white/10"
+                >
+                  <span aria-hidden="true" className="mr-2 text-red-400">●</span>
+                  FELVÉTEL INDÍTÁSA
+                </button>
+              </>
+            )}
+
+            {replyState === "preview" && replyPreviewUrl && (
+              <>
+                <audio controls preload="metadata" src={replyPreviewUrl} className="mb-4 w-full" />
+                <p className="mb-4 text-[11px] text-white/65">
+                  Felvétel hossza: {time(replyDuration)} · {(replyFile?.size || 0) / 1024 < 1
+                    ? "< 1 KB"
+                    : ((replyFile?.size || 0) / 1024).toFixed(0) + " KB"}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={discardReplyRecording}
+                    className="border border-white/40 px-3 py-3 text-[10px] tracking-[.12em] text-white/80 hover:bg-white/10"
+                  >
+                    ÚJRAFELVÉTEL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void sendReplyRecording()}
+                    className="border border-white/85 bg-white px-3 py-3 text-[10px] font-medium tracking-[.12em] text-black hover:bg-white/90"
+                  >
+                    ELKÜLDÖM V.-NEK
+                  </button>
+                </div>
+              </>
+            )}
+
+            {replyState === "uploading" && (
+              <div className="py-3 text-center text-xs text-white/70">
+                <span className="mb-2 block animate-pulse text-lg">●</span>
+                A hangüzenet mentése…
+              </div>
+            )}
+
+            {replyNotice && (
+              <p role="status" aria-live="polite" className="mt-4 text-[11px] leading-relaxed text-white/70">
+                {replyNotice}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
