@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 
 function time(value: number) {
@@ -11,15 +11,75 @@ function time(value: number) {
 export default function KaracsonyTokenPage() {
   const { token } = useParams<{ token: string }>();
   const audio = useRef<HTMLAudioElement>(null);
+  const audioFile = useRef<File | null>(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [shareFileReady, setShareFileReady] = useState(false);
+  const [shareFileLoading, setShareFileLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [manualLink, setManualLink] = useState("");
   const src = useMemo(() => "/api/voice-packages/" + encodeURIComponent(token), [token]);
   const downloadSrc = src + "?download=1";
+
+  useEffect(() => {
+    if (!completed) return;
+    let active = true;
+
+    const prepareAudioFile = async () => {
+      setShareFileLoading(true);
+      try {
+        const response = await fetch(downloadSrc, { cache: "no-store" });
+        if (!response.ok) throw new Error("A hangfájl nem tölthető le.");
+        const blob = await response.blob();
+        const contentType = response.headers.get("Content-Type") || blob.type || "audio/mpeg";
+        const extension = contentType.includes("mp4") ? "m4a" : contentType.includes("aac") ? "aac" : "mp3";
+        const file = new File([blob], "egy-uzenet-v-tol." + extension, { type: contentType });
+        if (active) {
+          audioFile.current = file;
+          setShareFileReady(true);
+        }
+      } catch {
+        if (active) setNotice("A hangfájlt most nem sikerült előkészíteni. A letöltés gomb továbbra is használható.");
+      } finally {
+        if (active) setShareFileLoading(false);
+      }
+    };
+
+    void prepareAudioFile();
+    return () => { active = false; };
+  }, [completed, downloadSrc]);
+
+  const shareAudioFile = async () => {
+    const file = audioFile.current;
+    if (!file) {
+      setNotice("A hangfájl még nem készült elő. Próbáld újra egy pillanat múlva, vagy töltsd le.");
+      return;
+    }
+
+    const shareData = {
+      files: [file],
+      title: "Egy üzenet V.-től.",
+      text: "Egy kis ajándék neked.",
+    };
+
+    if (typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share(shareData);
+        setNotice("");
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setNotice("A megosztás nem sikerült. A Hangfájl mentése gombbal le tudod tölteni, és csatolmányként elküldeni.");
+      }
+      return;
+    }
+
+    setNotice("Ezen az eszközön a hangfájl közvetlen megosztása nem támogatott. Töltsd le a fájlt, majd csatold az üzenethez.");
+  };
 
   const seek = (seconds: number) => {
     const player = audio.current;
@@ -194,11 +254,12 @@ export default function KaracsonyTokenPage() {
               </a>
               <button
                 type="button"
-                onClick={share}
-                className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+                onClick={shareAudioFile}
+                disabled={!shareFileReady}
+                className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
               >
-                <span aria-hidden="true" className="text-base">↗</span>
-                MEGOSZTÁS
+                <span aria-hidden="true" className="text-base">{shareFileReady ? "↗" : "…"}</span>
+                {shareFileLoading ? "HANG ELŐKÉSZÍTÉSE" : "HANGÜZENET KÜLDÉSE"}
               </button>
             </div>
 
@@ -216,7 +277,7 @@ export default function KaracsonyTokenPage() {
               </a>
             </div>
             <p className="mt-4 text-[10px] leading-relaxed text-white/60">
-              A megosztás a telefonodon elérhető alkalmazásokat is felkínálja. A linket könyvjelzőként is elmentheted.
+              A hangüzenet fájlként kerül a megosztópanelre. Az elérhető alkalmazások eszközönként eltérhetnek. A link külön is másolható.
             </p>
             {notice && <p role="status" aria-live="polite" className="mt-3 text-xs text-white/90">{notice}</p>}
             {manualLink && (
