@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/browser";
+import { createClient } from "@/lib/browser";
 
 type PackageRow = { id:string; serial_number:number; title:string; status:string; created_at:string };
 type CreatedPackage = { package:PackageRow; token:string; url:string };
