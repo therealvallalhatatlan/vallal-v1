@@ -252,7 +252,7 @@ export default function KaracsonyTokenPage() {
                 rel="noopener noreferrer"
                 className="underline underline-offset-4 decoration-white/40 hover:text-white"
               >
-                Facebook
+                Facebook-link
               </a>
             </div>
             <p className="mt-4 text-[10px] leading-relaxed text-white/60">
