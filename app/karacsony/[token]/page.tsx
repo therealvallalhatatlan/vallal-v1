@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 
 function time(value: number) {
@@ -18,134 +18,24 @@ export default function KaracsonyTokenPage() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
-  const audioFile = useRef<File | null>(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState(false);
-  const [shareFileReady, setShareFileReady] = useState(false);
-  const [shareFileLoading, setShareFileLoading] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [manualLink, setManualLink] = useState("");
   const [videoState, setVideoState] = useState<VideoState>("idle");
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [videoObjectUrl, setVideoObjectUrl] = useState("");
   const [videoFormat, setVideoFormat] = useState<"mp4" | "webm" | "">("");
   const [videoNotice, setVideoNotice] = useState("");
 
   const src = useMemo(() => "/api/voice-packages/" + encodeURIComponent(token), [token]);
-  const downloadSrc = src + "?download=1";
-
-  useEffect(() => {
-    if (!completed) return;
-    let active = true;
-
-    const prepareAudioFile = async () => {
-      setShareFileLoading(true);
-      try {
-        const response = await fetch(downloadSrc, { cache: "no-store" });
-        if (!response.ok) throw new Error("A hangfájl nem tölthető le.");
-        const blob = await response.blob();
-        const contentType = response.headers.get("Content-Type") || blob.type || "audio/mpeg";
-        const extension = contentType.includes("mp4") ? "m4a" : contentType.includes("aac") ? "aac" : "mp3";
-        const file = new File([blob], "egy-uzenet-v-tol." + extension, { type: contentType });
-        if (active) {
-          audioFile.current = file;
-          setShareFileReady(true);
-        }
-      } catch {
-        if (active) setNotice("A hangfájlt most nem sikerült előkészíteni. A letöltés gomb továbbra is használható.");
-      } finally {
-        if (active) setShareFileLoading(false);
-      }
-    };
-
-    void prepareAudioFile();
-    return () => { active = false; };
-  }, [completed, downloadSrc]);
-
-  useEffect(() => {
-    return () => {
-      if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
-    };
-  }, [videoObjectUrl]);
 
   const seek = (seconds: number) => {
     const player = audio.current;
     if (!player) return;
     player.currentTime = Math.max(0, Math.min(player.duration || duration || 0, player.currentTime + seconds));
     setCurrent(player.currentTime);
-  };
-
-  const copyLink = async () => {
-    const url = window.location.href;
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        setManualLink("");
-        setNotice("A link a vágólapra került.");
-        return;
-      }
-    } catch {
-      // Continue with the legacy browser fallback below.
-    }
-
-    try {
-      const field = document.createElement("textarea");
-      field.value = url;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      field.style.pointerEvents = "none";
-      document.body.appendChild(field);
-      field.select();
-      field.setSelectionRange(0, field.value.length);
-      const copied = document.execCommand("copy");
-      document.body.removeChild(field);
-
-      if (copied) {
-        setManualLink("");
-        setNotice("A link a vágólapra került.");
-      } else {
-        setManualLink(url);
-        setNotice("A böngésző nem engedte a másolást. Jelöld ki és másold ki a linket.");
-      }
-    } catch {
-      setManualLink(url);
-      setNotice("Jelöld ki és másold ki a linket.");
-    }
-  };
-
-  const shareAudioFile = async () => {
-    const file = audioFile.current;
-    if (!file) {
-      setNotice("A hangfájl még nem készült elő. Próbáld újra egy pillanat múlva, vagy töltsd le.");
-      return;
-    }
-
-    const shareData = {
-      files: [file],
-      title: "Egy üzenet V.-től.",
-      text: "Egy kis ajándék neked.",
-    };
-
-    if (typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share(shareData);
-        setNotice("");
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") return;
-        setNotice("A megosztás nem sikerült. A Hangfájl mentése gombbal le tudod tölteni, és csatolmányként elküldeni.");
-      }
-      return;
-    }
-
-    setNotice("Ezen az eszközön a hangfájl közvetlen megosztása nem támogatott. Töltsd le a fájlt, majd csatold az üzenethez.");
   };
 
   const createShareVideo = async () => {
@@ -156,7 +46,7 @@ export default function KaracsonyTokenPage() {
     if (!player || !background || !canvas) return;
     if (typeof MediaRecorder === "undefined" || typeof canvas.captureStream !== "function") {
       setVideoState("error");
-      setVideoNotice("Ez a böngésző nem támogatja a videó készítését. A hangfájlt ettől még le tudod menteni.");
+      setVideoNotice("Ez a böngésző nem támogatja a videó készítését. A hangüzenet ettől még meghallgatható.");
       return;
     }
 
@@ -343,7 +233,7 @@ export default function KaracsonyTokenPage() {
       setVideoFormat(format);
       setVideoProgress(100);
       setVideoState("ready");
-      setVideoNotice(format === "mp4" ? "Elkészült az álló MP4-videó." : "Elkészült a videó WebM-formátumban. Ezen a böngészőn az MP4-rögzítés nem támogatott.");
+      setVideoNotice(format === "mp4" ? "Elkészült az MP4-videó. Most már mentheted vagy megoszthatod." : "Elkészült a videó WebM-formátumban. Most már mentheted vagy megoszthatod.");
       player.pause();
       player.currentTime = player.duration || duration || 0;
       setCurrent(player.currentTime);
@@ -365,23 +255,28 @@ export default function KaracsonyTokenPage() {
   const shareVideoFile = async () => {
     if (!videoFile) return;
 
-    if (typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [videoFile] })) {
-      try {
-        await navigator.share({
-          files: [videoFile],
-          title: "Egy üzenet V.-től.",
-          text: "Egy kis ajándék neked.",
-        });
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") return;
-        setVideoNotice("A megosztás nem sikerült. Mentsd le a videót, és töltsd fel az alkalmazásba.");
-      }
+    if (typeof navigator.share !== "function" ||
+        typeof navigator.canShare !== "function" ||
+        !navigator.canShare({ files: [videoFile] })) {
+      setVideoNotice("Ezen az eszközön a videófájl közvetlen megosztása nem támogatott. A Letöltés gombbal mentsd le, majd csatold az alkalmazásban.");
       return;
     }
 
-    setVideoNotice("Ezen az eszközön a videó közvetlen megosztása nem támogatott. Mentsd le a fájlt, és töltsd fel az alkalmazásba.");
+    try {
+      await navigator.share({
+        files: [videoFile],
+        title: "Egy üzenet V.-től.",
+        text: "Egy kis ajándék neked.",
+      });
+      setVideoNotice("A videó megosztása elindult.");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        setVideoNotice("A megosztást bezártad. A videó továbbra is letölthető.");
+        return;
+      }
+      const reason = error instanceof Error ? error.name : "ismeretlen hiba";
+      setVideoNotice("A készülék megosztópanelje nem fogadta a videófájlt (" + reason + "). Mentsd le, és töltsd fel kézzel.");
+    }
   };
 
   const saveVideo = () => {
@@ -394,11 +289,6 @@ export default function KaracsonyTokenPage() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  };
-
-  const shareFacebookLink = () => {
-    const url = encodeURIComponent(window.location.href);
-    window.open("https://www.facebook.com/sharer/sharer.php?u=" + url, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -496,90 +386,69 @@ export default function KaracsonyTokenPage() {
           <div className="mt-10 w-full border-t border-white/25 pt-7">
             <p className="mb-5 text-[10px] tracking-[.24em] text-white/75">TARTSD MEG VAGY ADD TOVÁBB</p>
 
-            <div className="grid grid-cols-2 gap-3">
-              <a
-                href={downloadSrc}
-                download="egy-uzenet-v-tol.mp3"
-                className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
-              >
-                <span aria-hidden="true" className="text-base">↓</span>
-                HANGFÁJL MENTÉSE
-              </a>
-              <button
-                type="button"
-                onClick={shareAudioFile}
-                disabled={!shareFileReady}
-                className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-50"
-              >
-                <span aria-hidden="true" className="text-base">{shareFileReady ? "↗" : "…"}</span>
-                {shareFileLoading ? "HANG ELŐKÉSZÍTÉSE" : "HANGÜZENET KÜLDÉSE"}
-              </button>
-            </div>
-
-            <div className="mt-5 flex items-center justify-center gap-6 text-[11px] text-white/75">
-              <button type="button" onClick={copyLink} className="underline underline-offset-4 decoration-white/40 hover:text-white">
-                Link másolása
-              </button>
-              <button type="button" onClick={shareFacebookLink} className="underline underline-offset-4 decoration-white/40 hover:text-white">
-                Facebook-link
-              </button>
-            </div>
-
-            <div className="mt-8 border-t border-white/20 pt-7">
-              <p className="mb-4 text-[10px] tracking-[.24em] text-white/75">ÁLLÓ VIDEÓ A MEGOSZTÁSHOZ</p>
-              {videoState !== "ready" ? (
+            {videoState === "ready" ? (
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={createShareVideo}
-                  disabled={videoState === "rendering"}
-                  className="flex min-h-12 w-full items-center justify-center border border-white/65 px-4 py-3 text-[10px] tracking-[.14em] text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+                  onClick={saveVideo}
+                  className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
                 >
-                  {videoState === "rendering" ? "VIDEÓ KÉSZÜL · " + videoProgress + "%" : "MP4-VIDEÓ KÉSZÍTÉSE"}
+                  <span aria-hidden="true" className="text-base">↓</span>
+                  LETÖLTÉS
                 </button>
-              ) : (
+                <button
+                  type="button"
+                  onClick={shareVideoFile}
+                  className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+                >
+                  <span aria-hidden="true" className="text-base">↗</span>
+                  MEGOSZTÁS
+                </button>
+              </div>
+            ) : (
+              <>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={saveVideo}
-                    className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+                    onClick={createShareVideo}
+                    disabled={videoState === "rendering"}
+                    className="flex min-h-12 items-center justify-center border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
                   >
-                    <span aria-hidden="true" className="text-base">↓</span>
-                    VIDEÓ MENTÉSE
+                    {videoState === "rendering" ? "KÉSZÜL…" : "LETÖLTÉS"}
                   </button>
                   <button
                     type="button"
-                    onClick={shareVideoFile}
-                    className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+                    onClick={createShareVideo}
+                    disabled={videoState === "rendering"}
+                    className="flex min-h-12 items-center justify-center border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
                   >
-                    <span aria-hidden="true" className="text-base">↗</span>
-                    VIDEÓ MEGOSZTÁSA
+                    {videoState === "rendering" ? "KÉSZÜL…" : "MEGOSZTÁS"}
                   </button>
                 </div>
-              )}
-              {videoState === "rendering" && (
-                <div className="mt-3 h-1 w-full bg-white/20">
+                <p className="mt-4 text-[10px] leading-relaxed text-white/60">
+                  Első kattintásra elkészítjük a személyes videódat. Utána ugyanitt le tudod tölteni vagy meg tudod osztani.
+                </p>
+              </>
+            )}
+
+            {videoState === "rendering" && (
+              <>
+                <div className="mt-4 flex justify-between text-[10px] tracking-[.12em] text-white/70">
+                  <span>VIDEÓ KÉSZÍTÉSE</span>
+                  <span>{videoProgress}%</span>
+                </div>
+                <div className="mt-2 h-1 w-full bg-white/20">
                   <div className="h-1 bg-white/85 transition-all" style={{ width: videoProgress + "%" }} />
                 </div>
-              )}
-              {videoNotice && <p role="status" aria-live="polite" className="mt-3 text-[11px] leading-relaxed text-white/75">{videoNotice}</p>}
-              {videoFile && videoState === "ready" && (
-                <p className="mt-2 text-[10px] text-white/60">{videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB</p>
-              )}
-              {videoFormat === "webm" && <p className="mt-1 text-[10px] text-white/60">WebM · MP4 nem támogatott ebben a böngészőben.</p>}
-            </div>
+              </>
+            )}
 
-            <p className="mt-5 text-[10px] leading-relaxed text-white/60">
-              A hangüzenet fájlként kerül a megosztópanelre. Az elérhető alkalmazások eszközönként eltérhetnek. A link külön is másolható.
-            </p>
-            {notice && <p role="status" aria-live="polite" className="mt-3 text-xs text-white/90">{notice}</p>}
-            {manualLink && (
-              <input
-                aria-label="Megosztható link"
-                readOnly
-                value={manualLink}
-                onFocus={event => event.currentTarget.select()}
-                className="mt-3 w-full border-b border-white/40 bg-transparent px-1 py-2 text-center text-xs text-white/90 outline-none"
-              />
+            {videoNotice && <p role="status" aria-live="polite" className="mt-4 text-[11px] leading-relaxed text-white/75">{videoNotice}</p>}
+            {videoFile && videoState === "ready" && (
+              <p className="mt-3 text-[10px] text-white/60">
+                {videoFile.name} · {(videoFile.size / (1024 * 1024)).toFixed(1)} MB
+                {videoFormat === "webm" ? " · WebM formátum" : " · MP4 formátum"}
+              </p>
             )}
           </div>
         )}
