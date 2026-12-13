@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Resend } from "resend";
 import { createHash, randomUUID } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
@@ -10,12 +11,33 @@ const BUCKET = "voice-package-replies";
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg"]);
 
+const NOTIFICATION_EMAIL = "therealvallalhatatlan@gmail.com";
+
+function escapeEmailHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDuration(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function formatFileSize(bytes: number) {
+  return bytes >= 1024 * 1024
+    ? (bytes / (1024 * 1024)).toFixed(2) + " MB"
+    : Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+
 async function getActivePackage(token: string) {
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const { data, error } = await supabaseAdmin()
     .from("voice_packages")
-    .select("id")
+    .select("id,serial_number,title")
     .eq("token_hash", tokenHash)
     .eq("status", "active")
     .maybeSingle();
@@ -148,8 +170,96 @@ export async function POST(
     return NextResponse.json({ error: "save_failed" }, { status: 500 });
   }
 
+  let notificationSent = false;
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const emailFrom = process.env.EMAIL_FROM;
+
+  if (resendApiKey && emailFrom) {
+    try {
+      const { data: signed, error: signedError } = await db.storage
+        .from(BUCKET)
+        .createSignedUrl(storagePath, 7 * 24 * 60 * 60);
+
+      if (signedError || !signed?.signedUrl) {
+        throw new Error("A privát hangfájlhoz nem sikerült meghallgatási linket készíteni.");
+      }
+
+      const receivedAt = new Date(reply.created_at).toLocaleString("hu-HU", {
+        timeZone: "Europe/Budapest",
+        dateStyle: "long",
+        timeStyle: "short",
+      });
+      const serial = String(packageRow.serial_number).padStart(3, "0");
+      const packageTitle = String(packageRow.title || "Karácsonyi üzenet");
+      const audioUrl = signed.signedUrl;
+      const adminUrl = "https://vallalhatatlan.online/admin/csomagok";
+      const giftUrl = "https://vallalhatatlan.online/karacsony/" + encodeURIComponent(token) + "/";
+      const durationLabel = formatDuration(durationSeconds);
+      const sizeLabel = formatFileSize(file.size);
+      const formatLabel = file.type;
+
+      const text = [
+        "Új visszaüzenet érkezett V.-nek.",
+        "",
+        "Ajándék: #" + serial + " · " + packageTitle,
+        "Beérkezett: " + receivedAt,
+        "Felvétel hossza: " + durationLabel,
+        "Fájlméret: " + sizeLabel,
+        "Formátum: " + formatLabel,
+        "",
+        "Meghallgatás (7 napig érvényes privát link):",
+        audioUrl,
+        "",
+        "Admin postaláda:",
+        adminUrl,
+        "",
+        "Eredeti ajándékoldal:",
+        giftUrl,
+      ].join("\n");
+
+      const html = [
+        '<div style="font-family:Arial,sans-serif;color:#181818;line-height:1.55;max-width:640px">',
+        '<h1 style="font-size:22px;margin:0 0 18px">Új visszaüzenet érkezett V.-nek.</h1>',
+        '<p style="font-size:16px;margin:0 0 20px"><strong>#' + escapeEmailHtml(serial) + '</strong> · ' + escapeEmailHtml(packageTitle) + '</p>',
+        '<table style="border-collapse:collapse;width:100%;margin-bottom:24px">',
+        '<tr><td style="padding:8px 0;color:#666">Beérkezett</td><td style="padding:8px 0;text-align:right">' + escapeEmailHtml(receivedAt) + '</td></tr>',
+        '<tr><td style="padding:8px 0;color:#666;border-top:1px solid #ddd">Felvétel hossza</td><td style="padding:8px 0;text-align:right;border-top:1px solid #ddd">' + escapeEmailHtml(durationLabel) + '</td></tr>',
+        '<tr><td style="padding:8px 0;color:#666;border-top:1px solid #ddd">Fájlméret</td><td style="padding:8px 0;text-align:right;border-top:1px solid #ddd">' + escapeEmailHtml(sizeLabel) + '</td></tr>',
+        '<tr><td style="padding:8px 0;color:#666;border-top:1px solid #ddd">Formátum</td><td style="padding:8px 0;text-align:right;border-top:1px solid #ddd">' + escapeEmailHtml(formatLabel) + '</td></tr>',
+        '</table>',
+        '<p style="margin:0 0 18px"><a href="' + escapeEmailHtml(audioUrl) + '" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:13px 20px">HANGÜZENET MEGHALLGATÁSA</a></p>',
+        '<p style="font-size:12px;color:#666;margin:0 0 24px">A privát meghallgatási link 7 napig érvényes.</p>',
+        '<p style="margin:0 0 10px"><a href="' + escapeEmailHtml(adminUrl) + '">Megnyitás az admin postaládában</a></p>',
+        '<p style="margin:0"><a href="' + escapeEmailHtml(giftUrl) + '">Eredeti ajándékoldal megnyitása</a></p>',
+        '</div>',
+      ].join("");
+
+      const { error: emailError } = await new Resend(resendApiKey).emails.send({
+        from: emailFrom,
+        to: [NOTIFICATION_EMAIL],
+        subject: "[Vállalhatatlan] Új hangüzenet · #" + serial,
+        text,
+        html,
+      });
+
+      if (emailError) throw emailError;
+      notificationSent = true;
+    } catch (emailError) {
+      console.error(
+        "[voice-package-reply] reply saved, but notification email failed",
+        emailError instanceof Error ? emailError.message : "unknown email error",
+      );
+    }
+  } else {
+    console.error("[voice-package-reply] reply saved, but RESEND_API_KEY or EMAIL_FROM is missing");
+  }
+
   return NextResponse.json(
-    { ok: true, reply: { id: reply.id, created_at: reply.created_at } },
+    {
+      ok: true,
+      notificationSent,
+      reply: { id: reply.id, created_at: reply.created_at },
+    },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
 }
