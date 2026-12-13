@@ -1,6 +1,4 @@
-import { Suspense } from 'react'
 import type { Metadata } from 'next'
-import MatricaNav from '@/components/matrica/MatricaNav'
 import MapViewClient from '@/components/matrica/MapViewClient'
 import DistributionDropView from '@/components/matrica/DistributionDropView'
 
@@ -34,9 +32,6 @@ export default async function HalozatPage({
         background: '#09090b',
       }}
     >
-      <Suspense fallback={null}>
-        <MatricaNav />
-      </Suspense>
       <MapViewClient />
     </main>
   )
