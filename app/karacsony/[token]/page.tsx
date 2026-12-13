@@ -17,57 +17,55 @@ export default function KaracsonyTokenPage() {
   const [failed, setFailed] = useState(false);
   const src = useMemo(() => `/api/voice-packages/${encodeURIComponent(token)}`, [token]);
 
+  const seek = (seconds: number) => {
+    const player = audio.current;
+    if (!player) return;
+    player.currentTime = Math.max(0, Math.min(player.duration || duration || 0, player.currentTime + seconds));
+    setCurrent(player.currentTime);
+  };
+
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[#080a09] p-5 text-[#eef2eb]">
+    <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080a09] px-6 py-10 text-[#f2f4ef]">
       <video
         aria-hidden="true"
-        className="fixed inset-0 z-0 h-full w-full object-cover"
-        src="/videos/video3_vertical.mp4"
+        className="fixed inset-0 -z-20 h-full w-full object-cover"
+        src="/videos/film2.mp4"
         autoPlay
         muted
         loop
         playsInline
         preload="auto"
       />
-      <div className="fixed inset-0 z-10 bg-[linear-gradient(180deg,rgba(4,7,5,.48),rgba(4,7,5,.58)_48%,rgba(4,7,5,.78))]" />
-      <div className="fixed inset-0 z-10 pointer-events-none bg-[radial-gradient(ellipse_at_center,rgba(14,22,15,.08),rgba(0,0,0,.42))]" />
+      <div aria-hidden="true" className="fixed inset-0 -z-10 bg-black/50" />
 
-      <section className="relative z-20 flex min-h-[min(760px,92svh)] w-full max-w-md flex-col justify-between rounded-3xl border border-white/20 bg-[#080b09]/55 p-7 shadow-2xl backdrop-blur-[3px]">
-        <header className="pt-4 text-center">
-          <div className="text-5xl italic tracking-[-.08em]" style={{ fontFamily: "Georgia,serif" }}>Vállalhatatlan</div>
-          <div className="mt-4 text-[10px] tracking-[.35em] text-[#c5d0bf]">KARÁCSONYI HANGÜZENET</div>
-        </header>
+      <section className="relative z-10 flex w-full max-w-sm flex-col items-center text-center">
+        <div className="mb-9">
+          <p className="text-[11px] font-medium tracking-[.25em] text-white/85">EGY KIS AJÁNDÉK NEKED</p>
+          <h1 className="mt-4 text-[27px] leading-tight text-white" style={{ fontFamily: "Georgia,serif" }}>
+            Egy üzenet V.-től.
+          </h1>
+        </div>
 
-        <div className="flex flex-1 flex-col justify-center">
-          <div
-            className="my-8 flex h-56 items-center justify-center overflow-hidden border-y border-white/15 bg-white/[.025]"
-            aria-hidden="true"
-          >
-            <div className="h-full w-full bg-gradient-to-b from-white/[.015] via-transparent to-black/[.10]" />
-          </div>
+        <audio
+          ref={audio}
+          src={src}
+          preload="metadata"
+          onLoadedMetadata={e => setDuration(e.currentTarget.duration || 0)}
+          onTimeUpdate={e => setCurrent(e.currentTarget.currentTime)}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onError={() => setFailed(true)}
+        />
 
-          <div className="text-center text-sm tracking-[.2em] text-[#c5d0bf]">EGY KIS AJÁNDÉK NEKED</div>
-          <div className="mt-3 text-center text-xl" style={{ fontFamily: "Georgia,serif" }}>Egy üzenet V.-től.</div>
-
-          <audio
-            ref={audio}
-            src={src}
-            preload="metadata"
-            onLoadedMetadata={e => setDuration(e.currentTarget.duration || 0)}
-            onTimeUpdate={e => setCurrent(e.currentTarget.currentTime)}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
-            onError={() => setFailed(true)}
-          />
-
-          <div className="mt-10 flex justify-between font-mono text-xs text-[#d3dccf]">
+        <div className="w-full">
+          <div className="mb-3 flex justify-between font-mono text-[11px] text-white/80">
             <span>{time(current)}</span>
             <span>{duration ? time(duration) : "--:--"}</span>
           </div>
           <input
             aria-label="Lejátszás pozíciója"
-            className="mt-3 w-full accent-[#dce8d7]"
+            className="h-1 w-full cursor-pointer accent-white"
             type="range"
             min="0"
             max={duration || 100}
@@ -79,43 +77,41 @@ export default function KaracsonyTokenPage() {
               setCurrent(next);
             }}
           />
-
-          <div className="mt-8 flex items-center justify-center gap-8">
-            <button
-              aria-label="15 másodperc vissza"
-              className="h-12 w-12 rounded-full border border-white/30 text-sm"
-              onClick={() => {
-                if (audio.current) audio.current.currentTime = Math.max(0, audio.current.currentTime - 15);
-              }}
-            >↶ 15</button>
-            <button
-              aria-label={playing ? "Szünet" : "Lejátszás"}
-              className="flex h-20 w-20 items-center justify-center rounded-full border border-[#e7f0e2] text-3xl"
-              onClick={async () => {
-                if (!audio.current) return;
-                if (playing) audio.current.pause();
-                else {
-                  try {
-                    await audio.current.play();
-                    setFailed(false);
-                  } catch {
-                    setFailed(true);
-                  }
-                }
-              }}
-            >{playing ? "Ⅱ" : "▶"}</button>
-            <button
-              aria-label="15 másodperc előre"
-              className="h-12 w-12 rounded-full border border-white/30 text-sm"
-              onClick={() => {
-                if (audio.current) audio.current.currentTime = Math.min(duration || audio.current.duration || 0, audio.current.currentTime + 15);
-              }}
-            >15 ↷</button>
-          </div>
-          {failed && <p className="mt-5 text-center text-sm text-[#e0cfc0]">Ez az üzenet jelenleg nem érhető el.</p>}
         </div>
 
-        <footer className="text-center text-xs tracking-widest text-[#c0cbbc]">V. / 2026</footer>
+        <div className="mt-8 flex items-center justify-center gap-8">
+          <button
+            type="button"
+            aria-label="15 másodperc vissza"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-white/45 bg-black/10 text-sm text-white transition-colors hover:bg-white/15"
+            onClick={() => seek(-15)}
+          >↶ 15</button>
+          <button
+            type="button"
+            aria-label={playing ? "Szünet" : "Lejátszás"}
+            className="flex h-[76px] w-[76px] items-center justify-center rounded-full border border-white/85 bg-black/10 text-[29px] text-white transition-colors hover:bg-white/15"
+            onClick={async () => {
+              if (!audio.current) return;
+              if (playing) audio.current.pause();
+              else {
+                try {
+                  await audio.current.play();
+                  setFailed(false);
+                } catch {
+                  setFailed(true);
+                }
+              }
+            }}
+          >{playing ? "Ⅱ" : "▶"}</button>
+          <button
+            type="button"
+            aria-label="15 másodperc előre"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-white/45 bg-black/10 text-sm text-white transition-colors hover:bg-white/15"
+            onClick={() => seek(15)}
+          >15 ↷</button>
+        </div>
+
+        {failed && <p role="status" className="mt-6 text-sm text-white/85">Ez az üzenet jelenleg nem érhető el.</p>}
       </section>
     </main>
   );
