@@ -93,9 +93,7 @@
     "tailwindcss-animate": "^1.0.7",
     "web-push": "^3.6.7",
     "zod": "3.25.67",
-    "zustand": "^5.0.13",
-    "@vercel/blob": "^2.0.0",
-    "qrcode": "^1.5.4"
+    "zustand": "^5.0.13"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.9",
@@ -107,7 +105,6 @@
     "tailwindcss": "^4.1.9",
     "tw-animate-css": "1.3.3",
     "typescript": "^5",
-    "vitest": "^3.2.4",
-    "@types/qrcode": "^1.5.5"
+    "vitest": "^3.2.4"
   }
 }
