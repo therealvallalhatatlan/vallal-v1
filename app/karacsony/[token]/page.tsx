@@ -15,13 +15,49 @@ export default function KaracsonyTokenPage() {
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
-  const src = useMemo(() => `/api/voice-packages/${encodeURIComponent(token)}`, [token]);
+  const [completed, setCompleted] = useState(false);
+  const [notice, setNotice] = useState("");
+  const src = useMemo(() => "/api/voice-packages/" + encodeURIComponent(token), [token]);
+  const downloadSrc = src + "?download=1";
 
   const seek = (seconds: number) => {
     const player = audio.current;
     if (!player) return;
     player.currentTime = Math.max(0, Math.min(player.duration || duration || 0, player.currentTime + seconds));
     setCurrent(player.currentTime);
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setNotice("A linket kimásoltam. Könyvjelzőként is elmentheted.");
+    } catch {
+      setNotice("A link másolása nem sikerült. Másold ki a böngésző címsorából.");
+    }
+  };
+
+  const share = async () => {
+    const shareData = {
+      title: "Egy üzenet V.-től.",
+      text: "Egy kis ajándék neked.",
+      url: window.location.href,
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        setNotice("");
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        await copyLink();
+      }
+    } else {
+      await copyLink();
+    }
+  };
+
+  const shareToFacebook = () => {
+    const url = encodeURIComponent(window.location.href);
+    window.open("https://www.facebook.com/sharer/sharer.php?u=" + url, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -54,7 +90,7 @@ export default function KaracsonyTokenPage() {
           onTimeUpdate={e => setCurrent(e.currentTarget.currentTime)}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
+          onEnded={() => { setPlaying(false); setCompleted(true); }}
           onError={() => setFailed(true)}
         />
 
@@ -112,6 +148,44 @@ export default function KaracsonyTokenPage() {
         </div>
 
         {failed && <p role="status" className="mt-6 text-sm text-white/85">Ez az üzenet jelenleg nem érhető el.</p>}
+
+        {completed && !failed && (
+          <div className="mt-10 w-full border-t border-white/25 pt-7">
+            <p className="mb-5 text-[10px] tracking-[.24em] text-white/75">TARTSD MEG VAGY ADD TOVÁBB</p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <a
+                href={downloadSrc}
+                download="egy-uzenet-v-tol.mp3"
+                className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+              >
+                <span aria-hidden="true" className="text-base">↓</span>
+                HANGFÁJL MENTÉSE
+              </a>
+              <button
+                type="button"
+                onClick={share}
+                className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+              >
+                <span aria-hidden="true" className="text-base">↗</span>
+                MEGOSZTÁS
+              </button>
+            </div>
+
+            <div className="mt-5 flex items-center justify-center gap-6 text-[11px] text-white/75">
+              <button type="button" onClick={copyLink} className="underline underline-offset-4 decoration-white/40 hover:text-white">
+                Link másolása
+              </button>
+              <button type="button" onClick={shareToFacebook} className="underline underline-offset-4 decoration-white/40 hover:text-white">
+                Facebook
+              </button>
+            </div>
+            <p className="mt-4 text-[10px] leading-relaxed text-white/60">
+              A megosztás a telefonodon elérhető alkalmazásokat is felkínálja. A linket könyvjelzőként is elmentheted.
+            </p>
+            {notice && <p role="status" aria-live="polite" className="mt-3 text-xs text-white/90">{notice}</p>}
+          </div>
+        )}
       </section>
     </main>
   );
