@@ -253,16 +253,29 @@ export default function KaracsonyTokenPage() {
   };
 
   const shareVideoFile = async () => {
-    if (!videoFile) return;
+    if (!videoFile) {
+      setVideoNotice("A videófájl még nem készült el. Előbb készítsd el a videót.");
+      return;
+    }
 
-    if (typeof navigator.share !== "function" ||
-        typeof navigator.canShare !== "function" ||
-        !navigator.canShare({ files: [videoFile] })) {
-      setVideoNotice("Ezen az eszközön a videófájl közvetlen megosztása nem támogatott. A Letöltés gombbal mentsd le, majd csatold az alkalmazásban.");
+    if (typeof navigator.share !== "function") {
+      setVideoNotice("Ez a böngésző nem kínál rendszermegosztást. A videót a Letöltés gombbal mentheted, majd kézzel csatolhatod.");
       return;
     }
 
     try {
+      setVideoNotice("A megosztófelület megnyitása…");
+
+      // Some browsers expose Web Share but not canShare. In that case,
+      // attempt the file share directly and handle any rejection below.
+      if (
+        typeof navigator.canShare === "function" &&
+        !navigator.canShare({ files: [videoFile] })
+      ) {
+        setVideoNotice("Ez a böngésző nem tud videófájlt átadni a megosztófelületnek. Mentsd le a videót, majd csatold kézzel.");
+        return;
+      }
+
       await navigator.share({
         files: [videoFile],
         title: "Egy üzenet V.-től.",
@@ -274,7 +287,7 @@ export default function KaracsonyTokenPage() {
         setVideoNotice("A megosztást bezártad. A videó továbbra is letölthető.");
         return;
       }
-      const reason = error instanceof Error ? error.name : "ismeretlen hiba";
+      const reason = error instanceof Error ? error.name + (error.message ? ": " + error.message : "") : "ismeretlen hiba";
       setVideoNotice("A készülék megosztópanelje nem fogadta a videófájlt (" + reason + "). Mentsd le, és töltsd fel kézzel.");
     }
   };
