@@ -25,6 +25,7 @@ export default function VoicePackagesAdmin() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [created,setCreated] = useState<CreatedPackage|null>(null);
+  const [deletingReplyId,setDeletingReplyId] = useState<string|null>(null);
 
   const token = useCallback(async()=> {
     const {data} = await createClient().auth.getSession();
@@ -80,6 +81,38 @@ export default function VoicePackagesAdmin() {
       await load();
     }catch(err){
       setError(err instanceof Error?err.message:"Az állapot módosítása nem sikerült.");
+    }
+  }
+
+  async function deleteReply(reply:ReplyRow){
+    const serial=reply.package?.serial_number;
+    const label=serial ? "#"+String(serial).padStart(3,"0") : "ehhez az ajándékhoz";
+    const confirmed=window.confirm(
+      "Végleg törlöd a "+label+" tartozó hangválaszt? A hangfájl és a válaszrekord is törlődik, az ajándék újra válaszolható lesz."
+    );
+    if(!confirmed)return;
+
+    setError("");
+    setDeletingReplyId(reply.id);
+    try{
+      const access=await token();
+      const res=await fetch(`/api/voice-packages/replies/${reply.id}`,{
+        method:"DELETE",
+        headers:{Authorization:`Bearer ${access}`}
+      });
+      const body=await res.json();
+      if(!res.ok)throw new Error(
+        body.error==="storage_delete_failed"
+          ? "A hangfájl törlése nem sikerült. A válaszrekordot nem töröltük."
+          : body.error==="row_delete_failed"
+            ? "A hangfájl törlődött, de az adatbázisrekord törlése nem sikerült."
+            : body.error||"A válasz törlése nem sikerült."
+      );
+      await load();
+    }catch(err){
+      setError(err instanceof Error?err.message:"A válasz törlése nem sikerült.");
+    }finally{
+      setDeletingReplyId(null);
     }
   }
 
@@ -145,15 +178,25 @@ export default function VoicePackagesAdmin() {
                 ) : (
                   <p className="mt-4 text-xs text-amber-200/80">A lejátszási link nem készült el. Frissítsd a listát.</p>
                 )}
-                {reply.status==="new" && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {reply.status==="new" && (
+                    <button
+                      type="button"
+                      onClick={()=>void markListened(reply.id)}
+                      className="border border-white/30 px-3 py-2 text-xs text-white/80 hover:bg-white/10"
+                    >
+                      Meghallgattam
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={()=>void markListened(reply.id)}
-                    className="mt-3 border border-white/30 px-3 py-2 text-xs text-white/80 hover:bg-white/10"
+                    disabled={deletingReplyId===reply.id}
+                    onClick={()=>void deleteReply(reply)}
+                    className="border border-red-300/40 px-3 py-2 text-xs text-red-200/90 hover:bg-red-300/10 disabled:opacity-50"
                   >
-                    Meghallgattam
+                    {deletingReplyId===reply.id?"Törlés…":"Válasz törlése"}
                   </button>
-                )}
+                </div>
               </article>
             ))}
           </div>
