@@ -680,17 +680,10 @@ function MatricaNav({
     string | null
   >(null)
 
-  /*
-   * IMPORTANT:
-   * /halozat and every nested /halozat/* route must
-   * completely ignore the OnlineUsersBar layout.
-   */
+  // The online users strip belongs only to the exact /halozat route.
   const isNetworkRoot = pathname === '/halozat'
-  const isNetworkPage =
-    isNetworkRoot || pathname?.startsWith('/halozat/')
-
   const shouldShowOnlineUsersBar =
-    showOnlineUsersBar && (!isNetworkPage || isNetworkRoot)
+    showOnlineUsersBar && isNetworkRoot
 
   /*
    * Keep this state at zero on network pages.
