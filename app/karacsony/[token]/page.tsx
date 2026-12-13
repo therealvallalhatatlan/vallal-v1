@@ -740,7 +740,7 @@ export default function KaracsonyTokenPage() {
                 className="flex min-h-14 w-full items-center justify-center gap-2 border border-white/80 bg-white/[.04] px-4 py-4 text-[11px] font-medium tracking-[.16em] text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:border-white/30 disabled:text-white/65"
               >
                 <span aria-hidden="true" className="text-base">↩</span>
-                {replyAlreadySent ? "MÁR VÁLASZOLTÁL V.-NEK" : "VISSZAÜZENEK V-NEK"}
+                {replyAlreadySent ? "MÁR VÁLASZOLTÁL V.-NEK" : "Visszaüzenek V-nek"}
               </button>
 
               {replyOpen && !replyAlreadySent && (
