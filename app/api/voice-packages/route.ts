@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
-import { put } from "@vercel/blob";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromToken, isAdminEmail, parseBearerToken } from "@/lib/auth";
 
@@ -44,11 +43,23 @@ export async function POST(request: Request) {
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const ext = /\.m4a$/i.test(file.name) ? "m4a" : /\.aac$/i.test(file.name) ? "aac" : "mp3";
-    const blob = await put(`voice-packages/${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`, file, {
-      access: "public",
-      addRandomSuffix: false,
-      contentType: file.type || "audio/mpeg",
+    const pathname = `voice-packages/${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
+    const blobResponse = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`,
+        "x-api-version": "7",
+        "x-content-type": file.type || "audio/mpeg",
+        "x-add-random-suffix": "0",
+      },
+      body: file,
     });
+    if (!blobResponse.ok) {
+      const detail = await blobResponse.text();
+      console.error("[voice-packages] Blob upload failed", blobResponse.status, detail.slice(0, 500));
+      return NextResponse.json({ error: "A hangfájl feltöltése a tárhelyre nem sikerült." }, { status: 502 });
+    }
+    const blob = await blobResponse.json() as { url: string };
 
     const { data, error } = await supabaseAdmin()
       .from("voice_packages")
