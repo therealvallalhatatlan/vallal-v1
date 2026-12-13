@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { upload } from "@vercel/blob/client";
 import { useParams } from "next/navigation";
 
 function time(value: number) {
@@ -28,6 +29,9 @@ export default function KaracsonyTokenPage() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoFormat, setVideoFormat] = useState<"mp4" | "webm" | "">("");
   const [videoNotice, setVideoNotice] = useState("");
+  const [shareUrl, setShareUrl] = useState("");
+  const [uploadState, setUploadState] = useState<"idle" | "uploading" | "ready" | "error">("idle");
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const src = useMemo(() => "/api/voice-packages/" + encodeURIComponent(token), [token]);
 
@@ -75,6 +79,9 @@ export default function KaracsonyTokenPage() {
     setVideoProgress(0);
     setVideoFile(null);
     setVideoFormat("");
+    setShareUrl("");
+    setUploadState("idle");
+    setUploadProgress(0);
     setVideoNotice(format === "mp4" ? "MP4 készítése folyamatban. Ez az üzenet hosszától függően eltarthat egy ideig." : "Ez a böngésző nem támogatja az MP4-rögzítést, ezért kompatibilis WebM-videó készül.");
 
     let recorder: MediaRecorder | null = null;
@@ -258,37 +265,68 @@ export default function KaracsonyTokenPage() {
       return;
     }
 
-    if (typeof navigator.share !== "function") {
-      setVideoNotice("Ez a böngésző nem kínál rendszermegosztást. A videót a Letöltés gombbal mentheted, majd kézzel csatolhatod.");
+    // First tap: upload the finished video directly from the browser to Blob.
+    // The upload does not pass through a Vercel Function request body.
+    if (!shareUrl) {
+      setUploadState("uploading");
+      setUploadProgress(0);
+      setVideoNotice("A videó feltöltése folyamatban. Ezt követően megosztható linket kapsz.");
+
+      try {
+        const extension = videoFormat === "webm" ? "webm" : "mp4";
+        const uploaded = await upload(
+          `voice-package-shares/${token}/gift-video.${extension}`,
+          videoFile,
+          {
+            access: "public",
+            handleUploadUrl: `/api/voice-packages/${encodeURIComponent(token)}/video-upload`,
+            contentType: extension === "webm" ? "video/webm" : "video/mp4",
+            multipart: true,
+            onUploadProgress: ({ percentage }) => {
+              setUploadProgress(Math.round(percentage));
+            },
+          },
+        );
+
+        setShareUrl(uploaded.url);
+        setUploadState("ready");
+        setVideoNotice("A videó feltöltve. Kattints újra a LINK MEGOSZTÁSA gombra a továbbításhoz.");
+      } catch (error) {
+        setUploadState("error");
+        setVideoNotice(
+          error instanceof Error
+            ? "A videó feltöltése nem sikerült: " + error.message
+            : "A videó feltöltése nem sikerült. Próbáld újra.",
+        );
+      }
       return;
     }
 
+    // Second tap: share a URL, not a local video file. This is supported
+    // by more browsers and avoids file-share permission restrictions.
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "Egy üzenet V.-től.",
+          text: "Egy kis ajándék neked.",
+          url: shareUrl,
+        });
+        setVideoNotice("A videó linkjét megosztottad.");
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          setVideoNotice("A megosztást bezártad. A link lent továbbra is elérhető.");
+          return;
+        }
+      }
+    }
+
     try {
-      setVideoNotice("A megosztófelület megnyitása…");
-
-      // Some browsers expose Web Share but not canShare. In that case,
-      // attempt the file share directly and handle any rejection below.
-      if (
-        typeof navigator.canShare === "function" &&
-        !navigator.canShare({ files: [videoFile] })
-      ) {
-        setVideoNotice("Ez a böngésző nem tud videófájlt átadni a megosztófelületnek. Mentsd le a videót, majd csatold kézzel.");
-        return;
-      }
-
-      await navigator.share({
-        files: [videoFile],
-        title: "Egy üzenet V.-től.",
-        text: "Egy kis ajándék neked.",
-      });
-      setVideoNotice("A videó megosztása elindult.");
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        setVideoNotice("A megosztást bezártad. A videó továbbra is letölthető.");
-        return;
-      }
-      const reason = error instanceof Error ? error.name + (error.message ? ": " + error.message : "") : "ismeretlen hiba";
-      setVideoNotice("A készülék megosztópanelje nem fogadta a videófájlt (" + reason + "). Mentsd le, és töltsd fel kézzel.");
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard_unavailable");
+      await navigator.clipboard.writeText(shareUrl);
+      setVideoNotice("A megosztópanel nem érhető el, ezért a videó linkjét a vágólapra másoltam.");
+    } catch {
+      setVideoNotice("Az automatikus másolás nem érhető el. A megosztási linket lent kijelölheted és kimásolhatod.");
     }
   };
 
@@ -400,24 +438,52 @@ export default function KaracsonyTokenPage() {
             <p className="mb-5 text-[10px] tracking-[.24em] text-white/75">TARTSD MEG VAGY ADD TOVÁBB</p>
 
             {videoState === "ready" ? (
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={saveVideo}
-                  className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
-                >
-                  <span aria-hidden="true" className="text-base">↓</span>
-                  LETÖLTÉS
-                </button>
-                <button
-                  type="button"
-                  onClick={shareVideoFile}
-                  className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
-                >
-                  <span aria-hidden="true" className="text-base">↗</span>
-                  MEGOSZTÁS
-                </button>
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={saveVideo}
+                    className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10"
+                  >
+                    <span aria-hidden="true" className="text-base">↓</span>
+                    LETÖLTÉS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={shareVideoFile}
+                    disabled={uploadState === "uploading"}
+                    className="flex min-h-12 items-center justify-center gap-2 border border-white/65 px-3 py-3 text-[10px] tracking-[.12em] text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    <span aria-hidden="true" className="text-base">↗</span>
+                    {uploadState === "uploading"
+                      ? `FELTÖLTÉS ${uploadProgress}%`
+                      : shareUrl
+                        ? "LINK MEGOSZTÁSA"
+                        : "MEGOSZTÁS"}
+                  </button>
+                </div>
+                {uploadState === "uploading" && (
+                  <div className="mt-4 h-1 w-full bg-white/20">
+                    <div className="h-1 bg-white/85 transition-all" style={{ width: uploadProgress + "%" }} />
+                  </div>
+                )}
+                {shareUrl && (
+                  <div className="mt-4 w-full text-left">
+                    <label className="mb-2 block text-[9px] tracking-[.18em] text-white/60" htmlFor="gift-share-url">
+                      MEGOSZTHATÓ LINK
+                    </label>
+                    <input
+                      id="gift-share-url"
+                      type="url"
+                      readOnly
+                      value={shareUrl}
+                      onFocus={event => event.currentTarget.select()}
+                      aria-label="Megosztható videó linkje"
+                      className="w-full border border-white/35 bg-black/25 px-3 py-3 text-[11px] text-white/85 outline-none"
+                    />
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3">
