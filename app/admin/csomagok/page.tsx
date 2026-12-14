@@ -24,7 +24,7 @@ export default function VoicePackagesAdmin() {
   const [file,setFile] = useState<File|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const [created,setCreated] = useState<CreatedPackage|null>(null);
+  const [createdPackages,setCreatedPackages] = useState<CreatedPackage[]>([]);
   const [deletingReplyId,setDeletingReplyId] = useState<string|null>(null);
 
   const token = useCallback(async()=> {
@@ -54,7 +54,7 @@ export default function VoicePackagesAdmin() {
   useEffect(()=>{void load()},[load]);
 
   async function submit(e:React.FormEvent){
-    e.preventDefault();setError("");setCreated(null);
+    e.preventDefault();setError("");
     if(!file){setError("Válassz ki egy hangfájlt.");return;}
     setBusy(true);
     try{
@@ -63,7 +63,7 @@ export default function VoicePackagesAdmin() {
       const res=await fetch("/api/voice-packages",{method:"POST",headers:{Authorization:`Bearer ${access}`},body:form});
       const body=await res.json();
       if(!res.ok)throw new Error(body.error||"A csomag létrehozása nem sikerült.");
-      setCreated(body);setFile(null);setTitle("Karácsonyi üzenet");await load();
+      setCreatedPackages(current=>[...current,body]);setFile(null);setTitle("Karácsonyi üzenet");await load();
     }catch(err){setError(err instanceof Error?err.message:"Ismeretlen hiba");}
     finally{setBusy(false);}
   }
@@ -136,9 +136,102 @@ export default function VoicePackagesAdmin() {
         {error&&<p role="alert" className="text-sm text-red-300 mt-4">{error}</p>}
         <button disabled={busy} className="mt-6 rounded-xl bg-[#e5eee0] text-black font-semibold px-5 py-3 disabled:opacity-50">{busy?"Feltöltés...":"Csomag létrehozása és QR generálása"}</button>
       </form>
-      {created&&<section className="border border-[#a7c39d]/50 rounded-2xl p-5 mb-8 flex flex-wrap gap-6 items-center">
-        <div><h2 className="font-semibold">Elkészült: {String(created.package.serial_number).padStart(3,"0")}</h2><p className="text-sm text-white/60 mt-1 break-all">{created.url}</p><p className="text-xs text-[#b8cdb0] mt-2">A teljes titkos linket most másold vagy nyomtasd ki. Később a rendszer csak a csomag sorszámát tárolja a listában.</p><button onClick={()=>void navigator.clipboard.writeText(created.url)} className="mt-3 mr-2 border border-white/25 rounded-lg px-3 py-2 text-sm">Link másolása</button><button onClick={()=>void downloadQr(created.url,String(created.package.serial_number).padStart(3,"0"))} className="mt-3 border border-white/25 rounded-lg px-3 py-2 text-sm">QR letöltése</button></div>
-        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data=${encodeURIComponent(created.url)}`} alt="A létrehozott csomag QR-kódja" className="w-40 h-40 bg-white p-2 rounded-lg"/>
+      {createdPackages.length>0&&<section className="border border-[#a7c39d]/50 rounded-2xl p-5 mb-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div>
+            <h2 className="font-semibold">Nyomtatható QR-kártyák</h2>
+            <p className="mt-1 text-xs text-white/55">Az ezen a munkameneten belül létrehozott csomagok egy közös nyomtatási íven.</p>
+          </div>
+          <button type="button" onClick={()=>window.print()} className="rounded-lg bg-[#e5eee0] px-4 py-2.5 text-sm font-semibold text-black hover:bg-white">
+            Kártyák nyomtatása
+          </button>
+        </div>
+
+        <div id="voice-package-print-sheet">
+          <div className="qr-print-grid grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 md:grid-cols-3 md:justify-items-start">
+            {createdPackages.map(entry=>{
+              const serial=String(entry.package.serial_number).padStart(3,"0");
+              const qrSrc=`https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data=${encodeURIComponent(entry.url)}`;
+              return <article key={entry.package.id} className="qr-print-card flex min-h-[310px] w-full max-w-[220px] flex-col items-center justify-between border border-black/15 bg-[#fbfcf8] px-5 py-5 text-center text-[#111510] shadow-sm">
+                <div className="w-full">
+                  <div className="flex items-center justify-between border-b border-black/15 pb-2 text-[8px] font-semibold tracking-[.19em] text-black/55">
+                    <span>VÁLLALHATATLAN</span>
+                    <span>HANGÜZENET</span>
+                  </div>
+                  <p className="mt-4 text-[8px] font-medium tracking-[.2em] text-black/45">CSOMAG SORSZÁMA</p>
+                  <p className="mt-1 text-[31px] font-semibold leading-none tracking-[.04em]" style={{fontFamily:"Georgia,serif"}}>#{serial}</p>
+                  <p className="mx-auto mt-2 max-w-[170px] text-[10px] leading-snug text-black/65">{entry.package.title}</p>
+                </div>
+                <img src={qrSrc} alt={`QR-kód a ${serial} sorszámú csomaghoz`} className="qr-print-image my-3 h-40 w-40 bg-white p-1.5"/>
+                <div className="w-full border-t border-black/15 pt-2">
+                  <p className="text-[8px] font-semibold tracking-[.2em]">OLVASD BE A KAMERÁDDAL</p>
+                  <p className="mt-1 text-[7px] tracking-[.12em] text-black/45">vallalhatatlan.online</p>
+                </div>
+              </article>;
+            })}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+          {createdPackages.map(entry=>{
+            const serial=String(entry.package.serial_number).padStart(3,"0");
+            return <button key={entry.package.id} type="button" onClick={()=>void downloadQr(entry.url,serial)} className="border border-white/25 rounded-lg px-3 py-2 text-xs text-white/75 hover:bg-white/10">
+              QR letöltése · #{serial}
+            </button>;
+          })}
+        </div>
+        <style jsx global>{`
+          @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            html, body { background: #fff !important; }
+            body * { visibility: hidden !important; }
+            #voice-package-print-sheet,
+            #voice-package-print-sheet * { visibility: visible !important; }
+            #voice-package-print-sheet {
+              position: absolute !important;
+              left: 0 !important;
+              top: 0 !important;
+              width: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #fff !important;
+            }
+            #voice-package-print-sheet .qr-print-grid {
+              display: grid !important;
+              grid-template-columns: repeat(3, 58mm) !important;
+              justify-content: center !important;
+              align-content: start !important;
+              gap: 5mm 4mm !important;
+            }
+            #voice-package-print-sheet .qr-print-card {
+              display: flex !important;
+              width: 58mm !important;
+              min-width: 58mm !important;
+              max-width: 58mm !important;
+              height: 82mm !important;
+              min-height: 82mm !important;
+              max-height: 82mm !important;
+              padding: 3.5mm !important;
+              border: .25mm solid #222 !important;
+              border-radius: 2mm !important;
+              box-shadow: none !important;
+              break-inside: avoid !important;
+              page-break-inside: avoid !important;
+              background: #fff !important;
+              color: #111 !important;
+            }
+            #voice-package-print-sheet .qr-print-card * {
+              color: #111 !important;
+            }
+            #voice-package-print-sheet .qr-print-image {
+              width: 41mm !important;
+              height: 41mm !important;
+              margin-top: 2mm !important;
+              margin-bottom: 2mm !important;
+              padding: 1mm !important;
+            }
+          }
+        `}</style>
       </section>}
       <section className="border border-white/15 rounded-2xl overflow-hidden">
         <div className="p-5 border-b border-white/10 flex justify-between"><h2 className="font-semibold">Csomagok</h2><span className="text-xs text-white/50">{items.length} db</span></div>
