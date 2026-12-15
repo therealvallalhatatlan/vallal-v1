@@ -328,7 +328,7 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
   const ensureAudioGraph = () => {
     const player = audio.current;
     if (!player) throw new Error("A lejátszó nem érhető el.");
-    if (!audioContextRef.current) {
+if (!audioContextRef.current) {
       const AudioContextConstructor =
         window.AudioContext ||
         (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -429,6 +429,62 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
       const context = canvas.getContext("2d");
       if (!context) throw new Error("A videó vászna nem érhető el.");
 
+      // The exported video uses the same live analyser signal as the on-page waveform.
+      const videoWaveSamples = new Uint8Array(1024);
+      let videoWaveGain = 1;
+      const drawVideoWaveform = () => {
+        const analyser = analyserRef.current;
+        const waveWidth = width * 0.78;
+        const waveHeight = 104;
+        const waveLeft = (width - waveWidth) / 2;
+        const waveTop = height * 0.69 - waveHeight / 2;
+        const middle = waveTop + waveHeight / 2;
+
+        context.save();
+        if (analyser) {
+          analyser.getByteTimeDomainData(videoWaveSamples);
+
+          let average = 0;
+          for (let i = 0; i < videoWaveSamples.length; i += 1) average += videoWaveSamples[i];
+          average /= videoWaveSamples.length;
+
+          let peak = 0;
+          for (let i = 0; i < videoWaveSamples.length; i += 1) {
+            peak = Math.max(peak, Math.abs(videoWaveSamples[i] - average));
+          }
+
+          const targetGain = Math.min(18, Math.max(1.4, 38 / Math.max(peak, 2.2)));
+          videoWaveGain += (targetGain - videoWaveGain) * (targetGain > videoWaveGain ? 0.28 : 0.12);
+
+          context.beginPath();
+          const points = 300;
+          for (let i = 0; i < points; i += 1) {
+            const sampleIndex = Math.floor((i / (points - 1)) * (videoWaveSamples.length - 1));
+            const amplitude = (videoWaveSamples[sampleIndex] - average) * videoWaveGain;
+            const x = waveLeft + (i / (points - 1)) * waveWidth;
+            const y = Math.max(waveTop + 3, Math.min(waveTop + waveHeight - 3, middle + amplitude));
+            if (i === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+          context.strokeStyle = "rgba(235,239,230,0.98)";
+          context.lineWidth = 2.8;
+          context.lineJoin = "round";
+          context.lineCap = "round";
+          context.shadowColor = "rgba(220,232,218,0.62)";
+          context.shadowBlur = 12;
+          context.stroke();
+          context.shadowBlur = 0;
+        } else {
+          context.beginPath();
+          context.moveTo(waveLeft, middle);
+          context.lineTo(waveLeft + waveWidth, middle);
+          context.strokeStyle = "rgba(235,239,230,0.22)";
+          context.lineWidth = 1;
+          context.stroke();
+        }
+        context.restore();
+      };
+
       const drawFrame = () => {
         const sourceWidth = background.videoWidth;
         const sourceHeight = background.videoHeight;
@@ -476,6 +532,8 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
         context.font = "16px Arial, Helvetica, sans-serif";
         context.fillStyle = "rgba(255,255,255,0.72)";
         context.fillText("vallalhatatlan.online", width / 2, height * 0.91);
+
+        drawVideoWaveform();
       };
 
       drawFrame();
@@ -658,7 +716,7 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
 
   return (
     <main className="relative isolate flex min-h-[100svh] min-h-[100dvh] items-center justify-center overflow-hidden bg-[#080a09] px-4 py-4 text-[#f2f4ef] sm:px-6 sm:py-7">
-      <video
+<video
         ref={backgroundVideo}
         aria-hidden="true"
         className="fixed inset-0 -z-20 h-full w-full object-cover"
