@@ -16,7 +16,9 @@ export default function KaracsonyTokenPage() {
   const audio = useRef<HTMLAudioElement>(null);
   const backgroundVideo = useRef<HTMLVideoElement>(null);
   const renderCanvas = useRef<HTMLCanvasElement>(null);
+  const waveformCanvas = useRef<HTMLCanvasElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
   const audioSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
   const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -90,6 +92,57 @@ export default function KaracsonyTokenPage() {
       if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const canvas = waveformCanvas.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+
+    let animationFrame = 0;
+    const samples = new Uint8Array(1024);
+
+    const draw = () => {
+      const width = canvas.width;
+      const height = canvas.height;
+      const middle = height / 2;
+      context.clearRect(0, 0, width, height);
+
+      context.beginPath();
+      context.moveTo(0, middle);
+      context.lineTo(width, middle);
+      context.strokeStyle = "rgba(235,239,230,0.22)";
+      context.lineWidth = 1;
+      context.stroke();
+
+      const analyser = analyserRef.current;
+      if (playing && analyser) {
+        analyser.getByteTimeDomainData(samples);
+        context.beginPath();
+        const points = 220;
+        for (let i = 0; i < points; i += 1) {
+          const sampleIndex = Math.floor((i / (points - 1)) * (samples.length - 1));
+          const amplitude = (samples[sampleIndex] - 128) / 128;
+          const x = (i / (points - 1)) * width;
+          const y = middle + amplitude * height * 0.43;
+          if (i === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        }
+        context.strokeStyle = "rgba(235,239,230,0.96)";
+        context.lineWidth = 2;
+        context.lineJoin = "round";
+        context.lineCap = "round";
+        context.shadowColor = "rgba(220,232,218,0.5)";
+        context.shadowBlur = 7;
+        context.stroke();
+        context.shadowBlur = 0;
+      }
+
+      animationFrame = window.requestAnimationFrame(draw);
+    };
+
+    draw();
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [playing]);
 
   const clearReplyTimer = () => {
     if (replyTimerRef.current) {
@@ -257,6 +310,33 @@ export default function KaracsonyTokenPage() {
   };
 
 
+  const ensureAudioGraph = () => {
+    const player = audio.current;
+    if (!player) throw new Error("A lejátszó nem érhető el.");
+    if (!audioContextRef.current) {
+      if (typeof window.AudioContext === "undefined") {
+        throw new Error("Ez a böngésző nem támogatja a hangvizualizációt.");
+      }
+      const audioContext = new AudioContext();
+      const source = audioContext.createMediaElementSource(player);
+      const analyser = audioContext.createAnalyser();
+      const destination = audioContext.createMediaStreamDestination();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser);
+      analyser.connect(audioContext.destination);
+      analyser.connect(destination);
+      audioContextRef.current = audioContext;
+      audioSourceRef.current = source;
+      analyserRef.current = analyser;
+      audioDestinationRef.current = destination;
+    }
+    const audioContext = audioContextRef.current;
+    const audioDestination = audioDestinationRef.current;
+    if (!audioContext || !audioDestination) throw new Error("A hangcsatorna nem készíthető elő.");
+    return { audioContext, audioDestination };
+  };
+
   const seek = (seconds: number) => {
     const player = audio.current;
     if (!player) return;
@@ -383,19 +463,7 @@ export default function KaracsonyTokenPage() {
       drawFrame();
       canvasStream = canvas.captureStream(24);
 
-      if (!audioContextRef.current) {
-        const audioContext = new AudioContext();
-        const source = audioContext.createMediaElementSource(player);
-        const destination = audioContext.createMediaStreamDestination();
-        source.connect(destination);
-        audioContextRef.current = audioContext;
-        audioSourceRef.current = source;
-        audioDestinationRef.current = destination;
-      }
-
-      const audioContext = audioContextRef.current;
-      const audioDestination = audioDestinationRef.current;
-      if (!audioContext || !audioDestination) throw new Error("A hangcsatorna nem készíthető elő.");
+      const { audioContext, audioDestination } = ensureAudioGraph();
       await audioContext.resume();
 
       combinedStream = new MediaStream([
@@ -600,24 +668,12 @@ export default function KaracsonyTokenPage() {
           onError={() => setFailed(true)}
         />
 
-        <div className="w-full">
-          <div className="mb-3 flex justify-between font-mono text-[11px] text-white/80">
-            <span>{time(current)}</span>
-            <span>{duration ? time(duration) : "--:--"}</span>
-          </div>
-          <input
-            aria-label="Lejátszás pozíciója"
-            className="h-1 w-full cursor-pointer accent-white"
-            type="range"
-            min="0"
-            max={duration || 100}
-            step=".1"
-            value={Math.min(current, duration || 100)}
-            onChange={e => {
-              const next = Number(e.target.value);
-              if (audio.current) audio.current.currentTime = next;
-              setCurrent(next);
-            }}
+        <div className="w-full" role="img" aria-label="A lejátszott hang valós idejű waveformja">
+          <canvas
+            ref={waveformCanvas}
+            width={720}
+            height={120}
+            className="block h-[68px] w-full"
           />
         </div>
 
@@ -637,6 +693,12 @@ export default function KaracsonyTokenPage() {
               if (playing) audio.current.pause();
               else {
                 try {
+                  try {
+                    const { audioContext } = ensureAudioGraph();
+                    if (audioContext.state === "suspended") await audioContext.resume();
+                  } catch {
+                    // Keep playback available even if the visualizer is unsupported.
+                  }
                   await audio.current.play();
                   setFailed(false);
                 } catch {
