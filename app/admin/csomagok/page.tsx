@@ -26,6 +26,9 @@ export default function VoicePackagesAdmin() {
   const [error,setError] = useState("");
   const [createdPackages,setCreatedPackages] = useState<CreatedPackage[]>([]);
   const [deletingReplyId,setDeletingReplyId] = useState<string|null>(null);
+  const [demoFile,setDemoFile] = useState<File|null>(null);
+  const [demoBusy,setDemoBusy] = useState(false);
+  const [demoNotice,setDemoNotice] = useState("");
 
   const token = useCallback(async()=> {
     const {data} = await createClient().auth.getSession();
@@ -66,6 +69,28 @@ export default function VoicePackagesAdmin() {
       setCreatedPackages(current=>[...current,body]);setFile(null);setTitle("Karácsonyi üzenet");await load();
     }catch(err){setError(err instanceof Error?err.message:"Ismeretlen hiba");}
     finally{setBusy(false);}
+  }
+
+  async function uploadDemo(e:React.FormEvent){
+    e.preventDefault();
+    setDemoNotice("");
+    if(!demoFile){setDemoNotice("Válassz ki egy MP3-fájlt.");return;}
+    setDemoBusy(true);
+    try{
+      const access=await token();
+      if(!access)throw new Error("Jelentkezz be admin fiókkal.");
+      const form=new FormData();
+      form.set("audio",demoFile);
+      const res=await fetch("/api/voice-demo",{method:"POST",headers:{Authorization:`Bearer ${access}`},body:form});
+      const body=await res.json();
+      if(!res.ok)throw new Error(body.error||"A feltöltés nem sikerült.");
+      setDemoNotice("A bemutatóhang frissült. A publikus link változatlan maradt: https://vallalhatatlan.online/karacsony-bemutato");
+      setDemoFile(null);
+    }catch(err){
+      setDemoNotice(err instanceof Error?err.message:"A feltöltés nem sikerült.");
+    }finally{
+      setDemoBusy(false);
+    }
   }
 
   async function markListened(replyId:string){
@@ -127,6 +152,26 @@ export default function VoicePackagesAdmin() {
         <div><div className="text-3xl italic" style={{fontFamily:"Georgia,serif"}}>Vállalhatatlan / ADMIN</div><h1 className="text-2xl font-semibold mt-5">Hangüzenet-csomagok</h1><p className="text-sm text-white/55 mt-1">Egyedi hozzáférési linkek és QR-kódok kezelése.</p></div>
         <button onClick={()=>void load()} className="border border-white/25 rounded-xl px-4 py-2 text-sm">Frissítés</button>
       </header>
+      <section className="border border-white/15 rounded-2xl p-5 md:p-7 mb-8 bg-white/[.025]">
+        <h2 className="text-lg font-semibold">Reklám-bemutató hang</h2>
+        <p className="mt-2 mb-4 text-sm leading-relaxed text-white/55">
+          Külön publikus lejátszóoldal. A feltöltés Vercel Blobba kerül, nem hoz létre csomagot, QR-kódot vagy sorszámot.
+        </p>
+        <form onSubmit={uploadDemo}>
+          <label className="block text-xs text-white/60 mb-2">Bemutatóhang (MP3, max. 50 MB)</label>
+          <input type="file" accept="audio/mpeg,audio/mp3,.mp3" onChange={e=>setDemoFile(e.target.files?.[0]||null)} className="block w-full text-sm text-white/70 file:mr-4 file:rounded-lg file:border-0 file:bg-[#e5eee0] file:px-4 file:py-2 file:text-black"/>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={demoBusy||!demoFile} className="rounded-xl bg-[#e5eee0] text-black font-semibold px-5 py-3 disabled:opacity-50">
+              {demoBusy?"Feltöltés…":"Bemutatóhang feltöltése / cseréje"}
+            </button>
+            <a href="/karacsony-bemutato" target="_blank" rel="noreferrer" className="border border-white/25 rounded-xl px-4 py-3 text-sm text-white/80 hover:bg-white/10">
+              Publikus bemutató megnyitása
+            </a>
+          </div>
+          {demoNotice&&<p role="status" className="mt-4 text-sm text-white/75">{demoNotice}</p>}
+          <p className="mt-3 text-xs text-white/45">Állandó reklámlink: https://vallalhatatlan.online/karacsony-bemutato</p>
+        </form>
+      </section>
       <form onSubmit={submit} className="border border-white/15 rounded-2xl p-5 md:p-7 mb-8 bg-white/[.025]">
         <h2 className="text-lg font-semibold mb-5">Új csomag</h2>
         <label className="block text-xs text-white/60 mb-2">Csomag címe</label>
