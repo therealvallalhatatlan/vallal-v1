@@ -582,12 +582,18 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
 
       try {
         const extension = videoFormat === "webm" ? "webm" : "mp4";
+        const pathname = demo
+          ? `voice-package-demo-shares/demo/gift-video.${extension}`
+          : `voice-package-shares/${token || ""}/gift-video.${extension}`;
+        const handleUploadUrl = demo
+          ? "/api/voice-demo/video-upload"
+          : `/api/voice-packages/${encodeURIComponent(token || "")}/video-upload`;
         const uploaded = await upload(
-          `voice-package-shares/${token || "demo"}/gift-video.${extension}`,
+          pathname,
           videoFile,
           {
             access: "public",
-            handleUploadUrl: `/api/voice-packages/${encodeURIComponent(token || "")}/video-upload`,
+            handleUploadUrl,
             contentType: extension === "webm" ? "video/webm" : "video/mp4",
             multipart: true,
             onUploadProgress: ({ percentage }) => {
@@ -735,7 +741,7 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
 
         {failed && <p role="status" className="mt-6 text-sm text-white/85">Ez az üzenet jelenleg nem érhető el.</p>}
 
-        {completed && !failed && !demo && (
+        {completed && !failed && (
           <div className="mt-7 w-full border-t border-white/25 pt-5">
             <p className="mb-5 text-[10px] tracking-[.24em] text-white/75">TARTSD MEG VAGY ADD TOVÁBB</p>
 
@@ -824,21 +830,23 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
               </>
             )}
 
-            <div className="mt-4 border-t border-white/15 pt-4">
-              <button
-                type="button"
-                onClick={() => setReplyOpen(true)}
-                disabled={replyAlreadySent}
-                className="flex min-h-12 w-full items-center justify-center gap-2 border border-white/80 bg-white/[.04] px-4 py-3 text-[11px] font-medium tracking-[.16em] text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:border-white/30 disabled:text-white/65"
-              >
-                <span aria-hidden="true" className="text-base">↩</span>
-                {replyAlreadySent ? "MÁR VÁLASZOLTÁL V.-NEK" : "Visszaüzenek V-nek"}
-              </button>
+            {!demo && (
+              <div className="mt-4 border-t border-white/15 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setReplyOpen(true)}
+                  disabled={replyAlreadySent}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 border border-white/80 bg-white/[.04] px-4 py-3 text-[11px] font-medium tracking-[.16em] text-white transition-colors hover:bg-white/10 disabled:cursor-default disabled:border-white/30 disabled:text-white/65"
+                >
+                  <span aria-hidden="true" className="text-base">↩</span>
+                  {replyAlreadySent ? "MÁR VÁLASZOLTÁL V.-NEK" : "Visszaüzenek V-nek"}
+                </button>
 
-              {replyAlreadySent && replyNotice && (
-                <p className="mt-3 text-center text-[11px] leading-relaxed text-white/65">{replyNotice}</p>
-              )}
-            </div>
+                {replyAlreadySent && replyNotice && (
+                  <p className="mt-3 text-center text-[11px] leading-relaxed text-white/65">{replyNotice}</p>
+                )}
+              </div>
+            )}
 
             {videoNotice && <p role="status" aria-live="polite" className="mt-4 text-[11px] leading-relaxed text-white/75">{videoNotice}</p>}
             {videoFile && videoState === "ready" && (
