@@ -14,9 +14,10 @@ async function requireAdmin(request: Request) {
   return user?.email && isAdminEmail(user.email) ? user : null;
 }
 
-// Public playback endpoint. It redirects directly to the public Blob URL,
-// so the browser can stream and seek the audio without a package record.
-export async function GET() {
+// Stream audio through our own origin instead of redirecting to Blob.
+// The player routes this media element through Web Audio for its waveform.
+// Same-origin delivery prevents browsers from muting a cross-origin source.
+export async function GET(request: Request) {
   try {
     const { blobs } = await list({ prefix: DEMO_PATH, limit: 10 });
     const blob = blobs.find((item) => item.pathname === DEMO_PATH);
@@ -26,13 +27,46 @@ export async function GET() {
         headers: { "Cache-Control": "no-store" },
       });
     }
-    return NextResponse.redirect(blob.url, {
-      status: 307,
-      headers: { "Cache-Control": "no-store" },
+
+    const rangeHeaders = new Headers();
+    const range = request.headers.get("range");
+    const ifRange = request.headers.get("if-range");
+    if (range) rangeHeaders.set("Range", range);
+    if (ifRange) rangeHeaders.set("If-Range", ifRange);
+
+    const upstream = await fetch(blob.url, {
+      cache: "no-store",
+      headers: rangeHeaders,
+    });
+
+    if ((!upstream.ok && upstream.status !== 206 && upstream.status !== 416) || !upstream.body) {
+      return NextResponse.json({ error: "audio_unavailable" }, {
+        status: 502,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
+    const headers = new Headers();
+    headers.set("Content-Type", upstream.headers.get("content-type") || "audio/mpeg");
+    headers.set("Cache-Control", "private, no-store, max-age=0");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Accept-Ranges", upstream.headers.get("accept-ranges") || "bytes");
+
+    for (const name of ["content-length", "content-range", "etag", "last-modified"]) {
+      const value = upstream.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers,
     });
   } catch (error) {
-    console.error("[voice-demo] Blob lookup failed", error instanceof Error ? error.message : "unknown error");
-    return NextResponse.json({ error: "demo_audio_unavailable" }, { status: 503 });
+    console.error("[voice-demo] Audio streaming failed", error instanceof Error ? error.message : "unknown error");
+    return NextResponse.json({ error: "demo_audio_unavailable" }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 }
 
