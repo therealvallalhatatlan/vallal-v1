@@ -10,7 +10,7 @@ function time(value: number) {
 
 type VideoState = "idle" | "rendering" | "ready" | "error";
 
-export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: string; demo?: boolean }) {
+export default function KaracsonyAudioPlayer({ token, demo = false, individual = false }: { token?: string; demo?: boolean; individual?: boolean }) {
   const audio = useRef<HTMLAudioElement>(null);
   const backgroundVideo = useRef<HTMLVideoElement>(null);
   const renderCanvas = useRef<HTMLCanvasElement>(null);
@@ -47,7 +47,12 @@ export default function KaracsonyAudioPlayer({ token, demo = false }: { token?: 
   const replyStartedAtRef = useRef(0);
   const replyPreviewUrlRef = useRef("");
 
-  const src = useMemo(() => demo ? "/api/voice-demo" : "/api/voice-packages/" + encodeURIComponent(token || ""), [token, demo]);
+  const src = useMemo(() => individual
+    ? "/api/individual-voice/" + encodeURIComponent(token || "")
+    : demo
+      ? "/api/voice-demo"
+      : "/api/voice-packages/" + encodeURIComponent(token || ""),
+    [token, demo, individual]);
 
   useEffect(() => {
     if (demo) return;
@@ -642,10 +647,14 @@ if (!audioContextRef.current) {
         const extension = videoFormat === "webm" ? "webm" : "mp4";
         const pathname = demo
           ? `voice-package-demo-shares/demo/gift-video.${extension}`
-          : `voice-package-shares/${token || ""}/gift-video.${extension}`;
+          : individual
+            ? `voice-package-individual-shares/${token || ""}/gift-video.${extension}`
+            : `voice-package-shares/${token || ""}/gift-video.${extension}`;
         const handleUploadUrl = demo
           ? "/api/voice-demo/video-upload"
-          : `/api/voice-packages/${encodeURIComponent(token || "")}/video-upload`;
+          : individual
+            ? `/api/individual-voice/${encodeURIComponent(token || "")}/video-upload`
+            : `/api/voice-packages/${encodeURIComponent(token || "")}/video-upload`;
         const uploaded = await upload(
           pathname,
           videoFile,

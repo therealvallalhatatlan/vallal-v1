@@ -16,6 +16,13 @@ type ReplyRow = {
   package:{serial_number:number;title:string}|null;
 };
 type CreatedPackage = { package:PackageRow; token:string; url:string };
+type IndividualEntry = {
+  token:string;
+  recipientName:string;
+  url:string;
+  createdAt:string;
+  audioReady:boolean;
+};
 
 export default function VoicePackagesAdmin() {
   const [items,setItems] = useState<PackageRow[]>([]);
@@ -29,6 +36,11 @@ export default function VoicePackagesAdmin() {
   const [demoFile,setDemoFile] = useState<File|null>(null);
   const [demoBusy,setDemoBusy] = useState(false);
   const [demoNotice,setDemoNotice] = useState("");
+  const [individualRecipient,setIndividualRecipient] = useState("Richolm András");
+  const [individualEntries,setIndividualEntries] = useState<IndividualEntry[]>([]);
+  const [individualBusy,setIndividualBusy] = useState(false);
+  const [individualNotice,setIndividualNotice] = useState("");
+  const [individualUploading,setIndividualUploading] = useState<string|null>(null);
 
   const token = useCallback(async()=> {
     const {data} = await createClient().auth.getSession();
@@ -39,9 +51,10 @@ export default function VoicePackagesAdmin() {
     const access = await token();
     if(!access){setError("Jelentkezz be admin fiókkal.");return;}
     const headers={Authorization:`Bearer ${access}`};
-    const [res,repliesRes] = await Promise.all([
+    const [res,repliesRes,individualRes] = await Promise.all([
       fetch("/api/voice-packages",{headers}),
-      fetch("/api/voice-packages/replies",{headers,cache:"no-store"})
+      fetch("/api/voice-packages/replies",{headers,cache:"no-store"}),
+      fetch("/api/individual-voice",{headers,cache:"no-store"})
     ]);
     const body = await res.json();
     if(!res.ok){setError(res.status===401?"Ehhez admin jogosultság szükséges.":body.error||"Hiba történt.");return;}
@@ -51,6 +64,12 @@ export default function VoicePackagesAdmin() {
       setReplies(replyBody.replies||[]);
     } else {
       setError("A hangüzenet-válaszok betöltése nem sikerült.");
+    }
+    if(individualRes.ok){
+      const individualBody=await individualRes.json();
+      setIndividualEntries(individualBody.messages||[]);
+    } else {
+      setIndividualNotice("Az egyedi QR-kódok listája nem tölthető be.");
     }
   },[token]);
 
@@ -91,6 +110,61 @@ export default function VoicePackagesAdmin() {
     }finally{
       setDemoBusy(false);
     }
+  }
+
+  async function createIndividualMessage(e:React.FormEvent){
+    e.preventDefault();
+    setIndividualNotice("");
+    const recipientName=individualRecipient.trim();
+    if(!recipientName){setIndividualNotice("Add meg a címzett nevét.");return;}
+    setIndividualBusy(true);
+    try{
+      const access=await token();
+      if(!access)throw new Error("Jelentkezz be admin fiókkal.");
+      const res=await fetch("/api/individual-voice",{
+        method:"POST",
+        headers:{Authorization:`Bearer ${access}`,"Content-Type":"application/json"},
+        body:JSON.stringify({recipientName})
+      });
+      const body=await res.json();
+      if(!res.ok)throw new Error(body.error||"Az egyedi QR létrehozása nem sikerült.");
+      setIndividualEntries(current=>[body.message,...current]);
+      setIndividualNotice("Elkészült az egyedi QR-kód. Kinyomtathatod, a hangüzenetet később is feltöltheted.");
+    }catch(err){
+      setIndividualNotice(err instanceof Error?err.message:"Az egyedi QR létrehozása nem sikerült.");
+    }finally{
+      setIndividualBusy(false);
+    }
+  }
+
+  async function uploadIndividualAudio(entry:IndividualEntry,file:File){
+    setIndividualNotice("");
+    setIndividualUploading(entry.token);
+    try{
+      const access=await token();
+      if(!access)throw new Error("Jelentkezz be admin fiókkal.");
+      const form=new FormData();
+      form.set("audio",file);
+      const res=await fetch("/api/individual-voice/"+encodeURIComponent(entry.token),{
+        method:"POST",
+        headers:{Authorization:`Bearer ${access}`},
+        body:form
+      });
+      const body=await res.json();
+      if(!res.ok)throw new Error(body.error||"A hangüzenet feltöltése nem sikerült.");
+      setIndividualEntries(current=>current.map(item=>item.token===entry.token?body.message:item));
+      setIndividualNotice("A hangüzenet feltöltve. A QR-kód mostantól közvetlenül a lejátszóhoz vezet.");
+    }catch(err){
+      setIndividualNotice(err instanceof Error?err.message:"A hangüzenet feltöltése nem sikerült.");
+    }finally{
+      setIndividualUploading(null);
+    }
+  }
+
+  function printIndividualCards(){
+    document.body.classList.add("print-individual-voice");
+    window.addEventListener("afterprint",()=>document.body.classList.remove("print-individual-voice"),{once:true});
+    window.print();
   }
 
   async function markListened(replyId:string){
@@ -152,6 +226,120 @@ export default function VoicePackagesAdmin() {
         <div><div className="text-3xl italic" style={{fontFamily:"Georgia,serif"}}>Vállalhatatlan / ADMIN</div><h1 className="text-2xl font-semibold mt-5">Hangüzenet-csomagok</h1><p className="text-sm text-white/55 mt-1">Egyedi hozzáférési linkek és QR-kódok kezelése.</p></div>
         <button onClick={()=>void load()} className="border border-white/25 rounded-xl px-4 py-2 text-sm">Frissítés</button>
       </header>
+      <section className="mb-8 rounded-2xl border border-[#a7c39d]/35 bg-white/[.025] p-5 md:p-7">
+        <div className="mb-5">
+          <h2 className="text-lg font-semibold">Egyedi QR · hangüzenet későbbi feltöltéssel</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/55">
+            A QR-kódot most létrehozhatod és kinyomtathatod. A hangfájlt később ugyanitt töltheted fel.
+            Ez a külön rendszer nem foglal csomagsorszámot, és nem módosítja a számozott ajándékokat.
+          </p>
+        </div>
+        <form onSubmit={createIndividualMessage} className="flex flex-col gap-3 sm:flex-row">
+          <label className="sr-only" htmlFor="individual-recipient">Címzett neve</label>
+          <input
+            id="individual-recipient"
+            value={individualRecipient}
+            onChange={e=>setIndividualRecipient(e.target.value)}
+            maxLength={120}
+            placeholder="Címzett neve"
+            className="min-w-0 flex-1 rounded-lg border border-white/20 bg-black/40 p-3 outline-none focus:border-white/60"
+          />
+          <button type="submit" disabled={individualBusy} className="rounded-xl bg-[#e5eee0] px-5 py-3 font-semibold text-black disabled:opacity-50">
+            {individualBusy?"Létrehozás…":"Egyedi QR létrehozása"}
+          </button>
+        </form>
+        {individualNotice&&<p role="status" className="mt-4 text-sm text-white/75">{individualNotice}</p>}
+        {individualEntries.length>0&&(
+          <>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 print:hidden">
+              <div>
+                <h3 className="font-semibold">Egyedi üzenetek</h3>
+                <p className="mt-1 text-xs text-white/50">{individualEntries.length} létrehozott QR-kód</p>
+              </div>
+              <button type="button" onClick={printIndividualCards} className="rounded-lg bg-[#e5eee0] px-4 py-2.5 text-sm font-semibold text-black">
+                Egyedi QR-kártyák nyomtatása
+              </button>
+            </div>
+            <div id="individual-voice-print-sheet" className="mt-5">
+              <div className="individual-qr-grid grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 md:grid-cols-3 md:justify-items-start">
+                {individualEntries.map(entry=>{
+                  const qrSrc=`https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data=${encodeURIComponent(entry.url)}`;
+                  return <article key={entry.token} className="individual-qr-card flex min-h-[310px] w-full max-w-[220px] flex-col items-center justify-between border border-black/15 bg-[#fbfcf8] px-5 py-5 text-center text-[#111510] shadow-sm">
+                    <div className="w-full">
+                      <div className="flex items-center justify-between border-b border-black/15 pb-2 text-[8px] font-semibold tracking-[.19em] text-black/55">
+                        <span>VÁLLALHATATLAN</span><span>HANGÜZENET</span>
+                      </div>
+                      <p className="mt-4 text-[8px] font-medium tracking-[.2em] text-black/45">SZEMÉLYES ÜZENET</p>
+                      <p className="mt-2 text-[19px] font-semibold leading-tight" style={{fontFamily:"Georgia,serif"}}>{entry.recipientName}</p>
+                    </div>
+                    <img src={qrSrc} alt={`Személyes QR-kód: ${entry.recipientName}`} className="individual-qr-image my-3 h-40 w-40 bg-white p-1.5"/>
+                    <div className="w-full border-t border-black/15 pt-2">
+                      <p className="text-[8px] font-semibold tracking-[.2em]">OLVASD BE A KAMERÁDDAL</p>
+                      <p className="mt-1 text-[7px] tracking-[.12em] text-black/45">vallalhatatlan.online</p>
+                    </div>
+                  </article>;
+                })}
+              </div>
+            </div>
+            <div className="mt-5 space-y-3 print:hidden">
+              {individualEntries.map(entry=>(
+                <div key={entry.token} className="flex flex-col gap-3 rounded-xl border border-white/10 p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <div className="font-semibold">{entry.recipientName}</div>
+                    <a href={entry.url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-xs text-white/45 underline">{entry.url}</a>
+                    <p className="mt-1 text-xs text-white/55">{entry.audioReady?"Hangüzenet feltöltve":"A hangüzenet még nincs feltöltve"} · {new Date(entry.createdAt).toLocaleString("hu-HU")}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <label className="cursor-pointer rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10">
+                      {individualUploading===entry.token?"Feltöltés…":entry.audioReady?"Hang cseréje":"Hang feltöltése"}
+                      <input
+                        type="file"
+                        accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,.mp3,.m4a,.aac"
+                        disabled={individualUploading===entry.token}
+                        className="hidden"
+                        onChange={e=>{const selected=e.currentTarget.files?.[0];e.currentTarget.value="";if(selected)void uploadIndividualAudio(entry,selected);}}
+                      />
+                    </label>
+                    <button type="button" onClick={()=>void downloadQr(entry.url,entry.recipientName.toLowerCase().replace(/[^a-z0-9]+/g,"-"))} className="rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10">
+                      QR letöltése
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        <style jsx global>{`
+          @media print {
+            body.print-individual-voice * { visibility: hidden !important; }
+            body.print-individual-voice #voice-package-print-sheet,
+            body.print-individual-voice #voice-package-print-sheet * { visibility: hidden !important; }
+            body.print-individual-voice #individual-voice-print-sheet,
+            body.print-individual-voice #individual-voice-print-sheet * { visibility: visible !important; }
+            body.print-individual-voice #individual-voice-print-sheet {
+              position: absolute !important; left: 0 !important; top: 0 !important;
+              width: 100% !important; margin: 0 !important; padding: 0 !important;
+              background: #fff !important;
+            }
+            body.print-individual-voice #individual-voice-print-sheet .individual-qr-grid {
+              display: grid !important; grid-template-columns: repeat(3, 58mm) !important;
+              justify-content: center !important; align-content: start !important; gap: 5mm 4mm !important;
+            }
+            body.print-individual-voice #individual-voice-print-sheet .individual-qr-card {
+              display: flex !important; width: 58mm !important; min-width: 58mm !important;
+              max-width: 58mm !important; height: 82mm !important; min-height: 82mm !important;
+              max-height: 82mm !important; padding: 3.5mm !important; border: .25mm solid #222 !important;
+              border-radius: 2mm !important; box-shadow: none !important; break-inside: avoid !important;
+              page-break-inside: avoid !important; background: #fff !important; color: #111 !important;
+            }
+            body.print-individual-voice #individual-voice-print-sheet .individual-qr-card * { color: #111 !important; }
+            body.print-individual-voice #individual-voice-print-sheet .individual-qr-image {
+              width: 41mm !important; height: 41mm !important; margin-top: 2mm !important;
+              margin-bottom: 2mm !important; padding: 1mm !important;
+            }
+          }
+        `}</style>
+      </section>
       <section className="border border-white/15 rounded-2xl p-5 md:p-7 mb-8 bg-white/[.025]">
         <h2 className="text-lg font-semibold">Reklám-bemutató hang</h2>
         <p className="mt-2 mb-4 text-sm leading-relaxed text-white/55">
