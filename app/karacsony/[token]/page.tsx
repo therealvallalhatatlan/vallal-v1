@@ -100,6 +100,7 @@ export default function KaracsonyTokenPage() {
 
     let animationFrame = 0;
     const samples = new Uint8Array(1024);
+    let waveformGain = 1;
 
     const draw = () => {
       const width = canvas.width;
@@ -107,34 +108,49 @@ export default function KaracsonyTokenPage() {
       const middle = height / 2;
       context.clearRect(0, 0, width, height);
 
-      context.beginPath();
-      context.moveTo(0, middle);
-      context.lineTo(width, middle);
-      context.strokeStyle = "rgba(235,239,230,0.22)";
-      context.lineWidth = 1;
-      context.stroke();
-
       const analyser = analyserRef.current;
       if (playing && analyser) {
         analyser.getByteTimeDomainData(samples);
+
+        // Phones often deliver much quieter voice levels. Normalize each frame
+        // so the waveform remains visible without changing the actual audio.
+        let average = 0;
+        for (let i = 0; i < samples.length; i += 1) average += samples[i];
+        average /= samples.length;
+
+        let peak = 0;
+        for (let i = 0; i < samples.length; i += 1) {
+          peak = Math.max(peak, Math.abs(samples[i] - average));
+        }
+
+        const targetGain = Math.min(18, Math.max(1.4, 38 / Math.max(peak, 2.2)));
+        waveformGain += (targetGain - waveformGain) * (targetGain > waveformGain ? 0.28 : 0.12);
+
         context.beginPath();
-        const points = 220;
+        const points = 300;
         for (let i = 0; i < points; i += 1) {
           const sampleIndex = Math.floor((i / (points - 1)) * (samples.length - 1));
-          const amplitude = (samples[sampleIndex] - 128) / 128;
+          const amplitude = (samples[sampleIndex] - average) * waveformGain;
           const x = (i / (points - 1)) * width;
-          const y = middle + amplitude * height * 0.43;
+          const y = Math.max(3, Math.min(height - 3, middle + amplitude));
           if (i === 0) context.moveTo(x, y);
           else context.lineTo(x, y);
         }
-        context.strokeStyle = "rgba(235,239,230,0.96)";
-        context.lineWidth = 2;
+        context.strokeStyle = "rgba(235,239,230,0.98)";
+        context.lineWidth = 2.4;
         context.lineJoin = "round";
         context.lineCap = "round";
-        context.shadowColor = "rgba(220,232,218,0.5)";
-        context.shadowBlur = 7;
+        context.shadowColor = "rgba(220,232,218,0.58)";
+        context.shadowBlur = 9;
         context.stroke();
         context.shadowBlur = 0;
+      } else {
+        context.beginPath();
+        context.moveTo(0, middle);
+        context.lineTo(width, middle);
+        context.strokeStyle = "rgba(235,239,230,0.22)";
+        context.lineWidth = 1;
+        context.stroke();
       }
 
       animationFrame = window.requestAnimationFrame(draw);
@@ -314,10 +330,13 @@ export default function KaracsonyTokenPage() {
     const player = audio.current;
     if (!player) throw new Error("A lejátszó nem érhető el.");
     if (!audioContextRef.current) {
-      if (typeof window.AudioContext === "undefined") {
+      const AudioContextConstructor =
+        window.AudioContext ||
+        (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextConstructor) {
         throw new Error("Ez a böngésző nem támogatja a hangvizualizációt.");
       }
-      const audioContext = new AudioContext();
+      const audioContext = new AudioContextConstructor();
       const source = audioContext.createMediaElementSource(player);
       const analyser = audioContext.createAnalyser();
       const destination = audioContext.createMediaStreamDestination();
