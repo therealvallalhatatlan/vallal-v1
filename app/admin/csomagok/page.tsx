@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/browser";
 
-type PackageRow = { id:string; serial_number:number; title:string; status:string; created_at:string };
+type PackageRow = { id:string; serial_number:number; title:string; status:string; created_at:string; qrUrl:string|null };
 type ReplyRow = {
   id:string;
   package_id:string;
@@ -15,13 +15,13 @@ type ReplyRow = {
   audio_url:string|null;
   package:{serial_number:number;title:string}|null;
 };
-type CreatedPackage = { package:PackageRow; token:string; url:string };
 type IndividualEntry = {
   token:string;
   recipientName:string;
   url:string;
   createdAt:string;
   audioReady:boolean;
+  serialNumber:number;
 };
 
 export default function VoicePackagesAdmin() {
@@ -31,7 +31,7 @@ export default function VoicePackagesAdmin() {
   const [file,setFile] = useState<File|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const [createdPackages,setCreatedPackages] = useState<CreatedPackage[]>([]);
+  const [printOnlyQrKey,setPrintOnlyQrKey] = useState<string|null>(null);
   const [deletingReplyId,setDeletingReplyId] = useState<string|null>(null);
   const [demoFile,setDemoFile] = useState<File|null>(null);
   const [demoBusy,setDemoBusy] = useState(false);
@@ -58,7 +58,18 @@ export default function VoicePackagesAdmin() {
     ]);
     const body = await res.json();
     if(!res.ok){setError(res.status===401?"Ehhez admin jogosultság szükséges.":body.error||"Hiba történt.");return;}
-    setItems(body.packages||[]);
+    let packageRows:PackageRow[]=body.packages||[];
+    if(packageRows.some(item=>item.status==="active"&&!item.qrUrl)){
+      const qrRes=await fetch("/api/voice-packages/qr",{method:"POST",headers});
+      if(qrRes.ok){
+        const qrBody=await qrRes.json();
+        packageRows=qrBody.packages||packageRows;
+      }else{
+        const qrBody=await qrRes.json().catch(()=>({}));
+        setError(qrBody.error||"A csomagok QR-kódjainak létrehozása nem sikerült.");
+      }
+    }
+    setItems(packageRows);
     if(repliesRes.ok){
       const replyBody=await repliesRes.json();
       setReplies(replyBody.replies||[]);
@@ -85,7 +96,7 @@ export default function VoicePackagesAdmin() {
       const res=await fetch("/api/voice-packages",{method:"POST",headers:{Authorization:`Bearer ${access}`},body:form});
       const body=await res.json();
       if(!res.ok)throw new Error(body.error||"A csomag létrehozása nem sikerült.");
-      setCreatedPackages(current=>[...current,body]);setFile(null);setTitle("Karácsonyi üzenet");await load();
+      setFile(null);setTitle("Karácsonyi üzenet");await load();
     }catch(err){setError(err instanceof Error?err.message:"Ismeretlen hiba");}
     finally{setBusy(false);}
   }
@@ -128,8 +139,8 @@ export default function VoicePackagesAdmin() {
       });
       const body=await res.json();
       if(!res.ok)throw new Error(body.error||"Az egyedi QR létrehozása nem sikerült.");
-      setIndividualEntries(current=>[body.message,...current]);
-      setIndividualNotice("Elkészült az egyedi QR-kód. Kinyomtathatod, a hangüzenetet később is feltöltheted.");
+      await load();
+      setIndividualNotice("Elkészült az egyedi QR-kód. A közös csomaglistában már letölthető és nyomtatható.");
     }catch(err){
       setIndividualNotice(err instanceof Error?err.message:"Az egyedi QR létrehozása nem sikerült.");
     }finally{
@@ -152,19 +163,13 @@ export default function VoicePackagesAdmin() {
       });
       const body=await res.json();
       if(!res.ok)throw new Error(body.error||"A hangüzenet feltöltése nem sikerült.");
-      setIndividualEntries(current=>current.map(item=>item.token===entry.token?body.message:item));
+      setIndividualEntries(current=>current.map(item=>item.token===entry.token?{...body.message,serialNumber:item.serialNumber}:item));
       setIndividualNotice("A hangüzenet feltöltve. A QR-kód mostantól közvetlenül a lejátszóhoz vezet.");
     }catch(err){
       setIndividualNotice(err instanceof Error?err.message:"A hangüzenet feltöltése nem sikerült.");
     }finally{
       setIndividualUploading(null);
     }
-  }
-
-  function printIndividualCards(){
-    document.body.classList.add("print-individual-voice");
-    window.addEventListener("afterprint",()=>document.body.classList.remove("print-individual-voice"),{once:true});
-    window.print();
   }
 
   async function markListened(replyId:string){
@@ -215,10 +220,136 @@ export default function VoicePackagesAdmin() {
     }
   }
 
-  async function downloadQr(url:string,name:string){
-    const data = `https://api.qrserver.com/v1/create-qr-code/?size=900x900&margin=24&data=${encodeURIComponent(url)}`;
-    const a=document.createElement("a");a.href=data;a.target="_blank";a.rel="noreferrer";a.download=`vallalhatatlan-${name}-qr.png`;a.click();
+  async function downloadQrCard(entry:{url:string;serialLabel:string;name:string;kind:"package"|"individual"}){
+    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=18&data="+encodeURIComponent(entry.url);
+    try{
+      const response=await fetch(qrUrl);
+      if(!response.ok)throw new Error("QR letöltési hiba");
+      const qrBlob=await response.blob();
+      const qrImage=await createImageBitmap(qrBlob);
+      const canvas=document.createElement("canvas");
+      canvas.width=696;
+      canvas.height=984;
+      const context=canvas.getContext("2d");
+      if(!context)throw new Error("A kártya vászna nem érhető el.");
+
+      context.fillStyle="#fbfcf8";
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.strokeStyle="#222";
+      context.lineWidth=2;
+      context.strokeRect(10,10,676,964);
+
+      context.fillStyle="#555";
+      context.textAlign="left";
+      context.font="600 12px Arial,Helvetica,sans-serif";
+      context.fillText("VÁLLALHATATLAN",48,60);
+      context.textAlign="right";
+      context.fillText("HANGÜZENET",648,60);
+      context.strokeStyle="#ccc";
+      context.lineWidth=1;
+      context.beginPath();
+      context.moveTo(48,82);
+      context.lineTo(648,82);
+      context.stroke();
+
+      context.textAlign="center";
+      context.fillStyle="#555";
+      context.font="500 12px Arial,Helvetica,sans-serif";
+      context.fillText(entry.kind==="individual"?"SZEMÉLYES ÜZENET":"CSOMAG SORSZÁMA",348,142);
+
+      context.fillStyle="#111";
+      context.font="600 42px Georgia,serif";
+      context.fillText(entry.serialLabel,348,208);
+
+      context.font="600 24px Arial,Helvetica,sans-serif";
+      const words=entry.name.split(/\s+/);
+      const lines:string[]=[];
+      let line="";
+      for(const word of words){
+        const candidate=line?line+" "+word:word;
+        if(context.measureText(candidate).width>590&&line){
+          lines.push(line);
+          line=word;
+        }else{
+          line=candidate;
+        }
+      }
+      if(line)lines.push(line);
+      const visibleLines=lines.slice(0,2);
+      visibleLines.forEach((value,index)=>context.fillText(value,348,258+index*32,590));
+
+      context.drawImage(qrImage,98,330,500,500);
+      context.strokeStyle="#ddd";
+      context.beginPath();
+      context.moveTo(48,874);
+      context.lineTo(648,874);
+      context.stroke();
+
+      context.fillStyle="#111";
+      context.font="600 12px Arial,Helvetica,sans-serif";
+      context.fillText("OLVASD BE A KAMERÁDDAL",348,910);
+      context.fillStyle="#666";
+      context.font="10px Arial,Helvetica,sans-serif";
+      context.fillText("vallalhatatlan.online",348,936);
+
+      const image=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/png"));
+      if(!image)throw new Error("A kártyakép nem készíthető el.");
+      const objectUrl=URL.createObjectURL(image);
+      const safeName=(entry.serialLabel+"-"+entry.name).toLowerCase().replace(/[^a-z0-9-]+/g,"-");
+      const a=document.createElement("a");
+      a.href=objectUrl;
+      a.download="vallalhatatlan-"+safeName+"-kartya.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+      qrImage.close();
+    }catch{
+      window.open(qrUrl,"_blank","noopener,noreferrer");
+    }
   }
+
+  function printQrCards(key?:string){
+    setPrintOnlyQrKey(key||null);
+    document.body.classList.add("print-package-qr");
+    window.addEventListener("afterprint",()=>{
+      document.body.classList.remove("print-package-qr");
+      setPrintOnlyQrKey(null);
+    },{once:true});
+    window.setTimeout(async()=>{
+      const sheet=document.getElementById("package-qr-print-sheet");
+      const images=Array.from(sheet?.querySelectorAll("img")||[]);
+      await Promise.all(images.map(image=>image.complete
+        ? Promise.resolve()
+        : new Promise<void>(resolve=>{
+            image.onload=()=>resolve();
+            image.onerror=()=>resolve();
+          })
+      ));
+      window.print();
+    },100);
+  }
+
+  const qrEntries = [
+    ...items.map(item=>({
+      key:"package-"+item.id,
+      kind:"package" as const,
+      serialLabel:"#"+String(item.serial_number).padStart(3,"0"),
+      name:item.title,
+      url:item.qrUrl,
+      status:item.status==="active"?"Aktív":"Archivált",
+      detail:new Date(item.created_at).toLocaleString("hu-HU")
+    })),
+    ...individualEntries.map(entry=>({
+      key:"individual-"+entry.token,
+      kind:"individual" as const,
+      serialLabel:"E-"+String(entry.serialNumber).padStart(3,"0"),
+      name:entry.recipientName,
+      url:entry.url,
+      status:entry.audioReady?"Hang feltöltve":"Hang még nincs feltöltve",
+      detail:new Date(entry.createdAt).toLocaleString("hu-HU")
+    }))
+  ];
 
   return <main className="min-h-screen bg-[#090b09] text-[#edf1ea] p-5 md:p-10">
     <div className="max-w-5xl mx-auto">
@@ -249,96 +380,7 @@ export default function VoicePackagesAdmin() {
           </button>
         </form>
         {individualNotice&&<p role="status" className="mt-4 text-sm text-white/75">{individualNotice}</p>}
-        {individualEntries.length>0&&(
-          <>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 print:hidden">
-              <div>
-                <h3 className="font-semibold">Egyedi üzenetek</h3>
-                <p className="mt-1 text-xs text-white/50">{individualEntries.length} létrehozott QR-kód</p>
-              </div>
-              <button type="button" onClick={printIndividualCards} className="rounded-lg bg-[#e5eee0] px-4 py-2.5 text-sm font-semibold text-black">
-                Egyedi QR-kártyák nyomtatása
-              </button>
-            </div>
-            <div id="individual-voice-print-sheet" className="mt-5">
-              <div className="individual-qr-grid grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 md:grid-cols-3 md:justify-items-start">
-                {individualEntries.map(entry=>{
-                  const qrSrc=`https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data=${encodeURIComponent(entry.url)}`;
-                  return <article key={entry.token} className="individual-qr-card flex min-h-[310px] w-full max-w-[220px] flex-col items-center justify-between border border-black/15 bg-[#fbfcf8] px-5 py-5 text-center text-[#111510] shadow-sm">
-                    <div className="w-full">
-                      <div className="flex items-center justify-between border-b border-black/15 pb-2 text-[8px] font-semibold tracking-[.19em] text-black/55">
-                        <span>VÁLLALHATATLAN</span><span>HANGÜZENET</span>
-                      </div>
-                      <p className="mt-4 text-[8px] font-medium tracking-[.2em] text-black/45">SZEMÉLYES ÜZENET</p>
-                      <p className="mt-2 text-[19px] font-semibold leading-tight" style={{fontFamily:"Georgia,serif"}}>{entry.recipientName}</p>
-                    </div>
-                    <img src={qrSrc} alt={`Személyes QR-kód: ${entry.recipientName}`} className="individual-qr-image my-3 h-40 w-40 bg-white p-1.5"/>
-                    <div className="w-full border-t border-black/15 pt-2">
-                      <p className="text-[8px] font-semibold tracking-[.2em]">OLVASD BE A KAMERÁDDAL</p>
-                      <p className="mt-1 text-[7px] tracking-[.12em] text-black/45">vallalhatatlan.online</p>
-                    </div>
-                  </article>;
-                })}
-              </div>
-            </div>
-            <div className="mt-5 space-y-3 print:hidden">
-              {individualEntries.map(entry=>(
-                <div key={entry.token} className="flex flex-col gap-3 rounded-xl border border-white/10 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <div className="font-semibold">{entry.recipientName}</div>
-                    <a href={entry.url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-xs text-white/45 underline">{entry.url}</a>
-                    <p className="mt-1 text-xs text-white/55">{entry.audioReady?"Hangüzenet feltöltve":"A hangüzenet még nincs feltöltve"} · {new Date(entry.createdAt).toLocaleString("hu-HU")}</p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <label className="cursor-pointer rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10">
-                      {individualUploading===entry.token?"Feltöltés…":entry.audioReady?"Hang cseréje":"Hang feltöltése"}
-                      <input
-                        type="file"
-                        accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,.mp3,.m4a,.aac"
-                        disabled={individualUploading===entry.token}
-                        className="hidden"
-                        onChange={e=>{const selected=e.currentTarget.files?.[0];e.currentTarget.value="";if(selected)void uploadIndividualAudio(entry,selected);}}
-                      />
-                    </label>
-                    <button type="button" onClick={()=>void downloadQr(entry.url,entry.recipientName.toLowerCase().replace(/[^a-z0-9]+/g,"-"))} className="rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10">
-                      QR letöltése
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-        <style jsx global>{`
-          @media print {
-            body.print-individual-voice * { visibility: hidden !important; }
-            body.print-individual-voice #voice-package-print-sheet,
-            body.print-individual-voice #voice-package-print-sheet * { visibility: hidden !important; }
-            body.print-individual-voice #individual-voice-print-sheet,
-            body.print-individual-voice #individual-voice-print-sheet * { visibility: visible !important; }
-            body.print-individual-voice #individual-voice-print-sheet {
-              position: absolute !important; left: 0 !important; top: 0 !important;
-              width: 100% !important; margin: 0 !important; padding: 0 !important;
-              background: #fff !important;
-            }
-            body.print-individual-voice #individual-voice-print-sheet .individual-qr-grid {
-              display: grid !important; grid-template-columns: repeat(3, 58mm) !important;
-              justify-content: center !important; align-content: start !important; gap: 5mm 4mm !important;
-            }
-            body.print-individual-voice #individual-voice-print-sheet .individual-qr-card {
-              display: flex !important; width: 58mm !important; min-width: 58mm !important;
-              max-width: 58mm !important; height: 82mm !important; min-height: 82mm !important;
-              max-height: 82mm !important; padding: 3.5mm !important; border: .25mm solid #222 !important;
-              border-radius: 2mm !important; box-shadow: none !important; break-inside: avoid !important;
-              page-break-inside: avoid !important; background: #fff !important; color: #111 !important;
-            }
-            body.print-individual-voice #individual-voice-print-sheet .individual-qr-card * { color: #111 !important; }
-            body.print-individual-voice #individual-voice-print-sheet .individual-qr-image {
-              width: 41mm !important; height: 41mm !important; margin-top: 2mm !important;
-              margin-bottom: 2mm !important; padding: 1mm !important;
-            }
-          }
-        `}</style>
+
       </section>
       <section className="border border-white/15 rounded-2xl p-5 md:p-7 mb-8 bg-white/[.025]">
         <h2 className="text-lg font-semibold">Reklám-bemutató hang</h2>
@@ -369,106 +411,145 @@ export default function VoicePackagesAdmin() {
         {error&&<p role="alert" className="text-sm text-red-300 mt-4">{error}</p>}
         <button disabled={busy} className="mt-6 rounded-xl bg-[#e5eee0] text-black font-semibold px-5 py-3 disabled:opacity-50">{busy?"Feltöltés...":"Csomag létrehozása és QR generálása"}</button>
       </form>
-      {createdPackages.length>0&&<section className="border border-[#a7c39d]/50 rounded-2xl p-5 mb-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <section className="border border-white/15 rounded-2xl overflow-hidden">
+        <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Nyomtatható QR-kártyák</h2>
-            <p className="mt-1 text-xs text-white/55">Az ezen a munkameneten belül létrehozott csomagok egy közös nyomtatási íven.</p>
+            <h2 className="font-semibold">Csomagok és személyes üzenetek</h2>
+            <p className="mt-1 text-xs text-white/45">Minden névhez külön QR-kód, letöltés és nyomtatható kártya.</p>
           </div>
-          <button type="button" onClick={()=>window.print()} className="rounded-lg bg-[#e5eee0] px-4 py-2.5 text-sm font-semibold text-black hover:bg-white">
-            Kártyák nyomtatása
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-white/50">{qrEntries.length} db</span>
+            <button type="button" onClick={()=>printQrCards()} disabled={!qrEntries.some(entry=>!!entry.url)} className="rounded-lg bg-[#e5eee0] px-4 py-2.5 text-xs font-semibold text-black disabled:opacity-40 print:hidden">
+              Összes QR-kártya nyomtatása
+            </button>
+          </div>
         </div>
-
-        <div id="voice-package-print-sheet">
-          <div className="qr-print-grid grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 md:grid-cols-3 md:justify-items-start">
-            {createdPackages.map(entry=>{
-              const serial=String(entry.package.serial_number).padStart(3,"0");
-              const qrSrc=`https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data=${encodeURIComponent(entry.url)}`;
-              return <article key={entry.package.id} className="qr-print-card flex min-h-[310px] w-full max-w-[220px] flex-col items-center justify-between border border-black/15 bg-[#fbfcf8] px-5 py-5 text-center text-[#111510] shadow-sm">
-                <div className="w-full">
-                  <div className="flex items-center justify-between border-b border-black/15 pb-2 text-[8px] font-semibold tracking-[.19em] text-black/55">
-                    <span>VÁLLALHATATLAN</span>
-                    <span>HANGÜZENET</span>
+        {qrEntries.length===0 ? (
+          <p className="p-6 text-sm text-white/50">Még nincs létrehozott csomag vagy személyes üzenet.</p>
+        ) : (
+          <div className="divide-y divide-white/10">
+            {qrEntries.map(entry=>{
+              const qrSrc=entry.url
+                ? "https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data="+encodeURIComponent(entry.url)
+                : "";
+              const individual=entry.kind==="individual";
+              const source=individualEntries.find(item=>item.token===entry.key.replace("individual-",""));
+              return (
+                <article key={entry.key} className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex min-w-0 items-center gap-4">
+                    {entry.url ? (
+                      <img src={qrSrc} alt={"QR-kód: "+entry.name+", "+entry.serialLabel} className="h-20 w-20 shrink-0 bg-white p-1"/>
+                    ) : (
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center border border-white/15 text-[9px] text-white/35">NINCS QR</div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-semibold">{entry.serialLabel} · {entry.name}</div>
+                      <div className="mt-1 text-xs text-white/45">{entry.status} · {entry.detail}</div>
+                      {entry.url&&<a href={entry.url} target="_blank" rel="noreferrer" className="mt-1 block max-w-xl truncate text-[11px] text-white/35 underline">{entry.url}</a>}
+                    </div>
                   </div>
-                  <p className="mt-4 text-[8px] font-medium tracking-[.2em] text-black/45">CSOMAG SORSZÁMA</p>
-                  <p className="mt-1 text-[31px] font-semibold leading-none tracking-[.04em]" style={{fontFamily:"Georgia,serif"}}>#{serial}</p>
-                  <p className="mx-auto mt-2 max-w-[170px] text-[10px] leading-snug text-black/65">{entry.package.title}</p>
-                </div>
-                <img src={qrSrc} alt={`QR-kód a ${serial} sorszámú csomaghoz`} className="qr-print-image my-3 h-40 w-40 bg-white p-1.5"/>
-                <div className="w-full border-t border-black/15 pt-2">
-                  <p className="text-[8px] font-semibold tracking-[.2em]">OLVASD BE A KAMERÁDDAL</p>
-                  <p className="mt-1 text-[7px] tracking-[.12em] text-black/45">vallalhatatlan.online</p>
-                </div>
-              </article>;
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {individual&&source&&(
+                      <label className="cursor-pointer rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10">
+                        {individualUploading===source.token?"Feltöltés…":source.audioReady?"Hang cseréje":"Hang feltöltése"}
+                        <input
+                          type="file"
+                          accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,.mp3,.m4a,.aac"
+                          disabled={individualUploading===source.token}
+                          className="hidden"
+                          onChange={e=>{const selected=e.currentTarget.files?.[0];e.currentTarget.value="";if(selected)void uploadIndividualAudio(source,selected);}}
+                        />
+                      </label>
+                    )}
+                    <button type="button" disabled={!entry.url} onClick={()=>entry.url&&void downloadQrCard({...entry,url:entry.url})} className="rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10 disabled:opacity-30">
+                      Kártya letöltése
+                    </button>
+                    <button type="button" disabled={!entry.url} onClick={()=>printQrCards(entry.key)} className="rounded-lg border border-white/25 px-3 py-2 text-xs text-white/80 hover:bg-white/10 disabled:opacity-30">
+                      Nyomtatás
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        <div id="package-qr-print-sheet" aria-hidden="true">
+          <div className="package-qr-print-grid">
+            {qrEntries.filter(entry=>!!entry.url&&(!printOnlyQrKey||entry.key===printOnlyQrKey)).map(entry=>{
+              const qrSrc="https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=12&data="+encodeURIComponent(entry.url||"");
+              const individual=entry.kind==="individual";
+              return (
+                <article key={entry.key} className="package-qr-print-card">
+                  <div className="package-qr-print-header">
+                    <span>VÁLLALHATATLAN</span><span>HANGÜZENET</span>
+                  </div>
+                  <p className="package-qr-print-kind">{individual?"SZEMÉLYES ÜZENET":"CSOMAG SORSZÁMA"}</p>
+                  <p className="package-qr-print-serial">{entry.serialLabel}</p>
+                  <p className="package-qr-print-name">{entry.name}</p>
+                  <img src={qrSrc} alt={"QR-kód: "+entry.name+", "+entry.serialLabel}/>
+                  <div className="package-qr-print-footer">
+                    <p>OLVASD BE A KAMERÁDDAL</p>
+                    <span>vallalhatatlan.online</span>
+                  </div>
+                </article>
+              );
             })}
           </div>
         </div>
-
-        <div className="mt-4 flex flex-wrap gap-2 print:hidden">
-          {createdPackages.map(entry=>{
-            const serial=String(entry.package.serial_number).padStart(3,"0");
-            return <button key={entry.package.id} type="button" onClick={()=>void downloadQr(entry.url,serial)} className="border border-white/25 rounded-lg px-3 py-2 text-xs text-white/75 hover:bg-white/10">
-              QR letöltése · #{serial}
-            </button>;
-          })}
-        </div>
         <style jsx global>{`
+          #package-qr-print-sheet { display:none; }
           @media print {
-            @page { size: A4 portrait; margin: 10mm; }
-            html, body { background: #fff !important; }
-            body * { visibility: hidden !important; }
-            #voice-package-print-sheet,
-            #voice-package-print-sheet * { visibility: visible !important; }
-            #voice-package-print-sheet {
-              position: absolute !important;
-              left: 0 !important;
-              top: 0 !important;
-              width: 100% !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #fff !important;
+            @page { size:A4 portrait; margin:10mm; }
+            body.print-package-qr * { visibility:hidden !important; }
+            body.print-package-qr #package-qr-print-sheet,
+            body.print-package-qr #package-qr-print-sheet * { visibility:visible !important; }
+            body.print-package-qr #package-qr-print-sheet {
+              display:block !important; position:absolute !important; left:0 !important; top:0 !important;
+              width:100% !important; margin:0 !important; padding:0 !important; background:#fff !important;
             }
-            #voice-package-print-sheet .qr-print-grid {
-              display: grid !important;
-              grid-template-columns: repeat(3, 58mm) !important;
-              justify-content: center !important;
-              align-content: start !important;
-              gap: 5mm 4mm !important;
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-grid {
+              display:grid !important; grid-template-columns:repeat(3,58mm) !important;
+              justify-content:center !important; align-content:start !important; gap:5mm 4mm !important;
             }
-            #voice-package-print-sheet .qr-print-card {
-              display: flex !important;
-              width: 58mm !important;
-              min-width: 58mm !important;
-              max-width: 58mm !important;
-              height: 82mm !important;
-              min-height: 82mm !important;
-              max-height: 82mm !important;
-              padding: 3.5mm !important;
-              border: .25mm solid #222 !important;
-              border-radius: 2mm !important;
-              box-shadow: none !important;
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-              background: #fff !important;
-              color: #111 !important;
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-card {
+              display:flex !important; width:58mm !important; min-width:58mm !important; max-width:58mm !important;
+              height:82mm !important; min-height:82mm !important; max-height:82mm !important;
+              padding:3.5mm !important; border:.25mm solid #222 !important; border-radius:2mm !important;
+              box-shadow:none !important; break-inside:avoid !important; page-break-inside:avoid !important;
+              background:#fff !important; color:#111 !important; align-items:center !important;
+              flex-direction:column !important; justify-content:space-between !important; text-align:center !important;
             }
-            #voice-package-print-sheet .qr-print-card * {
-              color: #111 !important;
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-card * { color:#111 !important; }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-header {
+              display:flex !important; width:100% !important; justify-content:space-between !important;
+              border-bottom:.2mm solid #ccc !important; padding-bottom:2mm !important;
+              font:600 8px Arial,sans-serif !important; letter-spacing:.19em !important;
             }
-            #voice-package-print-sheet .qr-print-image {
-              width: 41mm !important;
-              height: 41mm !important;
-              margin-top: 2mm !important;
-              margin-bottom: 2mm !important;
-              padding: 1mm !important;
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-kind {
+              margin-top:3mm !important; font:500 8px Arial,sans-serif !important; letter-spacing:.2em !important;
+            }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-serial {
+              margin-top:1mm !important; font:600 27px Georgia,serif !important; line-height:1 !important;
+            }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-name {
+              margin-top:2mm !important; max-width:48mm !important; font:600 11px Arial,sans-serif !important;
+            }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-card img {
+              display:block !important; width:41mm !important; height:41mm !important;
+              margin:2mm auto !important; padding:1mm !important; background:#fff !important;
+            }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-footer {
+              width:100% !important; border-top:.2mm solid #ccc !important; padding-top:2mm !important;
+            }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-footer p {
+              font:600 8px Arial,sans-serif !important; letter-spacing:.2em !important;
+            }
+            body.print-package-qr #package-qr-print-sheet .package-qr-print-footer span {
+              display:block !important; margin-top:1mm !important; font:7px Arial,sans-serif !important;
+              letter-spacing:.12em !important;
             }
           }
         `}</style>
-      </section>}
-      <section className="border border-white/15 rounded-2xl overflow-hidden">
-        <div className="p-5 border-b border-white/10 flex justify-between"><h2 className="font-semibold">Csomagok</h2><span className="text-xs text-white/50">{items.length} db</span></div>
-        {items.length===0?<p className="p-6 text-sm text-white/50">Még nincs létrehozott csomag.</p>:<div className="divide-y divide-white/10">{items.map(item=><div key={item.id} className="p-4 flex flex-wrap items-center justify-between gap-3"><div><div className="font-semibold">{String(item.serial_number).padStart(3,"0")} · {item.title}</div><div className="text-xs text-white/45 mt-1">{new Date(item.created_at).toLocaleString("hu-HU")} · {item.status==="active"?"Aktív":"Archivált"}</div></div><span className="text-xs rounded-full border border-white/20 px-3 py-1">{item.status}</span></div>)}</div>}
       </section>
       <section className="border border-white/15 rounded-2xl overflow-hidden mt-8">
         <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">

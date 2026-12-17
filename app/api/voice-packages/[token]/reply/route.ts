@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { resolveVoicePackageToken } from "@/lib/voicePackageQr";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 
 export const runtime = "nodejs";
@@ -33,16 +34,14 @@ function formatFileSize(bytes: number) {
 }
 
 async function getActivePackage(token: string) {
-  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
-  const tokenHash = createHash("sha256").update(token).digest("hex");
-  const { data, error } = await supabaseAdmin()
-    .from("voice_packages")
-    .select("id,serial_number,title")
-    .eq("token_hash", tokenHash)
-    .eq("status", "active")
-    .maybeSingle();
-  if (error || !data) return null;
-  return { ...data, tokenHash };
+  const data = await resolveVoicePackageToken(token);
+  if (!data) return null;
+  return {
+    id: data.id,
+    serial_number: data.serial_number,
+    title: data.title,
+    tokenHash: data.tokenHash,
+  };
 }
 
 export async function GET(

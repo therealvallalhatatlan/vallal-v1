@@ -49,16 +49,17 @@ export async function GET(request: Request) {
         return null;
       }
     }));
-    const messages = records
+    const orderedRecords = records
       .filter((record): record is IndividualRecord => !!record && typeof record.token === "string")
-      .map((record) => ({
-        token: record.token,
-        recipientName: record.recipientName,
-        url: new URL("/uzenet/" + record.token, request.url).toString(),
-        createdAt: record.createdAt,
-        audioReady: !!record.audioUrl,
-      }))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.token.localeCompare(b.token));
+    const messages = orderedRecords.map((record, index) => ({
+      token: record.token,
+      recipientName: record.recipientName,
+      serialNumber: index + 1,
+      url: new URL("/uzenet/" + record.token, request.url).toString(),
+      createdAt: record.createdAt,
+      audioReady: !!record.audioUrl,
+    })).reverse();
 
     return NextResponse.json({ messages });
   } catch (error) {

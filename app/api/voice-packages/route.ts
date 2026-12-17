@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { attachPackageQrUrls, storePackageQrToken } from "@/lib/voicePackageQr";
 import { getUserFromToken, isAdminEmail, parseBearerToken } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -21,7 +22,13 @@ export async function GET(request: Request) {
     .select("id,serial_number,title,status,created_at")
     .order("serial_number", { ascending: true });
   if (error) return NextResponse.json({ error: "database_error" }, { status: 500 });
-  return NextResponse.json({ packages: data });
+  try {
+    const packages = await attachPackageQrUrls(data || [], new URL(request.url).origin);
+    return NextResponse.json({ packages });
+  } catch (qrError) {
+    console.error("[voice-packages] QR registry lookup failed", qrError instanceof Error ? qrError.message : "unknown error");
+    return NextResponse.json({ error: "A QR-kódok listázása nem sikerült." }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
@@ -72,10 +79,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "A csomag mentése nem sikerült." }, { status: 500 });
     }
 
+    let qrPersisted = false;
+    try {
+      await storePackageQrToken(data.id, token);
+      qrPersisted = true;
+    } catch (qrError) {
+      console.error("[voice-packages] QR token persistence failed", qrError instanceof Error ? qrError.message : "unknown error");
+    }
+
     return NextResponse.json({
       package: data,
       token,
-      url: `${new URL(request.url).origin}/karacsony/${token}/`,
+      url: new URL(request.url).origin + "/karacsony/" + token + "/",
+      qrPersisted,
     }, { status: 201 });
   } catch (error) {
     console.error("[voice-packages] create failed", error);
