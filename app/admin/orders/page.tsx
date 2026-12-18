@@ -140,6 +140,9 @@ export default function AdminOrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Admin Orders Queue</h1>
         <div className="flex flex-wrap items-center gap-3">
+          <Link href="/admin/folyamat" className="border border-lime-200/30 px-3 py-2 text-sm text-lime-200 hover:bg-lime-200/5">
+            Folyamat tábla →
+          </Link>
           <Link href="/admin/order-map" className="border border-lime-200/30 px-3 py-2 text-sm text-lime-200 hover:bg-lime-200/5">
             Kézbesítési térkép →
           </Link>
