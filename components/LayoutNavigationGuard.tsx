@@ -1,8 +1,11 @@
-"use client"
+"use client";
 
-import SiteHeader from "@/components/SiteHeader"
+import { usePathname } from "next/navigation";
+import SiteHeader from "@/components/SiteHeader";
 
-// One shared header on every route, matching the /halozat experience.
+// The castle entry is a full-screen event experience, so it intentionally has no global site header.
 export default function LayoutNavigationGuard() {
-  return <SiteHeader />
+  const pathname = usePathname();
+  if (pathname === "/karacsony") return null;
+  return <SiteHeader />;
 }

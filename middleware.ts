@@ -73,6 +73,7 @@ const PUBLIC_PATHS = new Set<string>([
   "/messages",
   "/ar",
   "/kalendarium-demo",
+  "/karacsony",
 ]);
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
