@@ -382,8 +382,8 @@
     display: flex;
     flex-direction: column;
     height: auto;
-    min-height: 100svh;
-    padding-bottom: 26px;
+    min-height: 0;
+    padding-bottom: 10px;
     overflow: hidden;
   }
   .karacsony-background {
@@ -516,10 +516,50 @@
   .karacsony-after-inner { padding-top: 45px; }
 }
 @media (max-width: 700px) {
-  .karacsony-after-inner { padding: 54px 19px 24px; }
-  .karacsony-rooms { grid-template-columns: 1fr; }
-  .karacsony-rooms article { min-height: 138px; }
-  .karacsony-rooms article > svg { margin: 17px 0 8px; }
+  .karacsony-after-inner { padding: 28px 19px 24px; }
+  .karacsony-section-heading { margin-bottom: 16px; }
+  .karacsony-section-heading h2 { margin-top: 5px; margin-bottom: 7px; }
+  .karacsony-section-heading p { margin: 0; }
+
+  .karacsony-rooms {
+    display: flex;
+    gap: 0;
+    margin-right: -19px;
+    padding: 2px 19px 12px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(189,152,87,.48) transparent;
+  }
+  .karacsony-rooms article {
+    flex: 0 0 min(78vw, 290px);
+    min-height: 0;
+    padding: 13px 15px 15px;
+    border: 0;
+    border-top: 1px solid rgba(255,255,255,.13);
+    background: transparent;
+    scroll-snap-align: start;
+  }
+  .karacsony-rooms article > span {
+    font-size: 7px;
+    letter-spacing: .14em;
+  }
+  .karacsony-rooms article > svg {
+    width: 19px;
+    height: 19px;
+    margin: 13px 0 8px;
+    color: #b69a67;
+  }
+  .karacsony-rooms h3 {
+    margin-bottom: 5px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .karacsony-rooms p { font-size: 9px; line-height: 1.5; }
+
   .karacsony-guestbook { padding: 17px; }
   .karacsony-guestbook-title h2 { font-size: 21px; }
   .karacsony-success-actions { grid-template-columns: 1fr; }
