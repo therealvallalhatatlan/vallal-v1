@@ -1,0 +1,406 @@
+.karacsony-page {
+  min-height: 100vh;
+  background: #070707;
+  color: #f1eee8;
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.karacsony-page * { box-sizing: border-box; }
+.karacsony-hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: #050505;
+}
+.karacsony-background {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.karacsony-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.4), transparent 49%, rgba(0,0,0,.12)),
+    linear-gradient(0deg, rgba(0,0,0,.75), transparent 30%, rgba(0,0,0,.16));
+}
+.karacsony-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .13;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+}
+.karacsony-clock {
+  position: absolute;
+  top: 4.7%;
+  right: 5.2%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 175px;
+  padding: 5px 8px;
+  background: rgba(0,0,0,.72);
+  color: #d7d3c9;
+  font-size: 10px;
+  letter-spacing: .08em;
+  line-height: 1.4;
+  text-shadow: 0 0 7px rgba(255,255,255,.25);
+}
+.karacsony-clock span { color: #d7ab53; font-size: 8px; }
+.karacsony-clock strong { font-weight: 400; }
+.karacsony-intro {
+  position: absolute;
+  left: clamp(24px, 5.2vw, 92px);
+  bottom: clamp(42px, 9vh, 105px);
+  width: min(390px, 34vw);
+  padding: 20px 22px 18px;
+  border-left: 1px solid rgba(214,171,83,.75);
+  background: linear-gradient(90deg, rgba(0,0,0,.8), rgba(0,0,0,.28));
+  box-shadow: 0 10px 40px rgba(0,0,0,.18);
+  backdrop-filter: blur(2px);
+}
+.karacsony-eyebrow, .karacsony-event-date, .karacsony-hint {
+  font-size: 9px;
+  letter-spacing: .16em;
+}
+.karacsony-eyebrow { color: #c9a45b; margin-bottom: 12px; }
+.karacsony-intro h1 {
+  margin: 0;
+  color: #f7f5ef;
+  font-family: "Space Grotesk", Arial, sans-serif;
+  font-size: clamp(34px, 4.2vw, 68px);
+  font-weight: 700;
+  letter-spacing: -.075em;
+  line-height: .9;
+  text-shadow: 0 4px 25px rgba(0,0,0,.8);
+}
+.karacsony-intro h1 em { color: #d9b66f; font-style: normal; }
+.karacsony-intro p {
+  max-width: 340px;
+  margin: 15px 0 16px;
+  color: rgba(242,239,231,.84);
+  font-size: 11px;
+  line-height: 1.7;
+  text-shadow: 0 2px 6px #000;
+}
+.karacsony-event-date { color: #d7b46b; font-size: 9px; }
+.karacsony-event-date span { padding: 0 5px; color: #eee; }
+.karacsony-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  color: rgba(245,242,235,.7);
+  font-size: 8px;
+}
+.karacsony-live-dot, .karacsony-form-status span, .karacsony-status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #d7ad58; box-shadow: 0 0 10px rgba(215,173,88,.8);
+}
+.karacsony-doorbell-hotspot {
+  position: absolute;
+  left: 70.3%;
+  top: 73.8%;
+  width: 4.2%;
+  height: 5.2%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.karacsony-doorbell-hotspot:focus-visible { outline: 2px solid #e8c77d; outline-offset: 4px; }
+.karacsony-doorbell-pulse {
+  position: relative;
+  width: 54%;
+  aspect-ratio: 1;
+  border: 2px solid rgba(236,185,83,.98);
+  border-radius: 50%;
+  background: rgba(228,169,61,.05);
+  box-shadow: 0 0 10px rgba(235,174,64,.65), inset 0 0 10px rgba(235,174,64,.28);
+  animation: karacsony-pulse 2.2s ease-in-out infinite;
+}
+.karacsony-doorbell-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 1px solid rgba(255,220,143,.55);
+  border-radius: 50%;
+}
+@keyframes karacsony-pulse {
+  0%, 100% { transform: scale(.86); opacity: .66; box-shadow: 0 0 7px rgba(235,174,64,.45); }
+  50% { transform: scale(1.13); opacity: 1; box-shadow: 0 0 24px rgba(255,190,75,.9), 0 0 48px rgba(255,190,75,.25); }
+}
+.karacsony-intercom-caption {
+  position: absolute;
+  left: 70.2%;
+  top: 86.8%;
+  width: 8.4%;
+  color: #e7c47b;
+  font-size: clamp(7px, .7vw, 10px);
+  text-align: center;
+  letter-spacing: .13em;
+  text-shadow: 0 2px 6px #000;
+}
+.karacsony-bottom-note {
+  position: absolute;
+  right: 4.5%;
+  bottom: 4.2%;
+  color: rgba(241,237,226,.66);
+  font-size: 8px;
+  letter-spacing: .13em;
+  text-shadow: 0 1px 5px #000;
+}
+.karacsony-form-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+}
+.karacsony-form-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,.62);
+  backdrop-filter: blur(4px);
+}
+.karacsony-intercom-form, .karacsony-success-card {
+  position: relative;
+  z-index: 1;
+  width: min(510px, 92vw);
+  max-height: min(88svh, 720px);
+  overflow-y: auto;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid rgba(204,166,91,.56);
+  background:
+    linear-gradient(145deg, rgba(25,24,21,.98), rgba(7,7,7,.98)),
+    #090909;
+  box-shadow: 0 25px 100px rgba(0,0,0,.75), inset 0 0 32px rgba(205,163,76,.035);
+  color: #f1eee7;
+}
+.karacsony-intercom-form::before, .karacsony-success-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .12;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255,255,255,.08) 4px, transparent 5px);
+}
+.karacsony-form-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,.13);
+  color: #d3ac61;
+  font-size: 9px;
+  letter-spacing: .15em;
+}
+.karacsony-form-topline button { border: 0; background: transparent; color: #aaa; cursor: pointer; }
+.karacsony-form-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 17px;
+  color: #c9c4b8;
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+.karacsony-form-status span { width: 6px; height: 6px; }
+.karacsony-progress { height: 2px; margin: 12px 0 24px; background: rgba(255,255,255,.12); }
+.karacsony-progress div { height: 100%; background: #d8ae5b; box-shadow: 0 0 10px rgba(216,174,91,.5); transition: width .25s ease; }
+.karacsony-step { color: #d4ae68; font-size: 9px; letter-spacing: .18em; }
+.karacsony-question h2, .karacsony-success-card h2 {
+  margin: 9px 0 8px;
+  font-family: "Space Grotesk", Arial, sans-serif;
+  color: #fff;
+  font-size: clamp(23px, 3vw, 31px);
+  font-weight: 600;
+  letter-spacing: -.05em;
+  line-height: 1.08;
+}
+.karacsony-question p, .karacsony-success-card p {
+  margin: 0 0 20px;
+  color: #aaa69d;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.karacsony-question > label {
+  display: block;
+  margin: 20px 0 7px;
+  color: #d2ae69;
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+.karacsony-question > input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(220,210,188,.25);
+  border-radius: 0;
+  outline: 0;
+  background: rgba(0,0,0,.5);
+  color: white;
+  font: inherit;
+  font-size: 13px;
+}
+.karacsony-question > input:focus { border-color: #d4ae67; box-shadow: 0 0 0 2px rgba(212,174,103,.12); }
+.karacsony-question > input::placeholder { color: #6f6b63; }
+.karacsony-interest-list, .karacsony-arrival-list { display: grid; gap: 7px; }
+.karacsony-interest, .karacsony-arrival {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 43px;
+  padding: 9px 11px;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(255,255,255,.025);
+  color: #ddd8ce;
+  text-align: left;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color .16s, background .16s;
+}
+.karacsony-interest > span { width: 28px; color: #c4a66d; font-size: 17px; }
+.karacsony-interest i { display: grid; place-items: center; width: 22px; height: 22px; margin-left: auto; border: 1px solid rgba(255,255,255,.2); color: #d9b975; font-style: normal; }
+.karacsony-interest.is-selected, .karacsony-arrival.is-selected { border-color: rgba(222,178,89,.85); background: rgba(205,158,71,.1); color: #fff; }
+.karacsony-arrival { gap: 12px; min-height: 58px; }
+.karacsony-arrival-radio { color: #e0b768; font-size: 16px; }
+.karacsony-arrival strong, .karacsony-arrival small { display: block; }
+.karacsony-arrival strong { font-size: 11px; font-weight: 500; }
+.karacsony-arrival small { margin-top: 3px; color: #8d887e; font-size: 9px; }
+.karacsony-consent { display: grid; gap: 12px; margin-top: 17px; }
+.karacsony-checkbox { display: flex; align-items: flex-start; gap: 9px; color: #a9a59b; font-size: 9px; line-height: 1.55; cursor: pointer; }
+.karacsony-checkbox input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.karacsony-checkmark { display: grid; flex: 0 0 17px; place-items: center; width: 17px; height: 17px; margin-top: 1px; border: 1px solid rgba(255,255,255,.25); color: transparent; }
+.karacsony-checkbox input:checked + .karacsony-checkmark { border-color: #d8ad5a; background: #d8ad5a; color: #080808; }
+.karacsony-checkbox input:focus-visible + .karacsony-checkmark { outline: 2px solid white; outline-offset: 3px; }
+.karacsony-checkbox a { color: #e5c27c; text-decoration: underline; text-underline-offset: 2px; }
+.karacsony-public-consent { color: #89857d; }
+.karacsony-honeypot { position: absolute !important; left: -10000px !important; top: auto !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+.karacsony-error { margin-top: 15px; padding: 9px 11px; border-left: 2px solid #c47e59; background: rgba(160,70,50,.12); color: #efb6a1; font-size: 10px; line-height: 1.5; }
+.karacsony-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 23px; }
+.karacsony-submit, .karacsony-back {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 43px; padding: 0 15px; border: 1px solid #cda45a; border-radius: 0;
+  font: inherit; font-size: 9px; letter-spacing: .12em; cursor: pointer;
+}
+.karacsony-submit { background: #d1a657; color: #10100f; font-weight: 500; }
+.karacsony-submit:disabled { opacity: .42; cursor: not-allowed; }
+.karacsony-submit:not(:disabled):hover { background: #edc879; }
+.karacsony-back { border-color: rgba(255,255,255,.18); background: transparent; color: #c5c0b5; }
+.karacsony-form-footnote, .karacsony-form-footer { color: #6f6b62; font-size: 8px; letter-spacing: .12em; }
+.karacsony-form-footer { margin-top: 21px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); text-align: center; }
+.karacsony-success-card { width: min(500px, 92vw); text-align: center; }
+.karacsony-success-card .karacsony-form-topline { text-align: left; }
+.karacsony-success-icon { display: grid; place-items: center; width: 60px; height: 60px; margin: 24px auto 16px; border: 1px solid rgba(214,174,97,.65); border-radius: 50%; color: #d8b46f; box-shadow: 0 0 30px rgba(214,174,97,.14); }
+.karacsony-success-card h2 { font-size: 34px; }
+.karacsony-success-card p { margin-bottom: 18px; }
+.karacsony-invite-code { display: grid; gap: 6px; margin: 19px 0; padding: 14px; border: 1px dashed rgba(215,178,106,.55); background: rgba(211,165,83,.06); }
+.karacsony-invite-code small { color: #9c8966; font-size: 8px; letter-spacing: .15em; }
+.karacsony-invite-code strong { color: #e5c37e; font-size: 17px; letter-spacing: .12em; }
+.karacsony-mail-status { display: flex; justify-content: center; align-items: center; gap: 8px; color: #aaa59a; font-size: 9px; }
+.karacsony-status-dot { width: 6px; height: 6px; }
+.karacsony-success-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
+.karacsony-success-actions button, .karacsony-done {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 9px; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.035); color: #e2d9c8; font: inherit; font-size: 8px; letter-spacing: .08em; cursor: pointer;
+}
+.karacsony-success-actions button:hover, .karacsony-done:hover { border-color: #d2aa62; }
+.karacsony-done { width: 100%; margin-top: 9px; border-color: rgba(208,170,98,.38); color: #d7b876; }
+.karacsony-portrait-warning { display: none; }
+.karacsony-after { border-top: 1px solid rgba(208,170,98,.18); background: #090909; }
+.karacsony-after-inner { max-width: 1180px; margin: 0 auto; padding: 76px 32px 28px; }
+.karacsony-section-heading { max-width: 610px; margin-bottom: 28px; }
+.karacsony-section-heading > span, .karacsony-guestbook-title span { color: #bd9857; font-size: 9px; letter-spacing: .2em; }
+.karacsony-section-heading h2, .karacsony-guestbook-title h2 {
+  margin: 8px 0 10px; color: #f2efe8; font-family: "Space Grotesk", Arial, sans-serif;
+  font-size: clamp(27px, 4vw, 42px); letter-spacing: -.06em; line-height: 1.05;
+}
+.karacsony-section-heading p { max-width: 490px; color: #8f8b82; font-size: 11px; line-height: 1.8; }
+.karacsony-rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.karacsony-rooms article { min-height: 185px; padding: 21px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(145deg, #171715, #0b0b0a); }
+.karacsony-rooms article > span { color: #a98d59; font-size: 8px; letter-spacing: .16em; }
+.karacsony-rooms article > svg { display: block; width: 24px; height: 24px; margin: 25px 0 12px; color: #d5b16b; }
+.karacsony-rooms h3 { margin: 0 0 7px; color: #eeeae2; font-family: "Space Grotesk", Arial, sans-serif; font-size: 18px; }
+.karacsony-rooms p { margin: 0; color: #8d8981; font-size: 10px; line-height: 1.6; }
+.karacsony-guestbook { margin-top: 52px; padding: 24px; border: 1px solid rgba(205,166,94,.32); background: #10100e; }
+.karacsony-guestbook-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.karacsony-guestbook-title h2 { margin-bottom: 0; font-size: 28px; }
+.karacsony-count { display: flex; flex-direction: column; align-items: flex-end; }
+.karacsony-count strong { color: #e0bd79; font-size: 30px; line-height: 1; }
+.karacsony-count small { margin-top: 5px; color: #817966; font-size: 8px; letter-spacing: .12em; }
+.karacsony-names { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.karacsony-names span { display: inline-flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.1); color: #c6c0b2; font-size: 10px; }
+.karacsony-names i { color: #bd9857; font-size: 8px; font-style: normal; }
+.karacsony-empty-book { margin: 22px 0; color: #89847a; font-size: 10px; }
+.karacsony-book-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 22px; padding: 11px 14px; border: 1px solid #b99251; background: #cda45a; color: #15130f; font: inherit; font-size: 9px; letter-spacing: .12em; cursor: pointer; }
+.karacsony-footer { display: flex; justify-content: space-between; gap: 15px; padding: 30px 0 4px; color: #5f5c55; font-size: 8px; letter-spacing: .12em; }
+.karacsony-footer a { color: #9b8357; text-decoration: none; }
+.karacsony-footer a:hover { color: #e1bd79; }
+@media (max-width: 900px) and (orientation: landscape) {
+  .karacsony-hero { min-height: 360px; }
+  .karacsony-intro { left: 3.2%; bottom: 5.5%; width: 31%; padding: 12px 14px; }
+  .karacsony-intro h1 { font-size: clamp(27px, 5vw, 42px); }
+  .karacsony-intro p { margin: 9px 0; font-size: 9px; line-height: 1.45; }
+  .karacsony-eyebrow, .karacsony-event-date { font-size: 7px; }
+  .karacsony-hint { display: none; }
+  .karacsony-doorbell-hotspot { left: 69.7%; top: 71.8%; width: 5.2%; height: 7.6%; }
+  .karacsony-intercom-caption { display: none; }
+  .karacsony-bottom-note { display: none; }
+  .karacsony-clock { top: 3%; right: 3%; font-size: 8px; min-width: 140px; }
+  .karacsony-intercom-form, .karacsony-success-card { max-height: 94svh; width: min(470px, 76vw); padding: 14px 18px; }
+  .karacsony-question h2 { font-size: 23px; }
+  .karacsony-question p { margin-bottom: 11px; font-size: 9px; }
+  .karacsony-interest, .karacsony-arrival { min-height: 34px; padding: 6px 9px; font-size: 9px; }
+  .karacsony-form-topline { padding-bottom: 8px; }
+  .karacsony-form-status { margin-top: 10px; }
+  .karacsony-progress { margin: 8px 0 13px; }
+  .karacsony-form-actions { margin-top: 12px; }
+  .karacsony-form-footer { margin-top: 12px; padding-top: 8px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .karacsony-portrait-warning {
+    position: fixed; inset: 0; z-index: 20; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 13px;
+    padding: 24px; background: #080807; color: #f3eee4; text-align: center;
+  }
+  .karacsony-rotate-icon { color: #d7ae5d; font-size: 42px; animation: karacsony-rotate 2s ease-in-out infinite; }
+  .karacsony-portrait-warning strong { color: #e2bd76; font-size: 11px; letter-spacing: .18em; }
+  .karacsony-portrait-warning span { color: #8f8a80; font-size: 10px; }
+}
+@keyframes karacsony-rotate { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+@media (max-height: 560px) and (orientation: landscape) {
+  .karacsony-hero { min-height: 0; }
+  .karacsony-after-inner { padding-top: 45px; }
+}
+@media (max-width: 700px) {
+  .karacsony-after-inner { padding: 54px 19px 24px; }
+  .karacsony-rooms { grid-template-columns: 1fr; }
+  .karacsony-rooms article { min-height: 138px; }
+  .karacsony-rooms article > svg { margin: 17px 0 8px; }
+  .karacsony-guestbook { padding: 17px; }
+  .karacsony-guestbook-title h2 { font-size: 21px; }
+  .karacsony-success-actions { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .karacsony-doorbell-pulse, .karacsony-rotate-icon { animation: none !important; }
+  .karacsony-progress div { transition: none; }
+}
