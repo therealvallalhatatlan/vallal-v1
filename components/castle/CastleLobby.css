@@ -1274,3 +1274,181 @@ body:has(.castle-app) {
   .castle-locations-toggle span { display: none; }
   .castle-locations-toggle { width: 28px; padding: 0; }
 }
+
+
+/* Mobile HUD fixes: keep the panel below the location strip and the dock on one line. */
+.castle-current-location {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+}
+.castle-current-location small {
+  display: block;
+  color: #b7a58d;
+  font-family: Arial, sans-serif;
+  font-size: 6px;
+  font-weight: 400;
+  letter-spacing: .12em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.castle-side-panel {
+  z-index: 21;
+}
+.castle-panel-close {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  width: 38px;
+  height: 43px;
+  pointer-events: auto;
+  color: #e7c58d;
+}
+.castle-panel-close:hover {
+  color: #fff0d6;
+  background: rgba(226,181,115,.1);
+}
+.castle-panel-content,
+.castle-chat-panel {
+  min-height: 0;
+  overflow: auto;
+}
+
+@media (min-width: 981px) {
+  .castle-side-panel {
+    top: 64px;
+  }
+}
+@media (max-width: 980px) and (orientation: landscape) {
+  .castle-side-panel {
+    top: 108px;
+    bottom: 74px;
+    left: auto;
+    right: 10px;
+    width: 252px;
+    height: auto;
+  }
+}
+@media (max-width: 980px) and (orientation: portrait) {
+  .castle-side-panel {
+    position: fixed;
+    z-index: 21;
+    top: 114px;
+    right: 8px;
+    bottom: auto;
+    left: 8px;
+    width: auto;
+    height: min(34dvh, 300px);
+    max-height: calc(100dvh - 230px);
+    overflow: hidden;
+    border-radius: 5px;
+  }
+  .castle-side-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 38px;
+    flex: 0 0 40px;
+    height: 40px;
+  }
+  .castle-side-tabs .castle-panel-close {
+    width: 38px;
+    min-width: 38px;
+    height: 40px;
+  }
+  .castle-panel-content,
+  .castle-chat-panel {
+    min-height: 0;
+    overflow: auto;
+  }
+  .castle-control-dock {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    min-height: 52px;
+    padding: 6px 7px;
+    overflow: hidden;
+  }
+  .castle-player-card {
+    display: flex;
+    flex: 0 1 150px;
+    min-width: 0;
+    gap: 5px;
+  }
+  .castle-mini-avatar {
+    flex: 0 0 27px;
+    width: 27px;
+    height: 27px;
+  }
+  .castle-player-identity {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .castle-player-identity strong {
+    font-size: 8px;
+  }
+  .castle-player-identity small {
+    font-size: 6px;
+  }
+  .castle-status-controls {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+  .castle-status-controls button {
+    flex: 0 1 auto;
+    padding: 5px 4px;
+    font-size: 6px;
+    white-space: nowrap;
+  }
+  .castle-audio-placeholder {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    font-size: 6px;
+    white-space: nowrap;
+  }
+  .castle-dock-close {
+    display: grid !important;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    padding: 0;
+  }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .castle-side-panel {
+    top: 110px;
+    height: min(36dvh, 280px);
+  }
+  .castle-control-dock {
+    gap: 3px;
+    padding: 5px;
+  }
+  .castle-player-card {
+    flex-basis: 110px;
+    gap: 4px;
+  }
+  .castle-status-controls button {
+    padding: 4px 2px;
+    font-size: 5px;
+  }
+  .castle-audio-placeholder {
+    padding: 5px 4px;
+  }
+}
