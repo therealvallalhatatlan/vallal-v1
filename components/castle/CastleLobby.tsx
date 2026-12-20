@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Coffee,
+  Eye,
   Headphones,
   Crosshair,
   Maximize2,
@@ -30,6 +32,8 @@ import {
 } from "lucide-react";
 import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-client";
 import "./CastleLobby.css";
+
+type PresenceStatus = "Beszélgetnék" | "Csak figyelek" | "Távol vagyok";
 
 type PlayerView = {
   id: string;
@@ -629,7 +633,7 @@ export default function CastleLobby() {
   const [tab, setTab] = useState<"rooms" | "people" | "chat">("rooms");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
-  const [presenceStatus, setPresenceStatus] = useState("Csak hallgatózom");
+  const [presenceStatus, setPresenceStatus] = useState<PresenceStatus>("Csak figyelek");
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -652,6 +656,7 @@ export default function CastleLobby() {
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
+  const soundZoneLabel = getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
 
   const pushNotice = useCallback((message: string, kind: LobbyNotice["kind"] = "info") => {
     const id = String(Date.now()) + "-" + String(++noticeSequenceRef.current);
@@ -753,8 +758,7 @@ export default function CastleLobby() {
     }
   }, [players, localId, audioEnabled, ambienceVolume, voiceVolume]);
 
-  const toggleAudioOutput = useCallback(() => {
-    const nextEnabled = !audioEnabled;
+  const setAudioOutputEnabled = useCallback((nextEnabled: boolean) => {
     setAudioEnabled(nextEnabled);
 
     if (nextEnabled) {
@@ -783,7 +787,11 @@ export default function CastleLobby() {
         audio.volume = 0;
       }
     }
-  }, [audioEnabled, players, localId, ambienceVolume]);
+  }, [players, localId, ambienceVolume]);
+
+  const toggleAudioOutput = useCallback(() => {
+    setAudioOutputEnabled(!audioEnabled);
+  }, [audioEnabled, setAudioOutputEnabled]);
 
   useEffect(() => {
     const saved = getLocalName();
@@ -882,7 +890,7 @@ export default function CastleLobby() {
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
-    const allowedStatuses = ["Beszélgetnék", "Csak hallgatózom", "AFK"];
+    const allowedStatuses = ["Beszélgetnék", "Csak figyelek", "Távol vagyok"];
 
     function normalisePlayer(id: string, raw: any, fallbackName = "vendég"): PlayerView {
       const rawX = Number(raw?.x);
@@ -890,7 +898,7 @@ export default function CastleLobby() {
       const rawSeed = Number(raw?.avatarSeed);
       const status = typeof raw?.status === "string" && allowedStatuses.includes(raw.status)
         ? raw.status
-        : "Csak hallgatózom";
+        : "Csak figyelek";
       return {
         id,
         name: (typeof raw?.name === "string" ? raw.name : fallbackName).replace(/[\x00-\x1F<>]/g, "").trim().slice(0, 22) || "vendég",
@@ -924,7 +932,7 @@ export default function CastleLobby() {
           x: 0.5,
           y: 0.83,
           avatarSeed: Math.floor(Math.random() * 5),
-          status: "Csak hallgatózom",
+          status: "Csak figyelek",
         };
 
         const publish = (message: Record<string, unknown>, kind = DataPacket_Kind.RELIABLE) => {
@@ -1024,7 +1032,7 @@ export default function CastleLobby() {
             x: 0.5,
             y: 0.83,
             avatarSeed: 0,
-            status: "Csak hallgatózom",
+            status: "Csak figyelek",
           }));
           publishPresence();
         });
@@ -1064,7 +1072,7 @@ export default function CastleLobby() {
             x: 0.5,
             y: 0.83,
             avatarSeed: 0,
-            status: "Csak hallgatózom",
+            status: "Csak figyelek",
           }));
         }
 
@@ -1085,7 +1093,7 @@ export default function CastleLobby() {
             x: 0.5,
             y: 0.83,
             avatarSeed: 0,
-            status: "Csak hallgatózom",
+            status: "Csak figyelek",
           };
           localPlayerRef.current = localPlayer;
           setPlayers([localPlayer]);
@@ -1132,7 +1140,7 @@ export default function CastleLobby() {
     setChatText("");
   }, [chatText, nickname, status]);
 
-  const updatePresence = useCallback((value: string) => {
+  const updatePresence = useCallback((value: PresenceStatus) => {
     setPresenceStatus(value);
     const playerId = localIdRef.current;
     if (playerId && localPlayerRef.current?.id === playerId) {
@@ -1164,9 +1172,9 @@ export default function CastleLobby() {
     try {
       await liveRoom.localParticipant.setMicrophoneEnabled(nextEnabled);
       setMicEnabled(nextEnabled);
-      if (nextEnabled && presenceStatus !== "AFK") updatePresence("Beszélgetnék");
-      if (!nextEnabled && presenceStatus === "Beszélgetnék") updatePresence("Csak hallgatózom");
-      if (nextEnabled) setAudioSetupDismissed(false);
+      if (nextEnabled) updatePresence("Beszélgetnék");
+      if (!nextEnabled && presenceStatus === "Beszélgetnék") updatePresence("Csak figyelek");
+      setAudioSetupDismissed(true);
       pushNotice(
         nextEnabled
           ? "A mikrofon aktív. A közeledben lévő vendégek hallhatnak."
@@ -1188,6 +1196,65 @@ export default function CastleLobby() {
       }
     }
   }, [micEnabled, audioEnabled, status, presenceStatus, updatePresence, pushNotice]);
+
+  const selectPresenceStatus = useCallback(async (nextStatus: PresenceStatus) => {
+    if (nextStatus === "Beszélgetnék") {
+      if (!audioEnabled) setAudioOutputEnabled(true);
+      setAudioSetupDismissed(true);
+
+      if (micEnabled) {
+        updatePresence("Beszélgetnék");
+        return;
+      }
+
+      const liveRoom = roomRef.current as LiveKitRoom | null;
+      if (!liveRoom || status !== "connected") {
+        updatePresence("Csak figyelek");
+        pushNotice("A hang bekapcsolt, de a mikrofonhoz előbb létre kell jönnie a kastélykapcsolatnak.", "info");
+        return;
+      }
+
+      try {
+        await liveRoom.localParticipant.setMicrophoneEnabled(true);
+        setMicEnabled(true);
+        updatePresence("Beszélgetnék");
+        pushNotice("A mikrofon aktív. A közeledben lévő vendégek hallhatnak.", "success");
+      } catch (error) {
+        setMicEnabled(false);
+        updatePresence("Csak figyelek");
+        const errorName = error instanceof DOMException ? error.name : "";
+        if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+          pushNotice("A mikrofonhoz nem kaptunk engedélyt. A hang bekapcsolva maradt, így továbbra is hallod a többieket. Engedélyezd a mikrofont a böngésző webhelybeállításaiban.", "error");
+        } else if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
+          pushNotice("Nem található mikrofon ezen az eszközön. A hang bekapcsolva maradt, továbbra is hallod a többieket.", "error");
+        } else {
+          pushNotice(error instanceof Error ? "A mikrofon bekapcsolása nem sikerült: " + error.message : "A mikrofon bekapcsolása nem sikerült. Továbbra is csak figyelsz.", "error");
+        }
+      }
+      return;
+    }
+
+    const shouldDisableMicrophone = micEnabled;
+    if (shouldDisableMicrophone) {
+      const liveRoom = roomRef.current as LiveKitRoom | null;
+      if (!liveRoom) {
+        pushNotice("A mikrofon állapota most nem ellenőrizhető. Próbáld újra, amikor a kapcsolat helyreállt.", "error");
+        return;
+      }
+
+      try {
+        await liveRoom.localParticipant.setMicrophoneEnabled(false);
+        setMicEnabled(false);
+      } catch {
+        pushNotice("A mikrofont nem sikerült kikapcsolni. A jelenléti állapotot nem változtattuk meg.", "error");
+        return;
+      }
+    }
+
+    setAudioSetupDismissed(true);
+    setAudioOutputEnabled(nextStatus !== "Távol vagyok");
+    updatePresence(nextStatus);
+  }, [audioEnabled, micEnabled, status, setAudioOutputEnabled, updatePresence, pushNotice]);
 
   const rename = useCallback(() => {
     setNicknameInput(nickname);
@@ -1223,7 +1290,7 @@ export default function CastleLobby() {
           <b>{status === "connected" ? playerCount : status === "loading" ? "…" : "HELYI"}</b>
           <time>{clock}</time>
         </div>
-        <button className="castle-icon-button" type="button" onClick={() => setSettingsOpen((value) => !value)} aria-label="Beállítások"><Settings2 size={17} /></button>
+        <button className="castle-icon-button" type="button" onClick={() => setSettingsOpen((value) => !value)} aria-label="Hangbeállítások" title="Hangbeállítások"><Settings2 size={17} /></button>
       </header>
 
       <section className="castle-workspace">
@@ -1254,7 +1321,22 @@ export default function CastleLobby() {
             <div className="castle-control-dock">
               <div className="castle-player-card">
                 <div className="castle-mini-avatar">兔</div>
-                <div className="castle-player-identity"><strong>{nickname || "vendég"}</strong><small>{micEnabled ? "Mikrofon aktív" : audioEnabled ? "Hallgatod a kastélyt" : "Hangbeállítás szükséges"}</small></div>
+                <div className="castle-player-identity">
+                  <strong>{nickname || "vendég"}</strong>
+                  <small>
+                    {!audioEnabled
+                      ? "1/2 · Kapcsold be a hangot"
+                      : !audioSetupDismissed && !micEnabled
+                        ? "2/2 · Mikrofon csak ha beszélgetnél"
+                        : micEnabled
+                          ? "Mikrofon aktív · a közelben hallanak"
+                          : presenceStatus === "Csak figyelek"
+                            ? "Hallod a többieket · téged nem hallanak"
+                            : presenceStatus === "Távol vagyok"
+                              ? "A hang és a mikrofon kikapcsolva"
+                              : "A mikrofon ki van kapcsolva"}
+                  </small>
+                </div>
                 <div className="castle-user-menu-anchor" ref={userMenuRef}>
                   <button type="button" onClick={() => setUserMenuOpen((value) => !value)} aria-label="Vendégmenü megnyitása" aria-expanded={userMenuOpen}>
                     <MoreHorizontal size={18} />
@@ -1263,75 +1345,49 @@ export default function CastleLobby() {
                     <div className="castle-user-menu" role="menu">
                       <div className="castle-user-menu-heading"><span>VENDÉGMENÜ</span><button type="button" onClick={() => setUserMenuOpen(false)} aria-label="Menü bezárása"><X size={14} /></button></div>
                       <button type="button" role="menuitem" onClick={rename}>Becenév módosítása</button>
-                      <div className="castle-user-menu-section-title">JELENLÉTI ÁLLAPOT</div>
-                      <div className="castle-presence-menu">
-                        <button type="button" role="menuitemradio" aria-checked={presenceStatus === "Beszélgetnék"} className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => { updatePresence("Beszélgetnék"); setUserMenuOpen(false); }}>Beszélgetnék</button>
-                        <button type="button" role="menuitemradio" aria-checked={presenceStatus === "Csak hallgatózom"} className={presenceStatus === "Csak hallgatózom" ? "active" : ""} onClick={() => { updatePresence("Csak hallgatózom"); setUserMenuOpen(false); }}>Csak hallgatózom</button>
-                        <button type="button" role="menuitemradio" aria-checked={presenceStatus === "AFK"} className={presenceStatus === "AFK" ? "active" : ""} onClick={() => { updatePresence("AFK"); setUserMenuOpen(false); }}>AFK</button>
-                      </div>
                       <button type="button" role="menuitem" onClick={() => { setSettingsOpen(true); setUserMenuOpen(false); }}>Hangbeállítások</button>
-                      <button type="button" role="menuitem" onClick={() => { setControlDockOpen(false); setUserMenuOpen(false); }}>Sáv elrejtése</button>
+                      <button type="button" role="menuitem" onClick={() => { setControlDockOpen(false); setUserMenuOpen(false); }}>Vezérlősáv elrejtése</button>
                     </div>
                   ) : null}
                 </div>
               </div>
-              <div className="castle-audio-guide" aria-live="polite">
-                {!audioEnabled ? (
-                  <div className="castle-audio-guide-step">
-                    <div className="castle-audio-guide-copy">
-                      <span className="castle-audio-guide-kicker">1. LÉPÉS / HANG</span>
-                      <strong>Kapcsold be a hangot</strong>
-                      <small>Hallod a kastély hangjait és a közeledben beszélőket.</small>
-                    </div>
-                    <button className="castle-audio-guide-primary" type="button" onClick={toggleAudioOutput}>
-                      <Headphones size={17} /> Hang bekapcsolása
-                    </button>
-                    {micEnabled ? <span className="castle-audio-live-note"><Mic size={14} /> A mikrofon aktív</span> : null}
-                  </div>
-                ) : !micEnabled && !audioSetupDismissed ? (
-                  <div className="castle-audio-guide-step">
-                    <div className="castle-audio-guide-copy">
-                      <span className="castle-audio-guide-kicker"><CheckCircle2 size={13} /> 1. LÉPÉS KÉSZ / 2. LÉPÉS</span>
-                      <strong>Beszélgetnél is?</strong>
-                      <small>Engedélyezd a mikrofont. A böngésző engedélyt fog kérni.</small>
-                    </div>
-                    <div className="castle-audio-guide-actions">
-                      <button className="castle-audio-guide-primary" type="button" onClick={toggleMicrophone} disabled={status !== "connected"}>
-                        <Mic size={17} /> Mikrofon engedélyezése
-                      </button>
-                      <button className="castle-audio-guide-secondary" type="button" onClick={() => { setAudioSetupDismissed(true); updatePresence("Csak hallgatózom"); }}>
-                        Most csak hallgatok
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="castle-audio-guide-step castle-audio-guide-ready">
-                    <div className="castle-audio-guide-copy">
-                      <span className="castle-audio-guide-kicker"><CheckCircle2 size={13} /> HANGBEÁLLÍTÁS</span>
-                      <strong>{micEnabled ? "Minden rendben, beszélgethetsz." : "A hang bekapcsolva."}</strong>
-                      <small>{micEnabled ? "Hallod a kastélyt, és a közeledben lévők is hallanak." : "Most csak hallgatózol. A mikrofont bármikor bekapcsolhatod."}</small>
-                    </div>
-                    <div className="castle-audio-guide-actions">
-                      {!micEnabled ? (
-                        <button className="castle-audio-guide-primary" type="button" onClick={toggleMicrophone} disabled={status !== "connected"}>
-                          <Mic size={16} /> Mikrofon bekapcsolása
-                        </button>
-                      ) : (
-                        <button className="castle-audio-guide-secondary" type="button" onClick={toggleMicrophone}>
-                          <MicOff size={16} /> Mikrofon kikapcsolása
-                        </button>
-                      )}
-                      <button className="castle-audio-guide-secondary" type="button" onClick={toggleAudioOutput}>
-                        <VolumeX size={16} /> Hang némítása
-                      </button>
-                    </div>
-                  </div>
-                )}
+
+              <div className="castle-dock-status" role="group" aria-label="Jelenléti állapot">
+                <button type="button" aria-pressed={presenceStatus === "Beszélgetnék"} className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => void selectPresenceStatus("Beszélgetnék")}>
+                  <MessageCircle size={15} /><span>Beszélgetnék</span>
+                </button>
+                <button type="button" aria-pressed={presenceStatus === "Csak figyelek"} className={presenceStatus === "Csak figyelek" ? "active" : ""} onClick={() => void selectPresenceStatus("Csak figyelek")}>
+                  <Eye size={15} /><span>Csak figyelek</span>
+                </button>
+                <button type="button" aria-pressed={presenceStatus === "Távol vagyok"} className={presenceStatus === "Távol vagyok" ? "active" : ""} onClick={() => void selectPresenceStatus("Távol vagyok")}>
+                  <Coffee size={15} /><span>Távol vagyok</span>
+                </button>
               </div>
-              <button className="castle-dock-close" type="button" onClick={() => setControlDockOpen(false)} aria-label="Játékospanel bezárása"><X size={15} /></button>
+
+              <div className="castle-dock-audio" role="group" aria-label="Hangkapcsolatok">
+                <button type="button" className={audioEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={audioEnabled} onClick={toggleAudioOutput} title={audioEnabled ? "Hang némítása" : "Hang bekapcsolása"}>
+                  {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+                  <span>Hang {audioEnabled ? "BE" : "KI"}</span>
+                  <small>{audioEnabled ? "Hallod a többieket" : "Nem hallod őket"}</small>
+                </button>
+                <button type="button" className={micEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={micEnabled} onClick={toggleMicrophone} disabled={status !== "connected" && !micEnabled} title={micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon bekapcsolása"}>
+                  {micEnabled ? <Mic size={17} /> : <MicOff size={17} />}
+                  <span>Mikrofon {micEnabled ? "BE" : "KI"}</span>
+                  <small>{micEnabled ? "Hallanak a közelben" : "Nem hallanak téged"}</small>
+                </button>
+              </div>
+
+              <div className="castle-dock-location" aria-label={"Jelenlegi hangtér: " + soundZoneLabel}>
+                <small>HANGTÉR</small>
+                <strong>{soundZoneLabel}</strong>
+              </div>
+
+              <button className="castle-dock-close" type="button" onClick={() => setControlDockOpen(false)} aria-label="Vezérlősáv elrejtése" title="Vezérlősáv elrejtése">
+                <X size={15} />
+              </button>
             </div>
           ) : (
-            <button className="castle-dock-reopen" type="button" onClick={() => setControlDockOpen(true)}><UserRound size={15} /> JÁTÉKOS / {nickname || "VENDÉG"}</button>
+            <button className="castle-dock-reopen" type="button" onClick={() => setControlDockOpen(true)}><AudioLines size={15} /> VEZÉRLŐSÁV</button>
           )}
         </div>
 
@@ -1402,8 +1458,8 @@ export default function CastleLobby() {
           ) : null}
 
           <div className="castle-panel-footer">
-            <div><AudioLines size={15} /><span>HANGRENDSZER</span><b>KÖVETKEZIK</b></div>
-            <div><Volume2 size={15} /><span>MIKROFON</span><b>KIKAPCSOLVA</b></div>
+            <div><AudioLines size={15} /><span>HANG</span><b>{audioEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
+            <div>{micEnabled ? <Mic size={15} /> : <MicOff size={15} />}<span>MIKROFON</span><b>{micEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
           </div>
         </aside>
         ) : (
@@ -1432,17 +1488,7 @@ export default function CastleLobby() {
       {settingsOpen ? (
         <div className="castle-settings-popover">
           <div><strong>HANGBEÁLLÍTÁSOK</strong><button type="button" onClick={() => setSettingsOpen(false)} aria-label="Beállítások bezárása"><X size={15} /></button></div>
-          <p className="castle-settings-intro">Először kapcsold be a hangot. Ha beszélgetnél, utána engedélyezd a mikrofont is.</p>
-          <div className="castle-settings-audio-actions">
-            <button type="button" onClick={toggleAudioOutput} className={audioEnabled ? "active" : ""}>
-              {audioEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              {audioEnabled ? "Hang némítása" : "Hang bekapcsolása"}
-            </button>
-            <button type="button" onClick={toggleMicrophone} disabled={status !== "connected" || (!audioEnabled && !micEnabled)} className={micEnabled ? "active" : ""}>
-              {micEnabled ? <MicOff size={15} /> : <Mic size={15} />}
-              {micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon engedélyezése"}
-            </button>
-          </div>
+          <p className="castle-settings-intro">A hang és a mikrofon be- és kikapcsolását az alsó vezérlősávon találod. Itt a hangerőt állíthatod.</p>
           <p>Kapcsolat: {status === "connected" ? "Csatlakozva" : status === "loading" ? "Kapcsolódás..." : "Nem kapcsolódik"}</p>
           <label className="castle-volume-setting">
             <span>KÖRNYEZETI HANG / {Math.round(ambienceVolume * 100)}%</span>

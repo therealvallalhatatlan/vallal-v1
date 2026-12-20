@@ -1805,3 +1805,494 @@ body:has(.castle-app) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Clear, persistent bottom controls: presence, output, microphone and sound zone. */
+.castle-control-dock {
+  left: 16px;
+  right: 16px;
+  width: auto;
+  display: grid;
+  grid-template-columns: minmax(190px, .95fr) minmax(360px, 1.45fr) minmax(290px, 1.15fr) minmax(104px, .48fr) 28px;
+  align-items: center;
+  gap: clamp(8px, 1.25vw, 18px);
+  min-height: 76px;
+  padding: 10px 13px;
+  overflow: visible;
+}
+.castle-control-dock .castle-player-card {
+  flex: initial;
+  min-width: 0;
+  gap: 9px;
+}
+.castle-control-dock .castle-player-identity {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.castle-control-dock .castle-player-identity strong {
+  font-size: 10px;
+}
+.castle-control-dock .castle-player-identity small {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #bcae98;
+  font-size: 8px;
+  line-height: 1.35;
+  letter-spacing: .01em;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+.castle-dock-status {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid rgba(238,216,184,.14);
+  border-radius: 4px;
+  background: rgba(0,0,0,.18);
+}
+.castle-dock-status button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 39px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: #c1b6a4;
+  background: transparent;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: .015em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.castle-dock-status button:hover,
+.castle-dock-status button:focus-visible {
+  outline: none;
+  border-color: rgba(226,181,115,.35);
+  color: #ffe4bb;
+  background: rgba(226,181,115,.07);
+}
+.castle-dock-status button.active {
+  border-color: rgba(226,181,115,.58);
+  color: #ffe5bd;
+  background: rgba(226,181,115,.14);
+  box-shadow: inset 0 1px rgba(255,255,255,.035);
+}
+.castle-dock-status button svg {
+  flex: 0 0 auto;
+  color: #d6b17d;
+}
+.castle-dock-status button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.castle-dock-audio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+.castle-dock-toggle {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: start;
+  column-gap: 7px;
+  row-gap: 2px;
+  min-width: 0;
+  min-height: 47px;
+  padding: 6px 9px;
+  border: 1px solid rgba(238,216,184,.2);
+  border-radius: 3px;
+  color: #d6c9b5;
+  background: rgba(255,255,255,.035);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.castle-dock-toggle svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  color: #c4b397;
+}
+.castle-dock-toggle span {
+  grid-column: 2;
+  grid-row: 1;
+  color: #eee3d1;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.castle-dock-toggle small {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: hidden;
+  max-width: 100%;
+  color: #a99c89;
+  font-size: 7px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.castle-dock-toggle.active {
+  border-color: rgba(164,189,142,.52);
+  background: rgba(111,137,94,.12);
+}
+.castle-dock-toggle.active svg,
+.castle-dock-toggle.active span {
+  color: #dbe8ca;
+}
+.castle-dock-toggle:hover,
+.castle-dock-toggle:focus-visible {
+  outline: none;
+  border-color: rgba(226,181,115,.55);
+  background: rgba(226,181,115,.09);
+}
+.castle-dock-toggle:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+.castle-dock-location {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid rgba(238,216,184,.16);
+}
+.castle-dock-location small {
+  color: #a99b84;
+  font-size: 7px;
+  letter-spacing: .16em;
+}
+.castle-dock-location strong {
+  overflow: hidden;
+  color: #e4c28e;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.castle-control-dock .castle-dock-close {
+  align-self: center;
+  justify-self: end;
+  flex: initial;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+.castle-dock-reopen {
+  left: 16px;
+  bottom: 16px;
+}
+.castle-dock-status button:focus-visible,
+.castle-dock-toggle:focus-visible,
+.castle-control-dock .castle-dock-close:focus-visible {
+  outline: 2px solid rgba(226,181,115,.78);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1200px) and (min-width: 981px) {
+  .castle-control-dock {
+    grid-template-columns: minmax(165px, .8fr) minmax(330px, 1.4fr) minmax(260px, 1.1fr) 28px;
+    gap: 8px;
+  }
+  .castle-dock-location {
+    display: none;
+  }
+  .castle-dock-status button {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: 8px;
+  }
+  .castle-dock-toggle {
+    padding-inline: 7px;
+  }
+}
+
+@media (max-width: 980px) {
+  .castle-control-dock {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px;
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 9px;
+    overflow: visible;
+  }
+  .castle-control-dock .castle-player-card {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    padding: 0 30px 0 0;
+  }
+  .castle-control-dock .castle-dock-close {
+    position: absolute;
+    top: 8px;
+    right: 7px;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .castle-dock-status {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .castle-dock-audio {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .castle-dock-location {
+    display: none;
+  }
+  .castle-dock-status button {
+    min-height: 36px;
+    padding: 6px 5px;
+    font-size: 8px;
+  }
+  .castle-dock-toggle {
+    min-height: 42px;
+  }
+  .castle-user-menu {
+    left: 0;
+    bottom: calc(100% + 10px);
+  }
+}
+@media (max-width: 480px) {
+  .castle-control-dock {
+    left: 7px;
+    right: 7px;
+    bottom: 7px;
+    gap: 7px;
+    padding: 8px;
+  }
+  .castle-control-dock .castle-mini-avatar {
+    width: 31px;
+    height: 31px;
+    font-size: 17px;
+  }
+  .castle-control-dock .castle-player-identity strong {
+    font-size: 9px;
+  }
+  .castle-control-dock .castle-player-identity small {
+    max-width: calc(100vw - 120px);
+    font-size: 7px;
+  }
+  .castle-dock-status {
+    gap: 3px;
+    padding: 3px;
+  }
+  .castle-dock-status button {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 43px;
+    padding: 5px 2px;
+    font-size: 7px;
+  }
+  .castle-dock-status button svg {
+    width: 14px;
+    height: 14px;
+  }
+  .castle-dock-toggle {
+    grid-template-columns: 18px minmax(0, 1fr);
+    min-height: 39px;
+    column-gap: 5px;
+    padding: 5px 6px;
+  }
+  .castle-dock-toggle span {
+    font-size: 8px;
+  }
+  .castle-dock-toggle small {
+    font-size: 6px;
+  }
+}
+
+/* Unified full-width top navigation, flush against the main header. */
+.castle-camera-hud {
+  top: 66px;
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: none;
+  padding: 8px 19px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 1px solid rgba(238,216,184,.2);
+  border-left: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(13,11,10,.92), rgba(17,15,13,.86));
+  box-shadow: 0 10px 28px rgba(0,0,0,.24);
+}
+.castle-camera-toolbar {
+  gap: 14px;
+}
+.castle-camera-toolbar > span {
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.castle-camera-zones {
+  gap: 6px;
+  padding-bottom: 2px;
+}
+.castle-camera-zones button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: .015em;
+  border-color: rgba(238,216,184,.18);
+  background: rgba(255,255,255,.035);
+}
+.castle-locations-toggle {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 11px;
+  font-size: 9px;
+  letter-spacing: .07em;
+}
+.castle-dock-status button {
+  font-size: 10px;
+}
+.castle-dock-toggle span {
+  font-size: 10px;
+}
+.castle-dock-toggle small {
+  font-size: 8px;
+}
+.castle-dock-location small {
+  font-size: 8px;
+}
+.castle-dock-location strong {
+  font-size: 10px;
+}
+
+@media (max-width: 1200px) and (min-width: 981px) {
+  .castle-camera-hud {
+    top: 66px;
+    padding-inline: 12px;
+  }
+  .castle-camera-zones button {
+    padding-inline: 8px;
+    font-size: 9px;
+  }
+  .castle-dock-status button {
+    font-size: 9px;
+  }
+}
+@media (max-width: 980px) {
+  .castle-camera-hud {
+    top: 66px;
+    left: 0;
+    right: 0;
+    padding: 7px 10px;
+  }
+  .castle-camera-toolbar {
+    gap: 9px;
+  }
+  .castle-camera-zones {
+    gap: 5px;
+  }
+  .castle-camera-zones button {
+    min-height: 31px;
+    padding: 5px 8px;
+    font-size: 9px;
+  }
+  .castle-locations-toggle {
+    min-height: 31px;
+    height: 31px;
+    padding-inline: 8px;
+    font-size: 9px;
+  }
+  .castle-dock-status button {
+    font-size: 9px;
+  }
+  .castle-dock-toggle span {
+    font-size: 9px;
+  }
+  .castle-dock-toggle small {
+    font-size: 7px;
+  }
+}
+@media (max-width: 980px) and (orientation: portrait) {
+  .castle-camera-hud {
+    top: 66px;
+    left: 0;
+    right: 0;
+    padding: 6px 9px;
+  }
+  .castle-camera-toolbar {
+    gap: 7px;
+  }
+  .castle-current-location {
+    min-width: 43px;
+  }
+  .castle-camera-zones {
+    gap: 4px;
+  }
+  .castle-camera-zones button {
+    min-height: 30px;
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+  .castle-locations-toggle {
+    min-height: 30px;
+    height: 30px;
+    padding-inline: 7px;
+    font-size: 8px;
+  }
+  .castle-dock-status button {
+    font-size: 9px;
+  }
+}
+@media (max-width: 560px) {
+  .castle-camera-hud {
+    top: 66px;
+    left: 0;
+    right: 0;
+    padding: 6px 8px;
+  }
+  .castle-camera-toolbar {
+    gap: 6px;
+  }
+  .castle-current-location {
+    min-width: 39px;
+  }
+  .castle-camera-zones {
+    gap: 4px;
+  }
+  .castle-camera-zones button {
+    min-height: 29px;
+    padding: 5px 7px;
+    font-size: 8px;
+  }
+  .castle-locations-toggle {
+    min-height: 29px;
+    height: 29px;
+    padding-inline: 6px;
+    font-size: 8px;
+  }
+  .castle-dock-status button {
+    font-size: 8px;
+  }
+  .castle-dock-toggle span {
+    font-size: 9px;
+  }
+  .castle-dock-toggle small {
+    font-size: 7px;
+  }
+}
+
