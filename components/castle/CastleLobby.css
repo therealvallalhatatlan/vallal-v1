@@ -1541,3 +1541,267 @@ body:has(.castle-app) {
     font-size: 6px;
   }
 }
+
+
+/* Clear, guided audio setup for the castle's bottom dock. */
+.castle-control-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 2vw, 28px);
+  min-height: 78px;
+  padding: 10px 14px;
+}
+.castle-player-card {
+  flex: 0 0 205px;
+  min-width: 0;
+}
+.castle-player-identity small {
+  font-size: 9px;
+  letter-spacing: .015em;
+}
+.castle-audio-guide {
+  display: flex;
+  flex: 1 1 620px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.castle-audio-guide-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2vw, 26px);
+  width: 100%;
+  min-width: 0;
+}
+.castle-audio-guide-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.castle-audio-guide-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #d3aa70;
+  font-size: 8px;
+  letter-spacing: .11em;
+}
+.castle-audio-guide-copy strong {
+  color: #fff0d9;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.castle-audio-guide-copy small {
+  color: #c1b49f;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.castle-audio-guide-primary,
+.castle-audio-guide-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid rgba(226,181,115,.45);
+  border-radius: 4px;
+  color: #ffe4bb;
+  background: rgba(226,181,115,.12);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .015em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.castle-audio-guide-primary:hover,
+.castle-audio-guide-primary:focus-visible {
+  border-color: rgba(226,181,115,.82);
+  background: rgba(226,181,115,.22);
+  outline: none;
+}
+.castle-audio-guide-primary:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+.castle-audio-guide-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.castle-audio-guide-secondary {
+  min-height: 38px;
+  padding: 0 11px;
+  border-color: rgba(238,216,184,.19);
+  color: #c9b99f;
+  background: rgba(255,255,255,.025);
+  font-size: 9px;
+  font-weight: 500;
+}
+.castle-audio-guide-secondary:hover {
+  border-color: rgba(226,181,115,.42);
+  color: #ffe4bb;
+}
+.castle-audio-live-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e8c68f;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.castle-user-menu {
+  width: 256px;
+}
+.castle-user-menu-section-title {
+  margin: 8px 6px 5px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,.09);
+  color: #d8b27b;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+.castle-presence-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.castle-presence-menu button.active {
+  color: #ffe2b3;
+  background: rgba(226,181,115,.12);
+}
+.castle-settings-intro {
+  line-height: 1.55;
+}
+.castle-settings-audio-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 13px;
+}
+.castle-settings-audio-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px;
+  border: 1px solid rgba(238,216,184,.2);
+  border-radius: 3px;
+  color: #d8c8ae;
+  background: rgba(255,255,255,.035);
+  font: inherit;
+  font-size: 8px;
+  cursor: pointer;
+}
+.castle-settings-audio-actions button.active,
+.castle-settings-audio-actions button:hover {
+  border-color: rgba(226,181,115,.5);
+  color: #ffe2b3;
+  background: rgba(226,181,115,.1);
+}
+.castle-settings-audio-actions button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+@media (max-width: 980px) {
+  .castle-control-dock {
+    gap: 12px;
+    min-height: 76px;
+  }
+  .castle-player-card {
+    flex-basis: 178px;
+  }
+  .castle-audio-guide {
+    flex-basis: 480px;
+  }
+}
+@media (max-width: 980px) and (orientation: portrait) {
+  .castle-control-dock {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 9px 10px;
+    overflow: visible;
+  }
+  .castle-player-card {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 28px;
+  }
+  .castle-dock-close {
+    position: absolute;
+    top: 8px;
+    right: 7px;
+  }
+  .castle-audio-guide {
+    flex: 1 0 100%;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid rgba(238,216,184,.12);
+  }
+  .castle-audio-guide-step {
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .castle-audio-guide-copy {
+    flex: 1 1 auto;
+  }
+  .castle-audio-guide-copy strong {
+    font-size: 11px;
+  }
+  .castle-audio-guide-copy small {
+    font-size: 9px;
+  }
+  .castle-audio-guide-primary {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 9px;
+  }
+  .castle-audio-guide-secondary {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 8px;
+  }
+  .castle-audio-guide-actions {
+    flex-direction: column;
+    align-items: stretch;
+    flex: 0 0 auto;
+    max-width: 48%;
+  }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .castle-control-dock {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 7px;
+    padding: 8px;
+  }
+  .castle-audio-guide-step {
+    flex-direction: column;
+  }
+  .castle-audio-guide-actions {
+    flex-direction: row;
+    width: 100%;
+    max-width: none;
+  }
+  .castle-audio-guide-primary,
+  .castle-audio-guide-secondary {
+    flex: 1 1 auto;
+  }
+  .castle-settings-audio-actions {
+    grid-template-columns: 1fr;
+  }
+}
