@@ -601,6 +601,7 @@ export default function CastleLobby() {
   const noticeTimersRef = useRef<number[]>([]);
   const playersRef = useRef<PlayerView[]>([]);
   const localIdRef = useRef<string | null>(null);
+  const localPlayerRef = useRef<PlayerView | null>(null);
   playersRef.current = players;
   localIdRef.current = localId;
 
@@ -784,7 +785,7 @@ export default function CastleLobby() {
           x: 0.5,
           y: 0.83,
           avatarSeed: Math.floor(Math.random() * 5),
-          status: presenceStatus,
+          status: "Csak hallgatózom",
         };
 
         const publish = (message: Record<string, unknown>, kind = DataPacket_Kind.RELIABLE) => {
@@ -794,7 +795,15 @@ export default function CastleLobby() {
             console.warn("[castle] LiveKit data publish failed.", error);
           });
         };
-        const publishPresence = () => publish({ type: "presence", player: localPlayer });
+        const publishPresence = () => {
+          const current = localPlayerRef.current;
+          publish({
+            type: "presence",
+            player: current
+              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, status: current.status }
+              : localPlayer,
+          });
+        };
 
         const upsertPlayer = (id: string, player: PlayerView) => {
           setPlayers((current) => current.some((item) => item.id === id)
@@ -881,7 +890,9 @@ export default function CastleLobby() {
         const localId = liveRoom.localParticipant.identity;
         setLocalId(localId);
         setStatus("connected");
-        setPlayers([normalisePlayer(localId, localPlayer, nickname)]);
+        const initialLocalPlayer = normalisePlayer(localId, localPlayer, nickname);
+        localPlayerRef.current = initialLocalPlayer;
+        setPlayers([initialLocalPlayer]);
 
         for (const participant of liveRoom.remoteParticipants.values()) {
           const id = String(participant.identity || "");
@@ -905,14 +916,16 @@ export default function CastleLobby() {
           const localId = "local-guest";
           setStatus("offline");
           setLocalId(localId);
-          setPlayers([{
+          const localPlayer = {
             id: localId,
             name: nickname,
             x: 0.5,
             y: 0.83,
             avatarSeed: 0,
-            status: presenceStatus,
-          }]);
+            status: "Csak hallgatózom",
+          };
+          localPlayerRef.current = localPlayer;
+          setPlayers([localPlayer]);
           pushNotice(error instanceof Error ? error.message : "A közös multiplayer kapcsolat nem érhető el.", "error");
         }
       }
@@ -924,6 +937,7 @@ export default function CastleLobby() {
       cancelled = true;
       if (activeRoom) activeRoom.disconnect();
       if (roomRef.current === activeRoom) roomRef.current = null;
+      localPlayerRef.current = null;
     };
   }, [nickname, nameModal]);
 
