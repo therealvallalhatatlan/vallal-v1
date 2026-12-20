@@ -80,12 +80,12 @@ const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] =
 ];
 
 const CAMERA_ZONES: CameraZone[] = [
-  { id: "lounge", label: "Társalgó", x: 255, y: 465, zoom: 2.05 },
-  { id: "piano", label: "Zongora", x: 705, y: 350, zoom: 2.15 },
-  { id: "beanbags", label: "Babzsákok", x: 875, y: 525, zoom: 2.1 },
-  { id: "cart", label: "Bevásárlókocsi", x: 505, y: 515, zoom: 2.15 },
-  { id: "fireplace", label: "Kandalló", x: 860, y: 360, zoom: 2.1 },
-  { id: "staircase", label: "Lépcső", x: 500, y: 235, zoom: 1.8 },
+  { id: "lounge", label: "Társalgó", x: 220, y: 465, zoom: 2 },
+  { id: "piano", label: "Zongora", x: 690, y: 410, zoom: 2.1 },
+  { id: "beanbags", label: "Babzsákok", x: 865, y: 515, zoom: 2.1 },
+  { id: "cart", label: "Bevásárlókocsi", x: 500, y: 515, zoom: 2.2 },
+  { id: "fireplace", label: "Kandalló", x: 870, y: 330, zoom: 2.05 },
+  { id: "staircase", label: "Lépcső", x: 500, y: 200, zoom: 1.8 },
 ];
 
 const DEMO_PLAYERS: PlayerView[] = [
