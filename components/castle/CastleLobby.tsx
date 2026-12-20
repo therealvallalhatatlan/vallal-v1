@@ -165,7 +165,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     preload() {
-      this.load.image("castle-foyer-background", "/img/castle-foyer-new.webp");
+      this.load.image("castle-foyer-background", "/img/castle-foyer-new-4k.webp");
     }
 
     create() {
