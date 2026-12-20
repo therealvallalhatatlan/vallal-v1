@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Coffee,
+  Eye,
   Headphones,
   Crosshair,
   Maximize2,
@@ -1197,7 +1198,43 @@ export default function CastleLobby() {
   }, [micEnabled, audioEnabled, status, presenceStatus, updatePresence, pushNotice]);
 
   const selectPresenceStatus = useCallback(async (nextStatus: PresenceStatus) => {
-    const shouldDisableMicrophone = nextStatus !== "Beszélgetnék" && micEnabled;
+    if (nextStatus === "Beszélgetnék") {
+      if (!audioEnabled) setAudioOutputEnabled(true);
+      setAudioSetupDismissed(true);
+
+      if (micEnabled) {
+        updatePresence("Beszélgetnék");
+        return;
+      }
+
+      const liveRoom = roomRef.current as LiveKitRoom | null;
+      if (!liveRoom || status !== "connected") {
+        updatePresence("Csak figyelek");
+        pushNotice("A hang bekapcsolt, de a mikrofonhoz előbb létre kell jönnie a kastélykapcsolatnak.", "info");
+        return;
+      }
+
+      try {
+        await liveRoom.localParticipant.setMicrophoneEnabled(true);
+        setMicEnabled(true);
+        updatePresence("Beszélgetnék");
+        pushNotice("A mikrofon aktív. A közeledben lévő vendégek hallhatnak.", "success");
+      } catch (error) {
+        setMicEnabled(false);
+        updatePresence("Csak figyelek");
+        const errorName = error instanceof DOMException ? error.name : "";
+        if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+          pushNotice("A mikrofonhoz nem kaptunk engedélyt. A hang bekapcsolva maradt, így továbbra is hallod a többieket. Engedélyezd a mikrofont a böngésző webhelybeállításaiban.", "error");
+        } else if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
+          pushNotice("Nem található mikrofon ezen az eszközön. A hang bekapcsolva maradt, továbbra is hallod a többieket.", "error");
+        } else {
+          pushNotice(error instanceof Error ? "A mikrofon bekapcsolása nem sikerült: " + error.message : "A mikrofon bekapcsolása nem sikerült. Továbbra is csak figyelsz.", "error");
+        }
+      }
+      return;
+    }
+
+    const shouldDisableMicrophone = micEnabled;
     if (shouldDisableMicrophone) {
       const liveRoom = roomRef.current as LiveKitRoom | null;
       if (!liveRoom) {
@@ -1209,7 +1246,7 @@ export default function CastleLobby() {
         await liveRoom.localParticipant.setMicrophoneEnabled(false);
         setMicEnabled(false);
       } catch {
-        pushNotice("A mikrofont nem sikerült kikapcsolni. Ellenőrizd a mikrofonkapcsolatot, mielőtt csak figyelő vagy távol lévő állapotba váltasz.", "error");
+        pushNotice("A mikrofont nem sikerült kikapcsolni. A jelenléti állapotot nem változtattuk meg.", "error");
         return;
       }
     }
@@ -1217,7 +1254,7 @@ export default function CastleLobby() {
     setAudioSetupDismissed(true);
     setAudioOutputEnabled(nextStatus !== "Távol vagyok");
     updatePresence(nextStatus);
-  }, [micEnabled, setAudioOutputEnabled, updatePresence, pushNotice]);
+  }, [audioEnabled, micEnabled, status, setAudioOutputEnabled, updatePresence, pushNotice]);
 
   const rename = useCallback(() => {
     setNicknameInput(nickname);
@@ -1320,7 +1357,7 @@ export default function CastleLobby() {
                   <MessageCircle size={15} /><span>Beszélgetnék</span>
                 </button>
                 <button type="button" aria-pressed={presenceStatus === "Csak figyelek"} className={presenceStatus === "Csak figyelek" ? "active" : ""} onClick={() => void selectPresenceStatus("Csak figyelek")}>
-                  <Headphones size={15} /><span>Csak figyelek</span>
+                  <Eye size={15} /><span>Csak figyelek</span>
                 </button>
                 <button type="button" aria-pressed={presenceStatus === "Távol vagyok"} className={presenceStatus === "Távol vagyok" ? "active" : ""} onClick={() => void selectPresenceStatus("Távol vagyok")}>
                   <Coffee size={15} /><span>Távol vagyok</span>
