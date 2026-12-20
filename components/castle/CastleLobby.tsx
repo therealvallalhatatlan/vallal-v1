@@ -847,7 +847,7 @@ export default function CastleLobby() {
             return;
           }
           if (message?.type === "chat" && typeof message.text === "string") {
-            const cleanText = message.text.replace(/[\\u0000-\\u001f<>]/g, "").trim().slice(0, 180);
+            const cleanText = message.text.replace(/[\x00-\x1F<>]/g, "").trim().slice(0, 180);
             if (!cleanText) return;
             setMessages((current) => [...current, {
               id: String(message.id || (senderId + "-" + Date.now())),
@@ -1144,7 +1144,7 @@ export default function CastleLobby() {
                 <input value={chatText} onChange={(event) => setChatText(event.target.value)} placeholder={status === "connected" ? "Írj valamit..." : "Chat a szerver csatlakozása után"} maxLength={180} disabled={status !== "connected"} />
                 <button type="submit" disabled={status !== "connected" || !chatText.trim()} aria-label="Üzenet küldése"><Send size={16} /></button>
               </form>
-              {status !== "connected" ? <p className="castle-chat-hint">A látható üzenetek minták. Élő chathez csatlakoztatni kell a Colyseus szervert.</p> : null}
+              {status !== "connected" ? <p className="castle-chat-hint">A közös chat a kastélykapcsolat létrejötte után használható.</p> : null}
             </div>
           ) : null}
 
@@ -1180,7 +1180,7 @@ export default function CastleLobby() {
         <div className="castle-settings-popover">
           <div><strong>RENDSZERÁLLAPOT</strong><button type="button" onClick={() => setSettingsOpen(false)} aria-label="Beállítások bezárása"><X size={15} /></button></div>
           <p>Játéktér: Phaser 4.3.0</p>
-          <p>Multiplayer: {status === "connected" ? "Colyseus / kapcsolódva" : "Colyseus / nincs szerver"}</p>
+          <p>Multiplayer: {status === "connected" ? "LiveKit / kapcsolódva" : "LiveKit / nincs kapcsolat"}</p>
           <p>Hang és kamera: még nincs aktiválva</p>
         </div>
       ) : null}
