@@ -11,6 +11,7 @@ import {
   DoorOpen,
   Info,
   MessageCircle,
+  Mic,
   MicOff,
   MoreHorizontal,
   PanelRightClose,
@@ -20,11 +21,12 @@ import {
   UserRound,
   Users,
   Volume2,
+  VolumeX,
   ZoomIn,
   ZoomOut,
   X,
 } from "lucide-react";
-import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind } from "livekit-client";
+import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-client";
 import "./CastleLobby.css";
 
 type PlayerView = {
@@ -85,6 +87,39 @@ const CAMERA_ZONES: CameraZone[] = [
   { id: "fireplace", label: "Kandalló", x: 898, y: 283, zoom: 2.05 },
   { id: "staircase", label: "Lépcső", x: 332, y: 199, zoom: 1.8 },
 ];
+
+type SoundZone = {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  radius: number;
+  gain: number;
+  src: string;
+};
+
+// Mixkit sound effects are licensed for commercial projects and video games.
+// The piano recording is CC0 (Wikimedia Commons / Freesound, Emotional piano.wav).
+const SOUND_ZONES: SoundZone[] = [
+  { id: "lounge", label: "Társalgó", x: 210, y: 444, radius: 300, gain: 0.19, src: "https://assets.mixkit.co/sfx/preview/mixkit-restaurant-crowd-talking-ambience-444.mp3" },
+  { id: "piano", label: "Zongora", x: 714, y: 337, radius: 210, gain: 0.32, src: "https://upload.wikimedia.org/wikipedia/commons/7/70/Emotional_piano.wav" },
+  { id: "fireplace", label: "Kandalló és babzsákok", x: 883, y: 429, radius: 225, gain: 0.42, src: "https://assets.mixkit.co/sfx/preview/mixkit-crackling-fire-sound-1170.mp3" },
+  { id: "kitchen", label: "Konyha", x: 845, y: 280, radius: 185, gain: 0.22, src: "https://assets.mixkit.co/sfx/preview/mixkit-fan-whirring-541.mp3" },
+];
+
+const VOICE_AUDIBLE_DISTANCE = 215;
+
+function distanceBetweenPlayers(a: PlayerView, b: PlayerView) {
+  return Math.hypot((a.x - b.x) * 1000, (a.y - b.y) * 620);
+}
+
+function getSoundZoneLabel(player: PlayerView | undefined) {
+  if (!player) return "Előcsarnok";
+  const nearest = SOUND_ZONES
+    .map((zone) => ({ zone, distance: Math.hypot(player.x * 1000 - zone.x, player.y * 620 - zone.y) }))
+    .sort((a, b) => a.distance - b.distance)[0];
+  return nearest && nearest.distance < nearest.zone.radius ? nearest.zone.label : "Előcsarnok";
+}
 
 function loadScript(src: string, globalName: "Phaser") {
   return new Promise<void>((resolve, reject) => {
@@ -577,6 +612,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
 export default function CastleLobby() {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const audioMountRef = useRef<HTMLDivElement | null>(null);
+  const ambienceAudioRef = useRef<Record<string, HTMLAudioElement>>({});
   const sceneRef = useRef<ScenePort | null>(null);
   const gameRef = useRef<any>(null);
   const roomRef = useRef<any>(null);
@@ -595,6 +632,10 @@ export default function CastleLobby() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
+  const [audioEnabled, setAudioEnabled] = useState(false);
+  const [micEnabled, setMicEnabled] = useState(false);
+  const [ambienceVolume, setAmbienceVolume] = useState(0.55);
+  const [voiceVolume, setVoiceVolume] = useState(1);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const noticeSequenceRef = useRef(0);
@@ -648,6 +689,111 @@ export default function CastleLobby() {
   useEffect(() => {
     return () => noticeTimersRef.current.forEach((timer) => window.clearTimeout(timer));
   }, []);
+
+
+  useEffect(() => {
+    const audioElements: Record<string, HTMLAudioElement> = {};
+    for (const zone of SOUND_ZONES) {
+      const audio = new Audio(zone.src);
+      audio.loop = true;
+      audio.preload = "none";
+      audio.volume = 0;
+      audioElements[zone.id] = audio;
+    }
+    ambienceAudioRef.current = audioElements;
+
+    return () => {
+      for (const audio of Object.values(audioElements)) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+      ambienceAudioRef.current = {};
+    };
+  }, []);
+
+  useEffect(() => {
+    const localPlayer = players.find((player) => player.id === localId) || localPlayerRef.current;
+    const liveRoom = roomRef.current as LiveKitRoom | null;
+
+    // Proximity audio: voices fade with distance and disappear outside the local conversation radius.
+    if (liveRoom && localPlayer) {
+      for (const participant of liveRoom.participants.values()) {
+        const remotePlayer = players.find((player) => player.id === participant.identity);
+        const distance = remotePlayer ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
+        const proximity = distance < VOICE_AUDIBLE_DISTANCE
+          ? Math.pow(1 - distance / VOICE_AUDIBLE_DISTANCE, 0.8)
+          : 0;
+        participant.setVolume(audioEnabled ? Math.max(0, Math.min(1, voiceVolume * proximity)) : 0, Track.Source.Microphone);
+      }
+    }
+
+    // Ambient audio follows the local character. Nearby zones can overlap softly at their borders.
+    for (const zone of SOUND_ZONES) {
+      const audio = ambienceAudioRef.current[zone.id];
+      if (!audio) continue;
+
+      const distance = localPlayer
+        ? Math.hypot(localPlayer.x * 1000 - zone.x, localPlayer.y * 620 - zone.y)
+        : Infinity;
+      const proximity = distance < zone.radius ? Math.pow(1 - distance / zone.radius, 1.15) : 0;
+      const targetVolume = audioEnabled ? Math.min(1, ambienceVolume * zone.gain * proximity) : 0;
+
+      if (targetVolume > 0.003) {
+        audio.volume = targetVolume;
+        if (audio.paused) void audio.play().catch(() => undefined);
+      } else {
+        audio.volume = 0;
+        if (!audio.paused) audio.pause();
+      }
+    }
+  }, [players, localId, audioEnabled, ambienceVolume, voiceVolume]);
+
+  const toggleAudioOutput = useCallback(() => {
+    const nextEnabled = !audioEnabled;
+    setAudioEnabled(nextEnabled);
+
+    if (nextEnabled) {
+      for (const audio of Object.values(ambienceAudioRef.current)) {
+        void audio.play().catch(() => undefined);
+      }
+      const attachedAudio = audioMountRef.current?.querySelectorAll("audio") || [];
+      attachedAudio.forEach((audio) => {
+        void (audio as HTMLAudioElement).play().catch(() => undefined);
+      });
+    } else {
+      for (const audio of Object.values(ambienceAudioRef.current)) {
+        audio.pause();
+        audio.volume = 0;
+      }
+    }
+  }, [audioEnabled]);
+
+  const toggleMicrophone = useCallback(async () => {
+    const liveRoom = roomRef.current as LiveKitRoom | null;
+    if (!liveRoom || status !== "connected") {
+      pushNotice("A mikrofon a közös kastélykapcsolat létrejötte után használható.", "info");
+      return;
+    }
+
+    const nextEnabled = !micEnabled;
+    try {
+      await liveRoom.localParticipant.setMicrophoneEnabled(nextEnabled);
+      setMicEnabled(nextEnabled);
+      pushNotice(
+        nextEnabled
+          ? "A mikrofon aktív. A közeledben lévő vendégek hallhatnak."
+          : "A mikrofon kikapcsolva.",
+        nextEnabled ? "success" : "info",
+      );
+    } catch (error) {
+      setMicEnabled(false);
+      pushNotice(
+        error instanceof Error ? "A mikrofon nem kapcsolható be: " + error.message : "A mikrofon engedélyezése nem sikerült.",
+        "error",
+      );
+    }
+  }, [micEnabled, status, pushNotice]);
 
   useEffect(() => {
     const saved = getLocalName();
@@ -814,6 +960,28 @@ export default function CastleLobby() {
             : [...current, player]);
         };
 
+
+        liveRoom.on(RoomEvent.TrackSubscribed, (track: any, _publication: any, participant: any) => {
+          if (track.kind !== Track.Kind.Audio) return;
+          const element = track.attach() as HTMLAudioElement;
+          element.autoplay = true;
+          element.playsInline = true;
+          element.style.display = "none";
+          audioMountRef.current?.appendChild(element);
+          void element.play().catch(() => undefined);
+          const localPlayer = localPlayerRef.current;
+          const remotePlayer = playersRef.current.find((player) => player.id === participant.identity);
+          const distance = localPlayer && remotePlayer ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
+          const proximity = distance < VOICE_AUDIBLE_DISTANCE
+            ? Math.pow(1 - distance / VOICE_AUDIBLE_DISTANCE, 0.8)
+            : 0;
+          participant.setVolume(audioEnabled ? Math.max(0, Math.min(1, voiceVolume * proximity)) : 0, Track.Source.Microphone);
+        });
+
+        liveRoom.on(RoomEvent.TrackUnsubscribed, (track: any) => {
+          track.detach().forEach((element: HTMLMediaElement) => element.remove());
+        });
+
         liveRoom.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: any) => {
           if (!participant) return;
           let message: any;
@@ -880,6 +1048,7 @@ export default function CastleLobby() {
           if (cancelled) return;
           if (roomRef.current === liveRoom) roomRef.current = null;
           setStatus("offline");
+          setMicEnabled(false);
           setPlayers((current) => current.filter((player) => player.id === liveRoom.localParticipant.identity));
           pushNotice("A kapcsolat megszakadt. Frissítsd az oldalt az újbóli csatlakozáshoz.", "error");
         });
@@ -918,6 +1087,7 @@ export default function CastleLobby() {
           if (roomRef.current === activeRoom) roomRef.current = null;
           const localId = "local-guest";
           setStatus("offline");
+          setMicEnabled(false);
           setLocalId(localId);
           const localPlayer = {
             id: localId,
@@ -1007,6 +1177,7 @@ export default function CastleLobby() {
 
   return (
     <main className="castle-app">
+      <div ref={audioMountRef} className="castle-audio-mount" aria-hidden="true" />
       <header className="castle-topbar">
         <a className="castle-brand" href="/karacsony" aria-label="Vissza a kastély kapujához">
           <span className="castle-brand-signature">
@@ -1072,8 +1243,29 @@ export default function CastleLobby() {
                 <button type="button" className={presenceStatus === "Csak hallgatózom" ? "active" : ""} onClick={() => updatePresence("Csak hallgatózom")}>Hallgatózom</button>
                 <button type="button" className={presenceStatus === "AFK" ? "active" : ""} onClick={() => updatePresence("AFK")}>AFK</button>
               </div>
-              <div className="castle-audio-placeholder" title="A hangkapcsolat a következő fejlesztési fázisban érkezik">
-                <MicOff size={16} /><span>HANG / KÉSŐBB</span>
+              <div className="castle-audio-controls">
+                <button
+                  type="button"
+                  className={audioEnabled ? "castle-audio-toggle active" : "castle-audio-toggle"}
+                  onClick={toggleAudioOutput}
+                  aria-pressed={audioEnabled}
+                  title={audioEnabled ? "Helyszíni hangok és beszélgetések némítása" : "Helyszíni hangok és beszélgetések bekapcsolása"}
+                >
+                  {audioEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                  <span>{audioEnabled ? "HANG BE" : "HANG KI"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={micEnabled ? "castle-audio-toggle active" : "castle-audio-toggle"}
+                  onClick={toggleMicrophone}
+                  disabled={status !== "connected"}
+                  aria-pressed={micEnabled}
+                  title={micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon bekapcsolása"}
+                >
+                  {micEnabled ? <Mic size={16} /> : <MicOff size={16} />}
+                  <span>{micEnabled ? "MIKROFON BE" : "MIKROFON KI"}</span>
+                </button>
+                <span className="castle-audio-location">HANGTÉR / {getSoundZoneLabel(players.find((player) => player.id === localId))}</span>
               </div>
               <button className="castle-dock-close" type="button" onClick={() => setControlDockOpen(false)} aria-label="Játékospanel bezárása"><X size={15} /></button>
             </div>
@@ -1181,7 +1373,15 @@ export default function CastleLobby() {
           <div><strong>RENDSZERÁLLAPOT</strong><button type="button" onClick={() => setSettingsOpen(false)} aria-label="Beállítások bezárása"><X size={15} /></button></div>
           <p>Játéktér: Phaser 4.3.0</p>
           <p>Multiplayer: {status === "connected" ? "LiveKit / kapcsolódva" : "LiveKit / nincs kapcsolat"}</p>
-          <p>Hang és kamera: még nincs aktiválva</p>
+          <p>Hang: {audioEnabled ? "bekapcsolva" : "kikapcsolva"} · Mikrofon: {micEnabled ? "aktív" : "kikapcsolva"}</p>
+          <label className="castle-volume-setting">
+            <span>KÖRNYEZETI HANG / {Math.round(ambienceVolume * 100)}%</span>
+            <input type="range" min="0" max="1" step="0.05" value={ambienceVolume} onChange={(event) => setAmbienceVolume(Number(event.target.value))} />
+          </label>
+          <label className="castle-volume-setting">
+            <span>BESZÉLGETÉS / {Math.round(voiceVolume * 100)}%</span>
+            <input type="range" min="0" max="1" step="0.05" value={voiceVolume} onChange={(event) => setVoiceVolume(Number(event.target.value))} />
+          </label>
         </div>
       ) : null}
 
