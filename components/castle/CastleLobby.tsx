@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Coffee,
+  Camera,
   Eye,
   Headphones,
   Crosshair,
@@ -595,7 +596,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const addSprite = () => {
         if (!container.active || container.getData("characterSpriteKey") !== styleKey || !this.textures.exists(styleKey)) return;
         const characterSprite = this.add.image(0, 72, styleKey)
-          .setOrigin(0.5, 1)
+          .setOrigin(0.5, 186 / 256)
           .setDisplaySize(100, 200);
         // Keep the shadow behind the rabbit and the name label above the ears.
         container.addAt(characterSprite, 1);
@@ -649,7 +650,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
           return p;
         };
 
-        for (let y = 94; y <= 222; y += 1) {
+        for (let y = 108; y <= 185; y += 1) {
           for (let x = 8; x < 120; x += 1) {
             const index = (y * canvas.width + x) * 4;
             if (pixels[index + 3] < 20) continue;
@@ -725,7 +726,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         context.restore();
 
         this.textures.addCanvas(textureKey, canvas);
-        const avatarImage = this.add.image(0, -72, textureKey).setDisplaySize(27, 27);
+        const avatarImage = this.add.image(0, -97, textureKey).setDisplaySize(33, 33);
         container.add(avatarImage);
         container.setData("avatarImage", avatarImage);
         container.setData("avatarTextureKey", textureKey);
@@ -832,6 +833,7 @@ export default function CastleLobby() {
   const [characterType, setCharacterType] = useState<CharacterType>("male");
   const [outfitColor, setOutfitColor] = useState(DEFAULT_OUTFIT_COLOR);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [avatarActionsOpen, setAvatarActionsOpen] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [nameModal, setNameModal] = useState(true);
@@ -1484,7 +1486,7 @@ export default function CastleLobby() {
 
       syncLocalAvatar(result.avatarUrl, result.deleteToken);
       setAvatarPreview("");
-      setAvatarModalOpen(false);
+      setAvatarActionsOpen(false);
       pushNotice("Az avatárod frissült. A többiek is látják az új nyúlmaszkodat.", "success");
     } catch (error) {
       pushNotice(error instanceof Error ? error.message : "Az avatár feltöltése nem sikerült.", "error");
@@ -1512,7 +1514,7 @@ export default function CastleLobby() {
       }
       syncLocalAvatar("");
       setAvatarPreview("");
-      setAvatarModalOpen(false);
+      setAvatarActionsOpen(false);
       pushNotice("Visszaállítottuk az alapértelmezett nyúlmaszkot, a feltöltött képet töröltük.", "success");
     } catch (error) {
       pushNotice(error instanceof Error ? error.message : "Az avatár törlése nem sikerült.", "error");
@@ -1913,15 +1915,42 @@ export default function CastleLobby() {
       ) : null}
 
       {avatarModalOpen ? (
-        <div className="castle-modal-backdrop castle-avatar-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !avatarUploading) setAvatarModalOpen(false); }}>
+        <div className="castle-modal-backdrop castle-avatar-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !avatarUploading) { setAvatarActionsOpen(false); setAvatarModalOpen(false); } }}>
           <section className="castle-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="castle-avatar-title">
-            <button className="castle-modal-close" type="button" onClick={() => setAvatarModalOpen(false)} disabled={avatarUploading} aria-label="Karakterablak bezárása"><X size={17} /></button>
+            <button className="castle-modal-close" type="button" onClick={() => { setAvatarActionsOpen(false); setAvatarModalOpen(false); }} disabled={avatarUploading} aria-label="Karakterablak bezárása"><X size={17} /></button>
             <div className="castle-modal-kicker">GUEST ID / CHARACTER DESIGN</div>
-            <div className="castle-avatar-modal-preview">
-              {avatarPreview || avatarUrl ? <img src={avatarPreview || avatarUrl} alt="Avatar előnézete" /> : <span>兔</span>}
+
+            <div className="castle-avatar-identity">
+              <input ref={avatarFileRef} className="castle-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
+              <button
+                className="castle-avatar-modal-preview"
+                type="button"
+                onClick={() => setAvatarActionsOpen((open) => !open)}
+                disabled={avatarUploading}
+                aria-label="Profilkép feltöltése vagy eltávolítása"
+                aria-expanded={avatarActionsOpen}
+                aria-controls="castle-avatar-actions"
+              >
+                {avatarPreview || avatarUrl ? <img src={avatarPreview || avatarUrl} alt="" /> : <span>兔</span>}
+                <span className="castle-avatar-preview-edit"><Camera size={15} /></span>
+              </button>
+              {avatarActionsOpen ? (
+                <div className="castle-avatar-action-menu" id="castle-avatar-actions">
+                  <button type="button" onClick={() => { setAvatarActionsOpen(false); avatarFileRef.current?.click(); }} disabled={avatarUploading}>
+                    <UploadCloud size={15} /> PROFILKÉP FELTÖLTÉSE
+                  </button>
+                  {avatarUrl ? (
+                    <button type="button" onClick={() => { setAvatarActionsOpen(false); void removeAvatar(); }} disabled={avatarUploading}>
+                      <Trash2 size={15} /> PROFILKÉP ELTÁVOLÍTÁSA
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <small className="castle-avatar-hint">Kattints az avatárra a profilkép kezeléséhez.</small>
             </div>
+
             <h2 id="castle-avatar-title">A te nyúlkaraktered</h2>
-            <p>A fotód a maszk mögé kerül. Válassz testmodellt és ruhaszínt, a többi vendég is ezt fogja látni.</p>
+            <p>Válassz testmodellt és ruhaszínt. A fotód a maszk teljes arcfelületét kitölti.</p>
 
             <div className="castle-character-setting">
               <div className="castle-character-setting-heading"><span>TESTMODELL</span><small>VÁLASSZ EGYET</small></div>
@@ -1961,20 +1990,18 @@ export default function CastleLobby() {
               </div>
             </div>
 
-            <div className="castle-avatar-upload-section">
-              <div className="castle-character-setting-heading"><span>ARC / AVATAR</span><small>OPCIONÁLIS</small></div>
-              <input ref={avatarFileRef} className="castle-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
-              <button className="castle-avatar-upload-button" type="button" onClick={() => avatarFileRef.current?.click()} disabled={avatarUploading}>
-                {avatarUploading ? <span className="castle-avatar-spinner" /> : <UploadCloud size={17} />}
-                {avatarUploading ? "FELTÖLTÉS..." : avatarUrl ? "ÚJ PROFILKÉP FELTÖLTÉSE" : "PROFILKÉP FELTÖLTÉSE"}
-              </button>
-              {avatarUrl ? (
-                <button className="castle-avatar-remove-button" type="button" onClick={removeAvatar} disabled={avatarUploading}>
-                  <Trash2 size={15} /> SAJÁT KÉP ELTÁVOLÍTÁSA
-                </button>
-              ) : null}
-              <small>JPG, PNG vagy WebP · legfeljebb 1 MB-ra tömörítjük. Saját kép nélkül az alapértelmezett nyúlmaszk jelenik meg.</small>
-            </div>
+            <button
+              className="castle-character-save-button"
+              type="button"
+              onClick={() => {
+                syncCharacterStyle(characterType, outfitColor);
+                setAvatarActionsOpen(false);
+                setAvatarModalOpen(false);
+                pushNotice("Karaktered mentve.", "success");
+              }}
+            >
+              <CheckCircle2 size={17} /> MENTÉS
+            </button>
           </section>
         </div>
       ) : null}
