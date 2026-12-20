@@ -675,7 +675,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
           }
         }
         context.putImageData(imageData, 0, 0);
-        this.textures.addCanvas(styleKey, canvas);
+        if (!this.textures.exists(styleKey)) this.textures.addCanvas(styleKey, canvas);
         addSprite();
       };
       image.onerror = () => {
