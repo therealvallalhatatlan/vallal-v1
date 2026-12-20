@@ -117,6 +117,8 @@ const SOUND_ZONES: SoundZone[] = [
 ];
 
 const VOICE_AUDIBLE_DISTANCE = 215;
+const MIN_LOBBY_ZOOM = 0.55;
+const DEFAULT_LOBBY_ZOOM = 0.84;
 
 function distanceBetweenPlayers(a: PlayerView, b: PlayerView) {
   return Math.hypot((a.x - b.x) * 1000, (a.y - b.y) * 620);
@@ -201,7 +203,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     playerObjects = new Map<string, any>();
     currentLocalId: string | null = null;
     currentPlayers: PlayerView[] = [];
-    viewZoom = 1;
+    viewZoom = DEFAULT_LOBBY_ZOOM;
     focusX = 500;
     focusY = 310;
     baseScale = 1;
@@ -216,13 +218,14 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     preload() {
-      this.load.image("castle-foyer-background", "/img/lobby-bg-5.png");
+      this.load.image("castle-foyer-background", "/img/lobby-bg-6.png");
     }
 
     create() {
       this.world = this.add.container(0, 0);
       this.background = this.add.image(500, 310, "castle-foyer-background").setOrigin(0.5);
-      const backgroundScale = Math.max(1000 / this.background.width, 620 / this.background.height);
+      // Contain the complete uploaded artwork so the wider framing is not cropped.
+      const backgroundScale = Math.min(1000 / this.background.width, 620 / this.background.height);
       this.background.setScale(backgroundScale);
       this.world.add(this.background);
 
@@ -251,7 +254,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     positionWorld() {
       this.viewportWidth = this.scale.width || 1000;
       this.viewportHeight = this.scale.height || 620;
-      this.baseScale = Math.max(this.viewportWidth / 1000, this.viewportHeight / 620);
+      // Fit the whole 1000x620 lobby into the available viewport, even on ultrawide or tall screens.
+      this.baseScale = Math.min(this.viewportWidth / 1000, this.viewportHeight / 620);
       this.applyView();
     }
 
@@ -299,7 +303,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     setZoomAroundWorldPoint(screenX: number, screenY: number, worldX: number, worldY: number, nextZoom: number, duration = 0) {
-      this.viewZoom = Math.min(3.2, Math.max(1, nextZoom));
+      this.viewZoom = Math.min(3.2, Math.max(MIN_LOBBY_ZOOM, nextZoom));
       const scale = this.baseScale * this.viewZoom;
       this.focusX = worldX - (screenX - this.viewportWidth / 2) / scale;
       this.focusY = worldY - (screenY - this.viewportHeight / 2) / scale;
@@ -415,7 +419,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     focusAt(x: number, y: number, zoom = 2.1) {
       this.focusX = x;
       this.focusY = y;
-      this.viewZoom = Math.min(3.2, Math.max(1, zoom));
+      this.viewZoom = Math.min(3.2, Math.max(MIN_LOBBY_ZOOM, zoom));
       this.applyView(520);
     }
 
@@ -431,7 +435,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     resetView() {
       this.focusX = 500;
       this.focusY = 310;
-      this.viewZoom = 1;
+      this.viewZoom = DEFAULT_LOBBY_ZOOM;
       this.applyView(500);
     }
 
