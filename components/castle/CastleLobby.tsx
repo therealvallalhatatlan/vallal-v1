@@ -33,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-client";
+import { RABBIT_CHARACTER_SPRITES } from "@/lib/castle/rabbit-character-sprites";
 import "./CastleLobby.css";
 
 type PresenceStatus = "Beszélgetnék" | "Csak figyelek" | "Távol vagyok";
@@ -554,165 +555,14 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
     createAvatar(player: PlayerView, isLocal: boolean) {
       const container = this.add.container(player.x * 1000, player.y * 620);
-      const graphics = this.add.graphics();
-      const suit = phaserColor(player.outfitColor);
-      const isFemale = player.characterType === "female";
-      const torso = isFemale ? 15 : 18;
-      const waist = isFemale ? 12 : 16;
-      const hip = isFemale ? 18 : 17;
+      const shadow = this.add.graphics();
+      shadow.fillStyle(0x080706, 0.66);
+      shadow.fillEllipse(0, 3, 70, 14);
+      shadow.fillStyle(0xe4b66f, isLocal ? 0.18 : 0.045);
+      shadow.fillEllipse(0, 0, isLocal ? 82 : 68, 23);
+      container.add(shadow);
 
-      // A soft floor shadow keeps the character grounded in the room.
-      graphics.fillStyle(0x080706, 0.62);
-      graphics.fillEllipse(0, 72, 49, 13);
-      graphics.fillStyle(0xe4b66f, isLocal ? 0.2 : 0.055);
-      graphics.fillEllipse(0, 66, isLocal ? 66 : 48, 18);
-
-      // Boots and trousers: silhouette changes subtly with the selected model.
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(-13, 47, 12, 24, 4);
-      graphics.fillRoundedRect(1, 47, 12, 24, 4);
-      graphics.fillStyle(0x25231f, 1);
-      graphics.fillRoundedRect(-15, 65, 16, 8, 3);
-      graphics.fillRoundedRect(-1, 65, 16, 8, 3);
-      graphics.lineStyle(1, 0xb69b72, 0.75);
-      graphics.strokeRoundedRect(-13, 47, 12, 24, 4);
-      graphics.strokeRoundedRect(1, 47, 12, 24, 4);
-      graphics.fillStyle(0x383128, 1);
-      graphics.fillRoundedRect(-11, 51, 8, 3, 1);
-      graphics.fillRoundedRect(3, 51, 8, 3, 1);
-      graphics.lineStyle(1, 0x9b8060, 0.75);
-      graphics.lineBetween(-7, 56, -7, 64);
-      graphics.lineBetween(7, 56, 7, 64);
-
-      // Backpack, straps and the little rabbit tail.
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(13, -19, 20, 52, 7);
-      graphics.fillStyle(0x534638, 1);
-      graphics.fillRoundedRect(16, -16, 14, 45, 5);
-      graphics.lineStyle(1, 0xc3a77a, 0.75);
-      graphics.strokeRoundedRect(16, -16, 14, 45, 5);
-      graphics.fillStyle(0x241e18, 1);
-      graphics.fillRoundedRect(18, -8, 10, 9, 2);
-      graphics.fillStyle(0xd8c4a4, 1);
-      graphics.fillCircle(23, -4, 2);
-      graphics.fillStyle(0xe4d9c8, 1);
-      graphics.fillCircle(19, 39, 7);
-      graphics.fillStyle(0xb4a28d, 0.9);
-      graphics.fillCircle(19, 39, 4);
-
-      // Legs and reinforced knee pads.
-      graphics.fillStyle(0x211c17, 1);
-      graphics.fillRoundedRect(-14, 21, 13, 34, 5);
-      graphics.fillRoundedRect(1, 21, 13, 34, 5);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-12, 20, 10, 33, 5);
-      graphics.fillRoundedRect(2, 20, 10, 33, 5);
-      graphics.fillStyle(0x5b4b37, 0.72);
-      graphics.fillRoundedRect(-12, 38, 10, 10, 3);
-      graphics.fillRoundedRect(2, 38, 10, 10, 3);
-      graphics.lineStyle(1, 0xd5c3a3, 0.55);
-      graphics.strokeRoundedRect(-12, 38, 10, 10, 3);
-      graphics.strokeRoundedRect(2, 38, 10, 10, 3);
-
-      // Body shape: broader shoulders for the masculine model, tapered waist for the feminine one.
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(-torso - 3, -23, (torso + 3) * 2, 57, isFemale ? 9 : 7);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-torso, -21, torso * 2, 53, isFemale ? 9 : 7);
-      graphics.fillStyle(0x211d18, 0.95);
-      graphics.fillRoundedRect(-waist, 12, waist * 2, 12, 3);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-hip, 27, hip * 2, 14, 4);
-
-      // Sleeves and gloves sit behind the front straps.
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(-torso - 11, -16, 12, 42, 6);
-      graphics.fillRoundedRect(torso - 1, -16, 12, 42, 6);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-torso - 9, -17, 8, 39, 5);
-      graphics.fillRoundedRect(torso + 1, -17, 8, 39, 5);
-      graphics.fillStyle(0x211d18, 1);
-      graphics.fillRoundedRect(-torso - 10, 18, 10, 8, 3);
-      graphics.fillRoundedRect(torso, 18, 10, 8, 3);
-      graphics.fillStyle(0x191714, 1);
-      graphics.fillCircle(-torso - 5, 31, 5);
-      graphics.fillCircle(torso + 5, 31, 5);
-
-      // Front pockets, zipper, chest badge and belt.
-      graphics.lineStyle(1, 0x3a3025, 0.85);
-      graphics.lineBetween(0, -13, 0, 30);
-      graphics.fillStyle(0x2a241d, 1);
-      graphics.fillRoundedRect(-torso + 2, -9, 10, 10, 2);
-      graphics.fillRoundedRect(torso - 12, -9, 10, 10, 2);
-      graphics.lineStyle(1, 0xc7ae84, 0.7);
-      graphics.strokeRoundedRect(-torso + 2, -9, 10, 10, 2);
-      graphics.strokeRoundedRect(torso - 12, -9, 10, 10, 2);
-      graphics.fillStyle(0x191613, 1);
-      graphics.fillRoundedRect(-8, -5, 16, 17, 2);
-      graphics.fillStyle(0xd8c7a8, 1);
-      graphics.fillRoundedRect(-6, -3, 12, 13, 1);
-      graphics.fillStyle(0x211b16, 1);
-      graphics.fillTriangle(-3, -1, 3, -1, 0, 6);
-      graphics.lineStyle(1, 0xe2c18f, 0.9);
-      graphics.strokeRoundedRect(-6, -3, 12, 13, 1);
-      graphics.fillStyle(0x211b16, 1);
-      graphics.fillRoundedRect(-torso - 3, 22, (torso + 3) * 2, 6, 2);
-      graphics.fillStyle(0xd1b98e, 1);
-      graphics.fillRoundedRect(-4, 21, 8, 8, 2);
-      graphics.fillStyle(0x211b16, 1);
-      graphics.fillRect(-2, 23, 4, 4);
-
-      // Shoulder straps and utility details.
-      graphics.lineStyle(3, 0x3b3024, 0.95);
-      graphics.lineBetween(-torso + 2, -20, -6, 20);
-      graphics.lineBetween(torso - 2, -20, 8, 20);
-      graphics.lineStyle(1, 0xb39a72, 0.7);
-      graphics.lineBetween(-torso + 2, -20, -6, 20);
-      graphics.lineBetween(torso - 2, -20, 8, 20);
-      graphics.fillStyle(0x2b241c, 1);
-      graphics.fillRoundedRect(-torso - 12, -10, 7, 13, 2);
-      graphics.fillRoundedRect(torso + 5, -10, 7, 13, 2);
-
-      // Scarf, collar, rabbit ears and a noticeably larger helmet/face opening.
-      graphics.fillStyle(0x292019, 1);
-      graphics.fillRoundedRect(-15, -33, 30, 17, 6);
-      graphics.fillStyle(isFemale ? 0x8c4d39 : 0x725542, 1);
-      graphics.fillRoundedRect(-12, -32, 24, 10, 4);
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillEllipse(-13, -103, 19, 60);
-      graphics.fillEllipse(13, -105, 19, 62);
-      graphics.fillStyle(0xe9dfcf, 1);
-      graphics.fillEllipse(-13, -103, 13, 51);
-      graphics.fillEllipse(13, -105, 13, 53);
-      graphics.fillStyle(0xb88a7b, 0.72);
-      graphics.fillEllipse(-13, -104, 5, 39);
-      graphics.fillEllipse(13, -106, 5, 41);
-      graphics.lineStyle(1, 0x6f5842, 0.85);
-      graphics.strokeEllipse(-13, -103, 19, 60);
-      graphics.strokeEllipse(13, -105, 19, 62);
-
-      // Outer shell and padded ring. The portrait sits in the centre of this round mask.
-      graphics.fillStyle(0x15120f, 1);
-      graphics.fillCircle(0, -56, 35);
-      graphics.fillStyle(0x75634e, 1);
-      graphics.fillCircle(0, -56, 32);
-      graphics.fillStyle(0xc8b79c, 1);
-      graphics.fillCircle(0, -56, 29);
-      graphics.fillStyle(0x211b16, 1);
-      graphics.fillCircle(0, -56, 25.5);
-      graphics.lineStyle(1.5, 0xe4d2b7, 0.85);
-      graphics.strokeCircle(0, -56, 30);
-      graphics.lineStyle(1, 0x4c3b2b, 1);
-      graphics.strokeCircle(0, -56, 25.5);
-      graphics.fillStyle(0xd7c9b2, 0.9);
-      graphics.fillCircle(-22, -56, 1.8);
-      graphics.fillCircle(22, -56, 1.8);
-      if (isLocal) {
-        graphics.lineStyle(2, 0xe7bd7d, 0.82);
-        graphics.strokeCircle(0, -56, 39);
-      }
-
-      const label = this.add.text(0, -151, player.name.slice(0, 18), {
+      const label = this.add.text(0, -194, player.name.slice(0, 18), {
         fontFamily: "Arial, sans-serif",
         fontSize: "11px",
         color: isLocal ? "#ffe0aa" : "#fff8ed",
@@ -721,12 +571,117 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         shadow: { color: "#000000", blur: 8, fill: true, offsetX: 0, offsetY: 2 },
       }).setOrigin(0.5);
 
-      container.add([graphics, label]);
+      container.add(label);
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
+      container.setData("characterSpriteKey", "");
       container.setData("characterKey", player.characterType + ":" + player.outfitColor);
       this.world.add(container);
       return container;
+    }
+
+    loadCharacterSprite(player: PlayerView, container: any) {
+      const characterType: CharacterType = player.characterType === "female" ? "female" : "male";
+      const assetKey = characterType === "female" ? "girl" : "boy";
+      const outfitColor = isSafeOutfitColor(player.outfitColor) ? player.outfitColor.toLowerCase() : DEFAULT_OUTFIT_COLOR;
+      const styleKey = "castle-rabbit-" + assetKey + "-" + outfitColor.slice(1);
+      if (container.getData("characterSpriteKey") === styleKey) return;
+
+      container.setData("characterSpriteKey", styleKey);
+      const previousSprite = container.getData("characterSprite");
+      if (previousSprite) previousSprite.destroy();
+      container.setData("characterSprite", null);
+
+      const addSprite = () => {
+        if (!container.active || container.getData("characterSpriteKey") !== styleKey || !this.textures.exists(styleKey)) return;
+        const characterSprite = this.add.image(0, 0, styleKey)
+          .setOrigin(0.5, 1)
+          .setDisplaySize(100, 200);
+        // Keep the shadow behind the rabbit and the name label above the ears.
+        container.addAt(characterSprite, 1);
+        container.setData("characterSprite", characterSprite);
+      };
+
+      if (this.textures.exists(styleKey)) {
+        addSprite();
+        return;
+      }
+
+      const image = new Image();
+      image.onload = () => {
+        if (!container.active || container.getData("characterSpriteKey") !== styleKey) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 128;
+        canvas.height = 256;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        // Recolour the suit and trousers while retaining folds, seams, highlights and shadows.
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const pixels = imageData.data;
+        const target = Number.parseInt(outfitColor.slice(1), 16);
+        const targetR = (target >> 16) & 255;
+        const targetG = (target >> 8) & 255;
+        const targetB = target & 255;
+        const targetMax = Math.max(targetR, targetG, targetB) / 255;
+        const targetMin = Math.min(targetR, targetG, targetB) / 255;
+        const targetDelta = targetMax - targetMin;
+        let targetHue = 0;
+        if (targetDelta > 0) {
+          if (targetMax === targetR / 255) targetHue = ((targetG - targetB) / 255 / targetDelta) % 6;
+          else if (targetMax === targetG / 255) targetHue = (targetB - targetR) / 255 / targetDelta + 2;
+          else targetHue = (targetR - targetG) / 255 / targetDelta + 4;
+          targetHue *= 60;
+          if (targetHue < 0) targetHue += 360;
+        }
+        const targetLightness = (targetMax + targetMin) / 2;
+        const targetSaturation = targetDelta === 0 ? 0 : targetDelta / (1 - Math.abs(2 * targetLightness - 1));
+
+        const hueToRgb = (p: number, q: number, t: number) => {
+          let value = t;
+          if (value < 0) value += 1;
+          if (value > 1) value -= 1;
+          if (value < 1 / 6) return p + (q - p) * 6 * value;
+          if (value < 1 / 2) return q;
+          if (value < 2 / 3) return p + (q - p) * (2 / 3 - value) * 6;
+          return p;
+        };
+
+        for (let y = 94; y <= 222; y += 1) {
+          for (let x = 8; x < 120; x += 1) {
+            const index = (y * canvas.width + x) * 4;
+            if (pixels[index + 3] < 20) continue;
+            const r = pixels[index] / 255;
+            const g = pixels[index + 1] / 255;
+            const b = pixels[index + 2] / 255;
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            const delta = max - min;
+            const lightness = (max + min) / 2;
+            if (delta < 0.055 || lightness < 0.09 || lightness > 0.88) continue;
+
+            const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+            if (saturation < 0.12) continue;
+            const q = lightness < 0.5
+              ? lightness * (1 + targetSaturation)
+              : lightness + targetSaturation - lightness * targetSaturation;
+            const p = 2 * lightness - q;
+            const hue = targetHue / 360;
+            pixels[index] = Math.round(hueToRgb(p, q, hue + 1 / 3) * 255);
+            pixels[index + 1] = Math.round(hueToRgb(p, q, hue) * 255);
+            pixels[index + 2] = Math.round(hueToRgb(p, q, hue - 1 / 3) * 255);
+          }
+        }
+        context.putImageData(imageData, 0, 0);
+        this.textures.addCanvas(styleKey, canvas);
+        addSprite();
+      };
+      image.onerror = () => {
+        console.warn("[castle] Could not load rabbit character sprite:", assetKey);
+      };
+      image.src = RABBIT_CHARACTER_SPRITES[assetKey];
     }
 
     loadAvatarTexture(player: PlayerView, container: any) {
@@ -770,7 +725,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         context.restore();
 
         this.textures.addCanvas(textureKey, canvas);
-        const avatarImage = this.add.image(0, -56, textureKey).setDisplaySize(49, 49);
+        const avatarImage = this.add.image(0, -144, textureKey).setDisplaySize(27, 27);
         container.add(avatarImage);
         container.setData("avatarImage", avatarImage);
         container.setData("avatarTextureKey", textureKey);
@@ -805,6 +760,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
           object = this.createAvatar(player, player.id === localId);
           this.playerObjects.set(player.id, object);
         }
+        this.loadCharacterSprite(player, object);
         this.loadAvatarTexture(player, object);
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
