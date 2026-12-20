@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   AudioLines,
   DoorClosed,
@@ -10,8 +11,11 @@ import {
   MessageCircle,
   MicOff,
   MoreHorizontal,
+  PanelRightClose,
+  PanelRightOpen,
   Send,
   Settings2,
+  UserRound,
   Users,
   Volume2,
   X,
@@ -32,6 +36,12 @@ type ChatMessage = {
   name: string;
   text: string;
   at: number;
+};
+
+type LobbyNotice = {
+  id: string;
+  kind: "info" | "error" | "success";
+  message: string;
 };
 
 type RoomKey = "living-room" | "kitchen" | "ballroom" | "attic";
@@ -118,6 +128,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
   return class FoyerScene extends PhaserRuntime.Scene {
     world: any;
     art: any;
+    background: any;
     playerObjects = new Map<string, any>();
     currentLocalId: string | null = null;
     currentPlayers: PlayerView[] = [];
@@ -125,8 +136,20 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       super({ key: "CastleFoyer" });
     }
 
+    preload() {
+      this.load.image("castle-foyer-background", "/img/castle-foyer-game.webp");
+    }
+
     create() {
       this.world = this.add.container(0, 0);
+      this.background = this.add.image(500, 310, "castle-foyer-background").setOrigin(0.5);
+      const backgroundScale = Math.max(1000 / this.background.width, 620 / this.background.height);
+      this.background.setScale(backgroundScale);
+      this.world.add(this.background);
+
+      const atmosphere = this.add.rectangle(500, 310, 1000, 620, 0x17100b, 0.06);
+      this.world.add(atmosphere);
+
       this.art = this.add.graphics();
       this.world.add(this.art);
       this.drawFoyer();
@@ -162,176 +185,22 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const g = this.art;
       g.clear();
 
-      // Deep night behind the architecture.
-      g.fillStyle(0x080a09, 1);
-      g.fillRect(0, 0, 1000, 620);
-      g.fillStyle(0x171918, 1);
-      g.fillRect(74, 34, 852, 372);
-      g.fillStyle(0x202221, 1);
-      g.fillRect(93, 52, 814, 326);
+      const markers = [
+        { x: 118, y: 252, label: "NAPPALI" },
+        { x: 884, y: 252, label: "KONYHA" },
+        { x: 505, y: 557, label: "BÁLTEREM" },
+        { x: 500, y: 92, label: "PADLÁS" },
+      ];
 
-      // Back wall and ceiling beams.
-      g.fillStyle(0x111312, 1);
-      g.fillRect(94, 52, 812, 42);
-      g.lineStyle(2, 0x383a36, 0.8);
-      for (let x = 132; x < 900; x += 96) {
-        g.lineBetween(x, 54, x + 24, 92);
-      }
-      g.lineStyle(1, 0x484a44, 0.65);
-      g.lineBetween(94, 94, 906, 94);
-      g.lineBetween(94, 378, 906, 378);
-
-      // Tall windows, black garden and small warm lights outside.
-      g.fillStyle(0x060908, 1);
-      g.fillRect(362, 107, 276, 188);
-      g.fillStyle(0x111816, 1);
-      g.fillRect(371, 116, 258, 170);
-      for (let i = 0; i < 13; i += 1) {
-        const tx = 378 + ((i * 43) % 244);
-        const ty = 184 + ((i * 29) % 84);
-        g.fillStyle(i % 3 === 0 ? 0x25312a : 0x0b100e, 1);
-        g.fillTriangle(tx, ty - 34, tx - 22, ty + 13, tx + 22, ty + 13);
-        g.fillRect(tx - 4, ty + 10, 8, 24);
-      }
-      g.fillStyle(0xc69b58, 0.75);
-      [[406, 220], [574, 194], [610, 245], [455, 268]].forEach(([x, y]) => g.fillRect(x, y, 4, 5));
-      g.lineStyle(5, 0x77776d, 0.95);
-      g.strokeRect(362, 107, 276, 188);
-      g.lineStyle(2, 0x77776d, 0.8);
-      g.lineBetween(500, 108, 500, 294);
-      g.lineBetween(363, 200, 637, 200);
-
-      // Wall panels and pilasters.
-      g.fillStyle(0x292b27, 1);
-      g.fillRect(125, 102, 206, 232);
-      g.fillRect(669, 102, 206, 232);
-      g.lineStyle(2, 0x54564e, 0.8);
-      for (let x = 137; x <= 319; x += 45) {
-        g.strokeRect(x, 114, 32, 206);
-      }
-      for (let x = 681; x <= 863; x += 45) {
-        g.strokeRect(x, 114, 32, 206);
-      }
-      g.fillStyle(0x3c3e37, 1);
-      [104, 330, 662, 888].forEach((x) => g.fillRect(x, 82, 16, 300));
-      g.fillStyle(0x6a6b60, 1);
-      [100, 326, 658, 884].forEach((x) => g.fillRect(x, 82, 24, 7));
-
-      // Doors into the still-closed rooms.
-      this.drawDoor(180, 218, 112, 150, "NAPPALI", "01");
-      this.drawDoor(708, 218, 112, 150, "KONYHA", "02");
-      this.drawDoor(444, 298, 112, 76, "BÁLTEREM", "03");
-
-      // Grand staircase climbing towards the upper gallery.
-      this.polygon([{ x: 366, y: 370 }, { x: 634, y: 370 }, { x: 572, y: 168 }, { x: 428, y: 168 }], 0x30322d, 1, 0x77776d, 2);
-      for (let i = 0; i < 9; i += 1) {
-        const y = 354 - i * 21;
-        const inset = i * 7;
-        g.fillStyle(i % 2 === 0 ? 0x77776e : 0x55574f, 1);
-        g.fillRect(381 + inset, y, 238 - inset * 2, 9);
-        g.fillStyle(0x242622, 1);
-        g.fillRect(381 + inset, y + 9, 238 - inset * 2, 11);
-        g.lineStyle(1, 0x9b9b8c, 0.45);
-        g.lineBetween(381 + inset, y, 619 - inset, y);
-      }
-      g.lineStyle(3, 0x88897d, 0.85);
-      g.lineBetween(394, 344, 449, 168);
-      g.lineBetween(606, 344, 551, 168);
-      g.lineStyle(2, 0x77776c, 0.8);
-      g.lineBetween(394, 344, 365, 370);
-      g.lineBetween(606, 344, 635, 370);
-
-      // Upper gallery and portrait frames.
-      g.fillStyle(0x353730, 1);
-      g.fillRect(415, 103, 170, 15);
-      g.fillStyle(0x111211, 1);
-      g.fillRect(432, 123, 32, 34);
-      g.fillRect(536, 123, 32, 34);
-      g.lineStyle(2, 0x77776a, 0.8);
-      g.strokeRect(429, 120, 38, 40);
-      g.strokeRect(533, 120, 38, 40);
-      g.fillStyle(0x8e8d7e, 0.55);
-      g.fillRect(442, 133, 12, 14);
-      g.fillRect(546, 133, 12, 14);
-
-      // Fireplace and wall lamps.
-      g.fillStyle(0x090b0a, 1);
-      g.fillRect(748, 266, 76, 80);
-      g.lineStyle(4, 0x77796e, 0.9);
-      g.strokeRect(743, 260, 86, 91);
-      g.fillStyle(0xb77b36, 0.34);
-      g.fillRect(758, 303, 55, 37);
-      g.fillStyle(0xd29b50, 0.82);
-      g.fillTriangle(774, 337, 785, 295, 797, 337);
-      g.fillStyle(0xffd18a, 0.65);
-      g.fillTriangle(780, 337, 786, 312, 791, 337);
-
-      [142, 858].forEach((x) => {
-        g.fillStyle(0x514b3c, 1);
-        g.fillRect(x - 9, 184, 18, 30);
-        g.fillStyle(0xd6a55b, 0.9);
-        g.fillRect(x - 3, 191, 6, 14);
-        g.fillStyle(0xd6a55b, 0.12);
-        g.fillCircle(x, 199, 31);
+      markers.forEach((marker) => {
+        g.fillStyle(0xf0bd73, 0.11);
+        g.fillCircle(marker.x, marker.y, 26);
+        g.lineStyle(2, 0xf0c783, 0.48);
+        g.strokeCircle(marker.x, marker.y, 12);
+        g.fillStyle(0xffdfaa, 0.8);
+        g.fillCircle(marker.x, marker.y, 3);
+        this.addLabel(marker.x, marker.y + 35, marker.label, 0xffe6c6);
       });
-
-      // Chandelier.
-      g.lineStyle(3, 0x8d8d80, 0.9);
-      g.lineBetween(500, 32, 500, 104);
-      g.lineBetween(438, 105, 562, 105);
-      g.lineBetween(453, 105, 438, 137);
-      g.lineBetween(547, 105, 562, 137);
-      g.lineBetween(500, 105, 500, 144);
-      g.fillStyle(0x77786d, 1);
-      g.fillRect(465, 99, 70, 8);
-      g.fillStyle(0xdab46c, 0.95);
-      [[438, 139], [500, 146], [562, 139], [465, 119], [535, 119]].forEach(([x, y]) => {
-        g.fillRect(x - 3, y - 2, 6, 10);
-        g.fillStyle(0xd6a55b, 0.1);
-        g.fillCircle(x, y + 2, 22);
-        g.fillStyle(0xdab46c, 0.95);
-      });
-
-      // Marble floor.
-      this.polygon([{ x: 24, y: 382 }, { x: 976, y: 382 }, { x: 1080, y: 620 }, { x: -80, y: 620 }], 0x292b27, 1, 0x77786c, 2);
-      this.polygon([{ x: 24, y: 382 }, { x: 976, y: 382 }, { x: 1080, y: 620 }, { x: -80, y: 620 }], 0x161816, 0.32);
-      g.lineStyle(1, 0x6d7067, 0.42);
-      for (let i = 0; i <= 8; i += 1) {
-        const y = 394 + i * i * 3.25;
-        g.lineBetween(0, y, 1000, y);
-      }
-      for (let i = 0; i <= 13; i += 1) {
-        const x = 35 + i * 73;
-        g.lineBetween(500 + (x - 500) * 0.16, 382, x, 620);
-      }
-      g.lineStyle(2, 0x8e8d7d, 0.25);
-      g.lineBetween(60, 410, 940, 410);
-      g.lineBetween(18, 603, 982, 603);
-
-      // Rug and subtle amber pool of light.
-      this.polygon([{ x: 340, y: 446 }, { x: 660, y: 446 }, { x: 735, y: 570 }, { x: 265, y: 570 }], 0x4a4030, 0.8, 0xa18456, 2);
-      this.polygon([{ x: 360, y: 456 }, { x: 640, y: 456 }, { x: 699, y: 560 }, { x: 301, y: 560 }], 0x28251f, 0.9, 0x8b7651, 1);
-      g.lineStyle(1, 0xb18a51, 0.4);
-      g.strokeRect(399, 472, 202, 74);
-      g.fillStyle(0xd1a35c, 0.055);
-      g.fillCircle(500, 466, 200);
-
-      // A few architectural pixel details and dust.
-      g.fillStyle(0xd5b16b, 0.72);
-      for (let i = 0; i < 24; i += 1) {
-        const x = 120 + ((i * 137) % 760);
-        const y = 385 + ((i * 61) % 212);
-        g.fillRect(x, y, 2, 2);
-      }
-      g.lineStyle(1, 0xaaa99b, 0.22);
-      g.strokeRect(95, 53, 810, 325);
-
-      // Room labels and stair marker.
-      this.addLabel(236, 392, "NAPPALI AJTÓ", 0xeee9db);
-      this.addLabel(762, 392, "KONYHA AJTÓ", 0xeee9db);
-      this.addLabel(500, 383, "BÁLTEREM", 0xd8bc84);
-      this.addLabel(500, 146, "PADLÁS ↑", 0xd8bc84);
-      this.addLabel(500, 27, "ELŐCSARNOK / 001", 0xbeb9ab);
     }
 
     addLabel(x: number, y: number, text: string, color: number) {
@@ -376,45 +245,55 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     createAvatar(player: PlayerView, isLocal: boolean) {
       const container = this.add.container(player.x * 1000, player.y * 620);
       const graphics = this.add.graphics();
-      const colors = [0xe8e5db, 0xd0d0c7, 0xe7d5b5, 0xbfc4bd, 0xf0eee4];
+      const colors = [0xe9e5d8, 0x8c5142, 0x617b69, 0xb99a6b, 0x65748c];
       const suit = colors[Math.abs(player.avatarSeed || 0) % colors.length];
+
+      graphics.fillStyle(0x090806, 0.52);
+      graphics.fillEllipse(0, 31, 48, 15);
+      graphics.fillStyle(0xffc778, isLocal ? 0.2 : 0.07);
+      graphics.fillEllipse(0, 26, isLocal ? 62 : 46, isLocal ? 28 : 18);
       if (isLocal) {
-        graphics.fillStyle(0xd7aa62, 0.17);
-        graphics.fillEllipse(0, 18, 54, 18);
-        graphics.lineStyle(1, 0xd6ad68, 0.9);
-        graphics.strokeCircle(0, -17, 26);
+        graphics.lineStyle(2, 0xffd18c, 0.94);
+        graphics.strokeCircle(0, -15, 28);
+        graphics.fillStyle(0xffd18c, 0.16);
+        graphics.fillCircle(0, -15, 34);
       }
-      // Pixel rabbit-mask silhouette.
-      graphics.fillStyle(0x090a09, 1);
-      graphics.fillRect(-11, -42, 8, 22);
-      graphics.fillRect(4, -45, 8, 25);
+
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(-13, -45, 9, 27, 4);
+      graphics.fillRoundedRect(4, -47, 9, 29, 4);
+      graphics.fillStyle(0xf1eadb, 1);
+      graphics.fillRoundedRect(-10, -43, 4, 21, 2);
+      graphics.fillRoundedRect(7, -45, 4, 22, 2);
+      graphics.fillStyle(0x191714, 1);
+      graphics.fillRoundedRect(-16, -25, 32, 29, 7);
+      graphics.fillStyle(0xe9e3d6, 1);
+      graphics.fillRoundedRect(-12, -22, 24, 22, 5);
+      graphics.fillStyle(0x211c17, 1);
+      graphics.fillRoundedRect(-7, -15, 4, 5, 1);
+      graphics.fillRoundedRect(3, -15, 4, 5, 1);
+      graphics.fillStyle(0x8e6950, 1);
+      graphics.fillCircle(0, -7, 2);
+      graphics.fillStyle(0x171714, 1);
+      graphics.fillRoundedRect(-15, 3, 30, 26, 5);
       graphics.fillStyle(suit, 1);
-      graphics.fillRect(-9, -42, 5, 18);
-      graphics.fillRect(6, -45, 5, 20);
-      graphics.fillStyle(0xb8b8ac, 1);
-      graphics.fillRect(-14, -25, 28, 23);
-      graphics.fillStyle(0x0a0b0a, 1);
-      graphics.fillRect(-13, -25, 26, 22);
-      graphics.fillStyle(0xe4e1d7, 1);
-      graphics.fillRect(-10, -22, 20, 17);
-      graphics.fillStyle(0x101210, 1);
-      graphics.fillRect(-6, -15, 4, 3);
-      graphics.fillRect(3, -15, 4, 3);
-      graphics.fillRect(-2, -9, 4, 2);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRect(-12, 0, 24, 24);
-      graphics.fillStyle(0x111311, 1);
-      graphics.fillRect(-15, 21, 12, 7);
-      graphics.fillRect(3, 21, 12, 7);
-      graphics.fillStyle(0x252822, 1);
-      graphics.fillRect(-17, 27, 14, 4);
-      graphics.fillRect(3, 27, 14, 4);
-      const label = this.add.text(0, -59, player.name.slice(0, 18), {
-        fontFamily: "monospace",
-        fontSize: "10px",
-        color: isLocal ? "#f0d7a4" : "#eeece4",
-        backgroundColor: "rgba(5,7,6,.86)",
-        padding: { x: 5, y: 3 },
+      graphics.fillRoundedRect(-13, 1, 26, 27, 4);
+      graphics.fillStyle(0xddd4c3, 0.9);
+      graphics.fillRect(-2, 4, 4, 23);
+      graphics.fillStyle(0x171714, 1);
+      graphics.fillRoundedRect(-17, 25, 13, 8, 2);
+      graphics.fillRoundedRect(4, 25, 13, 8, 2);
+      graphics.fillStyle(0x28251f, 1);
+      graphics.fillRoundedRect(-19, 30, 15, 5, 2);
+      graphics.fillRoundedRect(4, 30, 15, 5, 2);
+
+      const label = this.add.text(0, -67, player.name.slice(0, 18), {
+        fontFamily: "Arial, sans-serif",
+        fontSize: "11px",
+        color: isLocal ? "#ffe0aa" : "#fff8ed",
+        backgroundColor: "rgba(20, 15, 11, .86)",
+        padding: { x: 8, y: 5 },
+        shadow: { color: "#000000", blur: 8, fill: true, offsetX: 0, offsetY: 2 },
       }).setOrigin(0.5);
       container.add([graphics, label]);
       container.setDepth(Math.round(player.y * 1000));
@@ -468,26 +347,26 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const y = (pointer.y - this.world.y) / scale;
       if (x < 0 || x > 1000 || y < 0 || y > 620) return;
 
-      if (y < 330 && x > 135 && x < 330) {
+      if (y > 170 && y < 340 && x < 220) {
         onDoor("living-room");
         return;
       }
-      if (y < 330 && x > 670 && x < 875) {
+      if (y > 170 && y < 340 && x > 780) {
         onDoor("kitchen");
         return;
       }
-      if (y > 270 && y < 410 && x > 420 && x < 580) {
+      if (y > 500 && x > 390 && x < 620) {
         onDoor("ballroom");
         return;
       }
-      if (y < 220 && x > 400 && x < 600) {
+      if (y < 150 && x > 390 && x < 610) {
         onDoor("attic");
         return;
       }
 
-      if (y < 388 || x < 80 || x > 920 || y > 590) return;
-      const targetX = Math.min(0.88, Math.max(0.12, x / 1000));
-      const targetY = Math.min(0.91, Math.max(0.65, y / 620));
+      if (y < 300 || x < 45 || x > 955 || y > 595) return;
+      const targetX = Math.min(0.91, Math.max(0.09, x / 1000));
+      const targetY = Math.min(0.92, Math.max(0.48, y / 620));
       this.moveTo(targetX, targetY);
       onMove(targetX, targetY);
     }
@@ -509,17 +388,63 @@ export default function CastleLobby() {
   const [messages, setMessages] = useState<ChatMessage[]>(DEMO_MESSAGES);
   const [chatText, setChatText] = useState("");
   const [presenceStatus, setPresenceStatus] = useState("Csak hallgatózom");
-  const [notice, setNotice] = useState("");
+  const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [gameError, setGameError] = useState("");
+  const [sidePanelOpen, setSidePanelOpen] = useState(true);
+  const [controlDockOpen, setControlDockOpen] = useState(true);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const noticeSequenceRef = useRef(0);
+  const noticeTimersRef = useRef<number[]>([]);
   const playersRef = useRef<PlayerView[]>([]);
   const localIdRef = useRef<string | null>(null);
   playersRef.current = players;
   localIdRef.current = localId;
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
-  const playerCount = status === "connected" ? players.length : players.length;
+  const playerCount = players.length;
+
+  const pushNotice = useCallback((message: string, kind: LobbyNotice["kind"] = "info") => {
+    const id = String(Date.now()) + "-" + String(++noticeSequenceRef.current);
+    setNotices((current) => [...current, { id, kind, message }].slice(-3));
+    if (kind !== "error") {
+      const timer = window.setTimeout(() => {
+        setNotices((current) => current.filter((notice) => notice.id !== id));
+      }, 7000);
+      noticeTimersRef.current.push(timer);
+    }
+  }, []);
+
+  const dismissNotice = useCallback((id: string) => {
+    setNotices((current) => current.filter((notice) => notice.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const closeLayers = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setUserMenuOpen(false);
+      setSettingsOpen(false);
+      setNotices([]);
+      if (nickname) setNameModal(false);
+    };
+    window.addEventListener("keydown", closeLayers);
+    return () => window.removeEventListener("keydown", closeLayers);
+  }, [nickname]);
+
+  useEffect(() => {
+    const closeMenuOutside = (event: PointerEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeMenuOutside);
+    return () => document.removeEventListener("pointerdown", closeMenuOutside);
+  }, []);
+
+  useEffect(() => {
+    return () => noticeTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+  }, []);
 
   useEffect(() => {
     const saved = getLocalName();
@@ -557,14 +482,14 @@ export default function CastleLobby() {
           },
           (roomKey) => {
             const room = ROOMS.find((item) => item.id === roomKey);
-            setNotice((room?.name || "A helyiség") + " ajtaja egyelőre zárva van. A következő fejlesztési körben nyílik.");
+            pushNotice((room?.name || "A helyiség") + " ajtaja még zárva van. A szobák a következő fejlesztési körben nyílnak.", "info");
           },
         );
 
         gameRef.current = new PhaserRuntime.Game({
           type: PhaserRuntime.AUTO,
           parent: mountRef.current,
-          backgroundColor: "#080a09",
+          backgroundColor: "#211b16",
           width: 1000,
           height: 620,
           scene: [FoyerScene],
@@ -573,9 +498,9 @@ export default function CastleLobby() {
             autoCenter: PhaserRuntime.Scale.CENTER_BOTH,
           },
           render: {
-            antialias: false,
-            pixelArt: true,
-            roundPixels: true,
+            antialias: true,
+            pixelArt: false,
+            roundPixels: false,
             powerPreference: "high-performance",
           },
         });
@@ -583,7 +508,7 @@ export default function CastleLobby() {
         console.error("[castle] Phaser bootstrap failed", error);
         if (!cancelled) {
           setStatus("offline");
-          setGameError("A játéktér nem töltődött be. Frissítsd az oldalt, vagy próbáld meg másik böngészőből.");
+          pushNotice("A játéktér nem töltődött be. Frissítsd az oldalt, vagy próbáld meg másik böngészőből.", "error");
         }
       }
     }
@@ -613,6 +538,7 @@ export default function CastleLobby() {
         setStatus("demo");
         setLocalId("local-guest");
         setPlayers([{ id: "local-guest", name: nickname, x: 0.5, y: 0.83, avatarSeed: 0, status: presenceStatus }, ...DEMO_PLAYERS]);
+        pushNotice("Próbaüzem: a közös multiplayer szerver még nincs csatlakoztatva. A többi figura bemutató szereplő.", "info");
         return;
       }
 
@@ -670,6 +596,7 @@ export default function CastleLobby() {
           setStatus("offline");
           setLocalId("local-guest");
           setPlayers([{ id: "local-guest", name: nickname, x: 0.5, y: 0.83, avatarSeed: 0, status: presenceStatus }, ...DEMO_PLAYERS]);
+          pushNotice("A multiplayer szerver nem elérhető. A lobby helyi próbaüzemben maradt.", "error");
         }
       }
     }
@@ -713,13 +640,14 @@ export default function CastleLobby() {
 
   const rename = useCallback(() => {
     setNicknameInput(nickname);
+    setUserMenuOpen(false);
     setNameModal(true);
   }, [nickname]);
 
   const showRoomNotice = useCallback((roomKey: RoomKey) => {
     const room = ROOMS.find((item) => item.id === roomKey);
-    setNotice((room?.name || "A helyiség") + " ajtaja egyelőre zárva van. Most az előcsarnokban találkozhattok.");
-  }, []);
+    pushNotice((room?.name || "A helyiség") + " még nem nyitott. Egyelőre az előcsarnokban találkozhattok.", "info");
+  }, [pushNotice]);
 
   const sortedPlayers = useMemo(() => [...players].sort((a, b) => a.name.localeCompare(b.name, "hu")), [players]);
 
@@ -750,44 +678,50 @@ export default function CastleLobby() {
           </div>
           <div className="castle-game-frame">
             <div className="castle-game-topline"><span>LIVE ENVIRONMENT / FOYER_001</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
-            <div ref={mountRef} className="castle-phaser-mount" aria-label="Interaktív kastély előcsarnok. Kattints a padlóra a karakter mozgatásához." />
-            {gameError ? <div className="castle-game-error" role="alert">{gameError}</div> : null}
-            <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>23:59:59 — NODE ACTIVE</span></div>
-            {notice ? (
-              <div className="castle-notice" role="status">
-                <Info size={15} /><span>{notice}</span>
-                <button type="button" onClick={() => setNotice("")} aria-label="Értesítés bezárása"><X size={14} /></button>
+            <div ref={mountRef} className="castle-phaser-mount" aria-label="Izometrikus kastély előcsarnok. Kattints a padlóra a karakter mozgatásához." />
+            <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
+          </div>
+          {controlDockOpen ? (
+            <div className="castle-control-dock">
+              <div className="castle-player-card">
+                <div className="castle-mini-avatar">兔</div>
+                <div className="castle-player-identity"><strong>{nickname || "vendég"}</strong><small>{presenceStatus}</small></div>
+                <div className="castle-user-menu-anchor" ref={userMenuRef}>
+                  <button type="button" onClick={() => setUserMenuOpen((value) => !value)} aria-label="Vendégmenü megnyitása" aria-expanded={userMenuOpen}>
+                    <MoreHorizontal size={18} />
+                  </button>
+                  {userMenuOpen ? (
+                    <div className="castle-user-menu" role="menu">
+                      <div className="castle-user-menu-heading"><span>VENDÉGMENÜ</span><button type="button" onClick={() => setUserMenuOpen(false)} aria-label="Menü bezárása"><X size={14} /></button></div>
+                      <button type="button" role="menuitem" onClick={rename}>Becenév módosítása</button>
+                      <button type="button" role="menuitem" onClick={() => { setSettingsOpen(true); setUserMenuOpen(false); }}>Rendszerbeállítások</button>
+                      <button type="button" role="menuitem" onClick={() => { setControlDockOpen(false); setUserMenuOpen(false); }}>Játékospanel elrejtése</button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
-            ) : null}
-          </div>
-          {status !== "connected" ? (
-            <div className="castle-preview-note">
-              <span className="castle-preview-tag">PRÓBAÜZEM</span>
-              <span>A játéktér működik, de a közös multiplayer szerver még nincs csatlakoztatva. A többi figura bemutató szereplő.</span>
+              <div className="castle-status-controls">
+                <button type="button" className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => updatePresence("Beszélgetnék")}>Beszélgetnék</button>
+                <button type="button" className={presenceStatus === "Csak hallgatózom" ? "active" : ""} onClick={() => updatePresence("Csak hallgatózom")}>Hallgatózom</button>
+                <button type="button" className={presenceStatus === "AFK" ? "active" : ""} onClick={() => updatePresence("AFK")}>AFK</button>
+              </div>
+              <div className="castle-audio-placeholder" title="A hangkapcsolat a következő fejlesztési fázisban érkezik">
+                <MicOff size={16} /><span>HANG / KÉSŐBB</span>
+              </div>
+              <button className="castle-dock-close" type="button" onClick={() => setControlDockOpen(false)} aria-label="Játékospanel bezárása"><X size={15} /></button>
             </div>
-          ) : null}
-          <div className="castle-control-dock">
-            <div className="castle-player-card">
-              <div className="castle-mini-avatar">兔</div>
-              <div><strong>{nickname || "vendég"}</strong><small>{presenceStatus}</small></div>
-              <button type="button" onClick={rename} aria-label="Becenév szerkesztése"><MoreHorizontal size={17} /></button>
-            </div>
-            <div className="castle-status-controls">
-              <button type="button" className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => updatePresence("Beszélgetnék")}>Beszélgetnék</button>
-              <button type="button" className={presenceStatus === "Csak hallgatózom" ? "active" : ""} onClick={() => updatePresence("Csak hallgatózom")}>Hallgatózom</button>
-              <button type="button" className={presenceStatus === "AFK" ? "active" : ""} onClick={() => updatePresence("AFK")}>AFK</button>
-            </div>
-            <div className="castle-audio-placeholder" title="A hangkapcsolat a következő fejlesztési fázisban érkezik">
-              <MicOff size={16} /><span>HANG / KÉSŐBB</span>
-            </div>
-          </div>
+          ) : (
+            <button className="castle-dock-reopen" type="button" onClick={() => setControlDockOpen(true)}><UserRound size={15} /> JÁTÉKOS / {nickname || "VENDÉG"}</button>
+          )}
         </div>
 
+        {sidePanelOpen ? (
         <aside className="castle-side-panel">
           <div className="castle-side-tabs" role="tablist" aria-label="Előcsarnok panel">
             <button type="button" role="tab" aria-selected={tab === "rooms"} className={tab === "rooms" ? "active" : ""} onClick={() => setTab("rooms")}>SZOBÁK</button>
             <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "active" : ""} onClick={() => setTab("people")}>EMBEREK <small>{playerCount}</small></button>
             <button type="button" role="tab" aria-selected={tab === "chat"} className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")}>CHAT</button>
+            <button className="castle-panel-close" type="button" onClick={() => setSidePanelOpen(false)} aria-label="Oldalsó panel bezárása"><PanelRightClose size={15} /></button>
           </div>
 
           {tab === "rooms" ? (
@@ -852,7 +786,22 @@ export default function CastleLobby() {
             <div><Volume2 size={15} /><span>MIKROFON</span><b>KIKAPCSOLVA</b></div>
           </div>
         </aside>
+        ) : (
+          <button className="castle-panel-reopen" type="button" onClick={() => setSidePanelOpen(true)} aria-label="Oldalsó panel megnyitása"><PanelRightOpen size={16} /><span>LOBBY PANEL</span></button>
+        )}
       </section>
+
+      {notices.length > 0 ? (
+        <div className="castle-toast-stack" aria-live="polite" aria-relevant="additions">
+          {notices.map((item) => (
+            <div className={"castle-toast " + item.kind} key={item.id} role={item.kind === "error" ? "alert" : "status"}>
+              {item.kind === "error" ? <AlertTriangle size={17} /> : <Info size={17} />}
+              <span>{item.message}</span>
+              <button type="button" onClick={() => dismissNotice(item.id)} aria-label="Üzenet bezárása"><X size={15} /></button>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       <footer className="castle-footer">
         <span>VÁLLALHATATLAN / A KASTÉLY / 2026</span>
@@ -870,8 +819,9 @@ export default function CastleLobby() {
       ) : null}
 
       {nameModal ? (
-        <div className="castle-modal-backdrop">
+        <div className="castle-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && nickname) setNameModal(false); }}>
           <form className="castle-name-modal" onSubmit={saveNickname}>
+            {nickname ? <button className="castle-modal-close" type="button" onClick={() => setNameModal(false)} aria-label="Becenévablak bezárása"><X size={17} /></button> : null}
             <div className="castle-modal-kicker">INTERCOM SYSTEM / GUEST ID</div>
             <div className="castle-modal-symbol">兔</div>
             <h2>Hogy szólíthatunk?</h2>
