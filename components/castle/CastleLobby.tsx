@@ -8,7 +8,6 @@ import {
   Coffee,
   Eye,
   Headphones,
-  ImagePlus,
   Crosshair,
   Maximize2,
   AudioLines,
