@@ -2837,3 +2837,48 @@ body:has(.castle-app) {
   }
 }
 
+
+/* Compact four-way animal head selector. */
+.castle-animal-head-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.castle-animal-head-choices .castle-character-choice {
+  min-height: 82px;
+  padding: 7px 9px;
+  gap: 9px;
+}
+.castle-animal-head-choices .castle-character-choice-preview {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 62px;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 4px 5px rgba(0,0,0,.4));
+}
+.castle-animal-head-choices .castle-character-choice strong {
+  font-size: 11px;
+}
+.castle-animal-head-choices .castle-character-choice small {
+  font-size: 8px;
+  line-height: 1.35;
+}
+.castle-animal-head-choices .castle-character-choice > svg:last-child {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+@media (max-width: 420px) {
+  .castle-animal-head-choices {
+    gap: 7px;
+  }
+  .castle-animal-head-choices .castle-character-choice {
+    min-height: 76px;
+    gap: 6px;
+    padding: 6px;
+  }
+  .castle-animal-head-choices .castle-character-choice-preview {
+    flex-basis: 46px;
+    width: 46px;
+    height: 54px;
+  }
+}
