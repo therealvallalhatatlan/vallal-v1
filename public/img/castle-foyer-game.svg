@@ -241,4 +241,84 @@
 </g>
 <rect x="0" y="0" width="1200" height="740" fill="none" stroke="#100d0b" stroke-width="22"/>
 <rect x="0" y="0" width="1200" height="740" fill="none" stroke="#fff1d2" stroke-opacity=".035" stroke-width="2"/>
+
+<!-- Social nodes: velvet lounge and a low inlaid coffee table -->
+<g id="lounge-sofa">
+  <ellipse cx="288" cy="650" rx="178" ry="43" fill="#060807" opacity=".58" filter="url(#shadow)"/>
+  <path d="M92 565Q94 538 128 535L390 535Q425 540 430 574L424 625Q414 650 389 654H128Q95 647 90 619Z" fill="#241713" stroke="#98714e" stroke-width="6"/>
+  <path d="M115 557Q120 545 143 545H372Q399 549 404 573L399 610Q395 628 372 630H145Q119 625 116 605Z" fill="#65412d" stroke="#b48b5d" stroke-width="4"/>
+  <path d="M128 565Q135 555 158 557L228 565L225 609L145 612Q128 607 128 590Z" fill="#8a5d40"/>
+  <path d="M236 565L284 560L350 557Q379 559 388 578L384 611L236 609Z" fill="#754a32"/>
+  <path d="M156 565L180 575L168 598L140 591Z" fill="#b08b65"/>
+  <path d="M300 562L322 573L311 598L285 588Z" fill="#b08b65"/>
+  <path d="M91 575Q72 581 72 604L78 646Q84 665 111 662L137 648L123 614Z" fill="#38251a" stroke="#9e7954" stroke-width="5"/>
+  <path d="M398 573Q428 574 438 600L434 644Q426 665 399 660L376 645L388 608Z" fill="#38251a" stroke="#9e7954" stroke-width="5"/>
+  <path d="M120 650L140 650L137 676L119 676ZM376 648L396 650L399 676L380 676Z" fill="#1b1511"/>
+  <path d="M161 552L202 544L215 567L173 577Z" fill="#8f6c4a" opacity=".8"/>
+  <path d="M331 548L372 558L359 580L321 566Z" fill="#a8825c" opacity=".8"/>
+  <path d="M176 642L193 640L192 671L176 671ZM349 642L366 642L367 671L350 671Z" fill="#211711"/>
+  <path d="M183 678L366 678" stroke="#9c7d56" stroke-width="4" opacity=".6"/>
+
+  <ellipse cx="293" cy="677" rx="118" ry="24" fill="#0b0c0a" opacity=".6"/>
+  <path d="M194 613L375 613L410 648L225 648Z" fill="#3c2b1f" stroke="#b28a58" stroke-width="5"/>
+  <path d="M208 616L366 616L392 641L231 641Z" fill="#795536" stroke="#d1ad76" stroke-width="2"/>
+  <path d="M242 647L255 647L248 675L235 675ZM360 647L373 647L381 675L367 675Z" fill="#211811"/>
+  <rect x="272" y="622" width="57" height="14" rx="3" fill="#241b15"/>
+  <path d="M280 625H320M280 630H314" stroke="#d0aa70" stroke-width="2" opacity=".6"/>
+</g>
+
+<!-- Grand piano: polished ebony, open lid, brass details -->
+<g id="grand-piano">
+  <ellipse cx="826" cy="504" rx="119" ry="28" fill="#080807" opacity=".58" filter="url(#shadow)"/>
+  <path d="M736 420Q744 386 792 383L876 403Q900 418 895 451L875 480L766 466Z" fill="#111312" stroke="#8c7049" stroke-width="5"/>
+  <path d="M756 414Q775 389 814 397L877 415L849 445L775 439Z" fill="#34332d" stroke="#c1a06e" stroke-width="3"/>
+  <path d="M775 439L849 445L866 476L777 462Z" fill="#171918" stroke="#6b5b40" stroke-width="3"/>
+  <path d="M770 432L862 440L859 451L768 444Z" fill="#c6b99b"/>
+  <path d="M777 434L787 435L785 443L775 442ZM790 436L800 437L798 445L788 444ZM803 437L813 438L811 446L801 445ZM816 439L826 440L824 448L814 447ZM829 440L839 441L837 449L827 448ZM842 442L852 443L850 451L840 450Z" fill="#1b1b19"/>
+  <path d="M741 416Q776 358 871 376Q846 410 822 422Z" fill="#080a09" stroke="#a88a5a" stroke-width="5"/>
+  <path d="M751 412Q788 373 858 382" fill="none" stroke="#d8bd8c" stroke-width="2" opacity=".75"/>
+  <path d="M790 458L798 463L787 509L777 506ZM858 467L867 470L878 509L866 511Z" fill="#1a1713"/>
+  <path d="M765 501L786 503L785 513L765 512ZM856 503L879 503L881 514L858 514Z" fill="#c4a16e"/>
+  <path d="M788 447L799 451L793 459L782 455Z" fill="#d2b178"/>
+  <path d="M797 449L857 454" stroke="#d2b178" stroke-width="2" opacity=".6"/>
+  <path d="M779 458L862 469" stroke="#b89a6c" stroke-width="2" opacity=".5"/>
+</g>
+
+<!-- Beanbag corner with lava lamp and low side table -->
+<g id="beanbag-corner">
+  <ellipse cx="1025" cy="646" rx="128" ry="35" fill="#070908" opacity=".55" filter="url(#shadow)"/>
+  <path d="M921 594Q932 555 980 566Q1017 576 1015 613Q1015 644 980 660Q943 666 922 640Q910 619 921 594Z" fill="#68473a" stroke="#bd9165" stroke-width="5"/>
+  <path d="M938 592Q957 571 986 590Q1004 608 984 632Q953 645 933 619Z" fill="#95674b"/>
+  <path d="M1036 613Q1051 570 1095 580Q1131 589 1127 625Q1119 655 1081 660Q1045 654 1036 613Z" fill="#5b594d" stroke="#a99b7c" stroke-width="5"/>
+  <path d="M1054 611Q1070 590 1099 603Q1112 626 1088 641Q1057 641 1054 611Z" fill="#87806a"/>
+  <path d="M952 650L982 654L989 674L960 678Z" fill="#3c2b22"/>
+  <path d="M1062 650L1092 650L1097 675L1067 676Z" fill="#242722"/>
+  <path d="M1138 610H1186V635H1138Z" fill="#30241a" stroke="#a17c50" stroke-width="3"/>
+  <path d="M1142 635H1182L1176 672H1148Z" fill="#191815"/>
+  <path d="M1158 607V566Q1158 550 1170 550Q1182 550 1182 566V607Z" fill="#1a201d" stroke="#c7a36d" stroke-width="3"/>
+  <path d="M1161 591Q1170 577 1179 591L1178 603H1162Z" fill="#f3a24e"/>
+  <path d="M1166 583Q1170 575 1174 583Q1178 591 1170 597Q1162 591 1166 583Z" fill="#f9d782"/>
+  <ellipse cx="1170" cy="580" rx="24" ry="42" fill="#f2bc70" opacity=".16" filter="url(#glow)"/>
+  <path d="M1134 678H1190" stroke="#b58a54" stroke-width="3" opacity=".7"/>
+</g>
+
+<!-- Overturned shopping trolley, deliberately out of place -->
+<g id="overturned-shopping-cart" transform="translate(610 600) rotate(-23)">
+  <ellipse cx="0" cy="52" rx="92" ry="17" fill="#070807" opacity=".7" filter="url(#shadow)"/>
+  <path d="M-67 -24L64 -24L47 36L-48 36Z" fill="#8d9996" fill-opacity=".09" stroke="#9da6a0" stroke-width="6"/>
+  <path d="M-55 -13H55M-58 2H51M-49 17H47" stroke="#aab4ae" stroke-width="3" opacity=".8"/>
+  <path d="M-48 -22L-38 34M-18 -22L-13 34M13 -22L12 34M43 -22L34 34" stroke="#89928c" stroke-width="2.5" opacity=".8"/>
+  <path d="M-67 -24L-90 -42L-98 -36L-76 -12" fill="none" stroke="#9aa39c" stroke-width="6" stroke-linecap="round"/>
+  <path d="M64 -24L86 -42L97 -35L75 -12" fill="none" stroke="#9aa39c" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-48 36L-59 67M47 36L60 65" stroke="#828c85" stroke-width="6"/>
+  <circle cx="-62" cy="70" r="11" fill="#111513" stroke="#a3a99e" stroke-width="4"/>
+  <circle cx="64" cy="68" r="11" fill="#111513" stroke="#a3a99e" stroke-width="4"/>
+  <path d="M-30 -21L-7 -40L12 -24L-5 -3Z" fill="#9d7448" stroke="#d0ae7d" stroke-width="3"/>
+  <path d="M18 -17L38 -38L54 -23L35 -4Z" fill="#4a665a" stroke="#8da18a" stroke-width="2"/>
+  <path d="M-6 10L14 -4L30 15L11 29Z" fill="#b58a58" opacity=".8"/>
+  <path d="M-35 47L-16 56L-22 70L-41 63Z" fill="#a8a99a"/>
+  <path d="M21 45L41 40L49 55L29 62Z" fill="#6c7d69"/>
+  <path d="M-88 82L-61 84M71 83L94 78" stroke="#d6b77c" stroke-width="3" opacity=".6"/>
+</g>
+
 </svg>
