@@ -235,8 +235,38 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.art = this.add.graphics();
       this.world.add(this.art);
       this.drawFoyer();
+
+      // A dark veil sits above the room artwork and fades away during the reveal.
+      const introShade = this.add.rectangle(500, 310, 1000, 620, 0x030403, 0.82);
+      this.world.add(introShade);
+
       this.scale.on("resize", () => this.positionWorld());
       this.positionWorld();
+
+      // Start slightly closer, then pull back to the full-screen lobby framing.
+      const introScale = this.baseScale * 1.12;
+      this.world.setScale(introScale);
+      this.world.setPosition(
+        this.viewportWidth / 2 - this.focusX * introScale,
+        this.viewportHeight / 2 - this.focusY * introScale,
+      );
+      this.tweens.add({
+        targets: this.world,
+        scaleX: this.baseScale,
+        scaleY: this.baseScale,
+        x: this.viewportWidth / 2 - this.focusX * this.baseScale,
+        y: this.viewportHeight / 2 - this.focusY * this.baseScale,
+        duration: 1550,
+        ease: "Cubic.easeOut",
+      });
+      this.tweens.add({
+        targets: introShade,
+        alpha: 0,
+        delay: 120,
+        duration: 1420,
+        ease: "Sine.easeInOut",
+        onComplete: () => introShade.destroy(),
+      });
       try {
         this.input.addPointer(2);
       } catch {
@@ -515,7 +545,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     createAvatar(player: PlayerView, isLocal: boolean) {
-      const container = this.add.container(player.x * 1000, player.y * 620);
+      const container = this.add.container(player.x * 1000, player.y * 620 + 22)
+        .setAlpha(0)
+        .setScale(0.72);
 
       const shadow = this.add.graphics();
       shadow.fillStyle(0x080706, 0.62);
@@ -656,8 +688,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
           this.playerObjects.delete(id);
         }
       }
-      for (const player of players) {
+      players.forEach((player, index) => {
         let object = this.playerObjects.get(player.id);
+        const isNewArrival = !object;
         if (!object) {
           object = this.createAvatar(player, player.id === localId);
           this.playerObjects.set(player.id, object);
@@ -667,14 +700,29 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
         object.setDepth(Math.round(targetY * 2));
-        this.tweens.add({
-          targets: object,
-          x: targetX,
-          y: targetY,
-          duration: player.id === localId ? 300 : 180,
-          ease: "Sine.Out",
-        });
-      }
+
+        if (isNewArrival) {
+          this.tweens.add({
+            targets: object,
+            x: targetX,
+            y: targetY,
+            alpha: 1,
+            scaleX: 1,
+            scaleY: 1,
+            delay: Math.min(index * 95, 380),
+            duration: 660,
+            ease: "Back.easeOut",
+          });
+        } else {
+          this.tweens.add({
+            targets: object,
+            x: targetX,
+            y: targetY,
+            duration: player.id === localId ? 300 : 180,
+            ease: "Sine.Out",
+          });
+        }
+      });
     }
 
     moveTo(x: number, y: number) {
