@@ -75,7 +75,8 @@ export async function POST(request: NextRequest) {
       roomJoin: true,
       room: CASTLE_ROOM,
       canSubscribe: true,
-      canPublish: false,
+      canPublish: true,
+      canPublishSources: ["microphone"] as any,
       canPublishData: true,
       canUpdateOwnMetadata: false,
     });
