@@ -86,7 +86,7 @@ const CAMERA_ZONES: CameraZone[] = [
   { id: "staircase", label: "Lépcső", x: 332, y: 199, zoom: 1.8 },
 ];
 
-function loadScript(src: string, globalName: "Phaser" | "Colyseus") {
+function loadScript(src: string, globalName: "Phaser") {
   return new Promise<void>((resolve, reject) => {
     if (typeof window !== "undefined" && window[globalName]) {
       resolve();
@@ -757,7 +757,7 @@ export default function CastleLobby() {
         : "Csak hallgatózom";
       return {
         id,
-        name: (typeof raw?.name === "string" ? raw.name : fallbackName).replace(/[\\u0000-\\u001f<>]/g, "").trim().slice(0, 22) || "vendég",
+        name: (typeof raw?.name === "string" ? raw.name : fallbackName).replace(/[\x00-\x1F<>]/g, "").trim().slice(0, 22) || "vendég",
         x: Number.isFinite(rawX) ? Math.min(0.91, Math.max(0.09, rawX)) : 0.5,
         y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.83,
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
