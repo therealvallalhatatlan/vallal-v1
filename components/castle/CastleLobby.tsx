@@ -24,6 +24,7 @@ import {
   ZoomOut,
   X,
 } from "lucide-react";
+import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind } from "livekit-client";
 import "./CastleLobby.css";
 
 type PlayerView = {
@@ -64,13 +65,10 @@ type ScenePort = {
 declare global {
   interface Window {
     Phaser?: any;
-    Colyseus?: any;
   }
 }
 
 const PHASER_CDN = "https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js";
-const COLYSEUS_CDN = "https://unpkg.com/@colyseus/sdk@0.18.10/dist/colyseus.js";
-const COLYSEUS_URL = process.env.NEXT_PUBLIC_COLYSEUS_URL?.trim();
 
 const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] = [
   { id: "living-room", name: "Nappali", subtitle: "Kanapék · beszélgetés", marker: "01" },
@@ -86,19 +84,6 @@ const CAMERA_ZONES: CameraZone[] = [
   { id: "cart", label: "Bevásárlókocsi", x: 469, y: 520, zoom: 2.2 },
   { id: "fireplace", label: "Kandalló", x: 898, y: 283, zoom: 2.05 },
   { id: "staircase", label: "Lépcső", x: 332, y: 199, zoom: 1.8 },
-];
-
-const DEMO_PLAYERS: PlayerView[] = [
-  { id: "demo-01", name: "későnkelő", x: 0.35, y: 0.78, avatarSeed: 1, status: "Csak hallgatózom" },
-  { id: "demo-02", name: "szilvalekvár", x: 0.68, y: 0.76, avatarSeed: 2, status: "Beszélgetnék" },
-  { id: "demo-03", name: "holdjáró", x: 0.43, y: 0.66, avatarSeed: 3, status: "AFK" },
-  { id: "demo-04", name: "nulladik vendég", x: 0.59, y: 0.67, avatarSeed: 4, status: "Beszélgetnék" },
-];
-
-const DEMO_MESSAGES: ChatMessage[] = [
-  { id: "m1", name: "későnkelő", text: "Ez a lépcső mindig ilyen hosszú volt?", at: Date.now() - 180000 },
-  { id: "m2", name: "szilvalekvár", text: "A kandalló legalább működik.", at: Date.now() - 95000 },
-  { id: "m3", name: "holdjáró", text: "Én még körülnézek egy kicsit.", at: Date.now() - 42000 },
 ];
 
 function loadScript(src: string, globalName: "Phaser" | "Colyseus") {
@@ -602,7 +587,7 @@ export default function CastleLobby() {
   const [players, setPlayers] = useState<PlayerView[]>([]);
   const [localId, setLocalId] = useState<string | null>(null);
   const [tab, setTab] = useState<"rooms" | "people" | "chat">("rooms");
-  const [messages, setMessages] = useState<ChatMessage[]>(DEMO_MESSAGES);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
   const [presenceStatus, setPresenceStatus] = useState("Csak hallgatózom");
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
@@ -691,10 +676,14 @@ export default function CastleLobby() {
             scene.syncPlayers(playersRef.current, localIdRef.current);
           },
           (x, y) => {
+            const playerId = localIdRef.current;
+            setPlayers((current) => current.map((player) => player.id === playerId ? { ...player, x, y } : player));
             const activeRoom = roomRef.current;
-            if (activeRoom) activeRoom.send("move", { x, y });
-            else {
-              setPlayers((current) => current.map((player) => player.id === "local-guest" ? { ...player, x, y } : player));
+            if (activeRoom && playerId) {
+              const packet = new TextEncoder().encode(JSON.stringify({ type: "move", x, y }));
+              void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.LOSSY).catch((error: unknown) => {
+                console.warn("[castle] Could not publish movement.", error);
+              });
             }
           },
           (roomKey) => {
@@ -749,71 +738,182 @@ export default function CastleLobby() {
   useEffect(() => {
     if (!nickname || nameModal) return;
     let cancelled = false;
+    let activeRoom: LiveKitRoom | null = null;
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const allowedStatuses = ["Beszélgetnék", "Csak hallgatózom", "AFK"];
+
+    function normalisePlayer(id: string, raw: any, fallbackName = "vendég"): PlayerView {
+      const rawX = Number(raw?.x);
+      const rawY = Number(raw?.y);
+      const rawSeed = Number(raw?.avatarSeed);
+      const status = typeof raw?.status === "string" && allowedStatuses.includes(raw.status)
+        ? raw.status
+        : "Csak hallgatózom";
+      return {
+        id,
+        name: (typeof raw?.name === "string" ? raw.name : fallbackName).replace(/[\\u0000-\\u001f<>]/g, "").trim().slice(0, 22) || "vendég",
+        x: Number.isFinite(rawX) ? Math.min(0.91, Math.max(0.09, rawX)) : 0.5,
+        y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.83,
+        avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
+        status,
+      };
+    }
 
     async function connect() {
-      if (!COLYSEUS_URL) {
-        setStatus("demo");
-        setLocalId("local-guest");
-        setPlayers([{ id: "local-guest", name: nickname, x: 0.5, y: 0.83, avatarSeed: 0, status: presenceStatus }, ...DEMO_PLAYERS]);
-        pushNotice("Próbaüzem: a közös multiplayer szerver még nincs csatlakoztatva. A többi figura bemutató szereplő.", "info");
-        return;
-      }
-
       try {
-        await loadScript(COLYSEUS_CDN, "Colyseus");
-        if (cancelled) return;
-        if (!window.Colyseus?.Client) throw new Error("A Colyseus SDK nem érhető el.");
-        const client = new window.Colyseus.Client(COLYSEUS_URL);
-        const room = await client.joinOrCreate("castle_foyer", {
-          name: nickname,
-          avatarSeed: Math.floor(Math.random() * 5),
+        const response = await fetch("/api/castle/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ displayName: nickname }),
         });
-        if (cancelled) {
-          await room.leave();
-          return;
+        const tokenResult = await response.json().catch(() => ({}));
+        if (!response.ok || !tokenResult.token || !tokenResult.wsUrl) {
+          throw new Error(typeof tokenResult.error === "string" ? tokenResult.error : "A közös kastélykapcsolat nem érhető el.");
         }
-        roomRef.current = room;
-        setLocalId(room.sessionId);
-        setStatus("connected");
+        if (cancelled) return;
 
-        const syncState = (state: any) => {
-          const next: PlayerView[] = [];
-          state.players?.forEach((player: any, id: string) => {
-            next.push({
-              id,
-              name: String(player.name || "vendég"),
-              x: Number(player.x || 0.5),
-              y: Number(player.y || 0.8),
-              avatarSeed: Number(player.avatarSeed || 0),
-              status: String(player.status || "Csak hallgatózom"),
-            });
-          });
-          setPlayers(next);
+        const liveRoom = new LiveKitRoom({ adaptiveStream: false, dynacast: false });
+        activeRoom = liveRoom;
+        roomRef.current = liveRoom;
+
+        let localPlayer: Omit<PlayerView, "id"> = {
+          name: nickname,
+          x: 0.5,
+          y: 0.83,
+          avatarSeed: Math.floor(Math.random() * 5),
+          status: presenceStatus,
         };
 
-        room.onStateChange((state: any) => syncState(state));
-        room.onMessage("chat", (message: any) => {
-          setMessages((current) => [...current, {
-            id: String(message.id || (Date.now() + Math.random())),
-            name: String(message.name || "vendég"),
-            text: String(message.text || "").slice(0, 180),
-            at: Number(message.at || Date.now()),
-          }].slice(-40));
-        });
-        room.onLeave(() => {
-          if (!cancelled) {
-            roomRef.current = null;
-            setStatus("offline");
+        const publish = (message: Record<string, unknown>, kind = DataPacket_Kind.RELIABLE) => {
+          if (!activeRoom || cancelled) return;
+          const packet = encoder.encode(JSON.stringify(message));
+          void activeRoom.localParticipant.publishData(packet, kind).catch((error: unknown) => {
+            console.warn("[castle] LiveKit data publish failed.", error);
+          });
+        };
+        const publishPresence = () => publish({ type: "presence", player: localPlayer });
+
+        const upsertPlayer = (id: string, player: PlayerView) => {
+          setPlayers((current) => current.some((item) => item.id === id)
+            ? current.map((item) => item.id === id ? player : item)
+            : [...current, player]);
+        };
+
+        liveRoom.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: any) => {
+          if (!participant) return;
+          let message: any;
+          try {
+            message = JSON.parse(decoder.decode(payload));
+          } catch {
+            return;
+          }
+          const senderId = String(participant.identity || "");
+          if (!senderId) return;
+
+          if (message?.type === "sync_request") {
+            publishPresence();
+            return;
+          }
+          if (message?.type === "presence" && message.player && typeof message.player === "object") {
+            upsertPlayer(senderId, normalisePlayer(senderId, message.player, participant.name || "vendég"));
+            return;
+          }
+          if (message?.type === "move") {
+            const x = Number(message.x);
+            const y = Number(message.y);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+            setPlayers((current) => current.map((player) => player.id === senderId
+              ? { ...player, x: Math.min(0.91, Math.max(0.09, x)), y: Math.min(0.92, Math.max(0.48, y)) }
+              : player));
+            return;
+          }
+          if (message?.type === "status" && typeof message.status === "string" && allowedStatuses.includes(message.status)) {
+            setPlayers((current) => current.map((player) => player.id === senderId ? { ...player, status: message.status } : player));
+            return;
+          }
+          if (message?.type === "chat" && typeof message.text === "string") {
+            const cleanText = message.text.replace(/[\\u0000-\\u001f<>]/g, "").trim().slice(0, 180);
+            if (!cleanText) return;
+            setMessages((current) => [...current, {
+              id: String(message.id || (senderId + "-" + Date.now())),
+              name: String(participant.name || "vendég").slice(0, 22),
+              text: cleanText,
+              at: Number(message.at) || Date.now(),
+            }].slice(-40));
           }
         });
-        syncState(room.state);
-      } catch (error) {
-        console.warn("[castle] Colyseus connection unavailable", error);
-        if (!cancelled) {
+
+        liveRoom.on(RoomEvent.ParticipantConnected, (participant: any) => {
+          const id = String(participant.identity || "");
+          if (!id) return;
+          upsertPlayer(id, normalisePlayer(id, {
+            name: participant.name || "vendég",
+            x: 0.5,
+            y: 0.83,
+            avatarSeed: 0,
+            status: "Csak hallgatózom",
+          }));
+          publishPresence();
+        });
+
+        liveRoom.on(RoomEvent.ParticipantDisconnected, (participant: any) => {
+          const id = String(participant.identity || "");
+          setPlayers((current) => current.filter((player) => player.id !== id));
+        });
+
+        liveRoom.on(RoomEvent.Disconnected, () => {
+          if (cancelled) return;
+          if (roomRef.current === liveRoom) roomRef.current = null;
           setStatus("offline");
-          setLocalId("local-guest");
-          setPlayers([{ id: "local-guest", name: nickname, x: 0.5, y: 0.83, avatarSeed: 0, status: presenceStatus }, ...DEMO_PLAYERS]);
-          pushNotice("A multiplayer szerver nem elérhető. A lobby helyi próbaüzemben maradt.", "error");
+          setPlayers((current) => current.filter((player) => player.id === liveRoom.localParticipant.identity));
+          pushNotice("A kapcsolat megszakadt. Frissítsd az oldalt az újbóli csatlakozáshoz.", "error");
+        });
+
+        await liveRoom.connect(tokenResult.wsUrl, tokenResult.token);
+        if (cancelled) {
+          liveRoom.disconnect();
+          return;
+        }
+
+        const localId = liveRoom.localParticipant.identity;
+        setLocalId(localId);
+        setStatus("connected");
+        setPlayers([normalisePlayer(localId, localPlayer, nickname)]);
+
+        for (const participant of liveRoom.remoteParticipants.values()) {
+          const id = String(participant.identity || "");
+          if (!id) continue;
+          upsertPlayer(id, normalisePlayer(id, {
+            name: participant.name || "vendég",
+            x: 0.5,
+            y: 0.83,
+            avatarSeed: 0,
+            status: "Csak hallgatózom",
+          }));
+        }
+
+        publishPresence();
+        publish({ type: "sync_request" });
+      } catch (error) {
+        console.warn("[castle] LiveKit connection unavailable", error);
+        if (!cancelled) {
+          if (activeRoom) activeRoom.disconnect();
+          if (roomRef.current === activeRoom) roomRef.current = null;
+          const localId = "local-guest";
+          setStatus("offline");
+          setLocalId(localId);
+          setPlayers([{
+            id: localId,
+            name: nickname,
+            x: 0.5,
+            y: 0.83,
+            avatarSeed: 0,
+            status: presenceStatus,
+          }]);
+          pushNotice(error instanceof Error ? error.message : "A közös multiplayer kapcsolat nem érhető el.", "error");
         }
       }
     }
@@ -822,10 +922,8 @@ export default function CastleLobby() {
 
     return () => {
       cancelled = true;
-      if (roomRef.current) {
-        void roomRef.current.leave();
-        roomRef.current = null;
-      }
+      if (activeRoom) activeRoom.disconnect();
+      if (roomRef.current === activeRoom) roomRef.current = null;
     };
   }, [nickname, nameModal]);
 
@@ -844,15 +942,30 @@ export default function CastleLobby() {
 
   const sendChat = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const clean = chatText.trim().replace(/[\u0000-\u001f]/g, "").slice(0, 180);
-    if (!clean || status !== "connected" || !roomRef.current) return;
-    roomRef.current.send("chat", { text: clean });
+    const clean = chatText.trim().replace(/[\\u0000-\\u001f<>]/g, "").slice(0, 180);
+    const activeRoom = roomRef.current;
+    if (!clean || status !== "connected" || !activeRoom) return;
+    const at = Date.now();
+    const id = String(localIdRef.current || "guest") + "-" + at;
+    const packet = new TextEncoder().encode(JSON.stringify({ type: "chat", id, text: clean, at }));
+    void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+      console.warn("[castle] Could not send chat message.", error);
+    });
+    setMessages((current) => [...current, { id, name: nickname || "vendég", text: clean, at }].slice(-40));
     setChatText("");
-  }, [chatText, status]);
+  }, [chatText, nickname, status]);
 
   const updatePresence = useCallback((value: string) => {
     setPresenceStatus(value);
-    if (roomRef.current) roomRef.current.send("status", { status: value });
+    const playerId = localIdRef.current;
+    if (playerId) setPlayers((current) => current.map((player) => player.id === playerId ? { ...player, status: value } : player));
+    const activeRoom = roomRef.current;
+    if (activeRoom) {
+      const packet = new TextEncoder().encode(JSON.stringify({ type: "status", status: value }));
+      void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+        console.warn("[castle] Could not update presence status.", error);
+      });
+    }
   }, []);
 
   const rename = useCallback(() => {
@@ -885,7 +998,7 @@ export default function CastleLobby() {
         <div className="castle-top-meta">
           <span className={"castle-connection-dot " + status} />
           <span>{statusLabel}</span>
-          <b>{status === "connected" ? playerCount : "DEMO"}</b>
+          <b>{status === "connected" ? playerCount : status === "loading" ? "…" : "HELYI"}</b>
           <time>{clock}</time>
         </div>
         <button className="castle-icon-button" type="button" onClick={() => setSettingsOpen((value) => !value)} aria-label="Beállítások"><Settings2 size={17} /></button>
