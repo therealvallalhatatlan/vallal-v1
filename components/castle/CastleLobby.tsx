@@ -563,7 +563,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       shadow.fillEllipse(0, 66, isLocal ? 82 : 68, 23);
       container.add(shadow);
 
-      const label = this.add.text(0, -98, player.name.slice(0, 18), {
+      const label = this.add.text(0, -70, player.name.slice(0, 18), {
         fontFamily: "Arial, sans-serif",
         fontSize: "11px",
         color: isLocal ? "#ffe0aa" : "#fff8ed",
@@ -596,7 +596,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const addSprite = () => {
         if (!container.active || container.getData("characterSpriteKey") !== styleKey || !this.textures.exists(styleKey)) return;
         const characterSprite = this.add.image(0, 72, styleKey)
-          .setOrigin(0.5, 186 / 256)
+          .setOrigin(0.5, 150 / 256)
           .setDisplaySize(100, 200);
         // Keep the shadow behind the rabbit and the name label above the ears.
         container.addAt(characterSprite, 1);
@@ -650,7 +650,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
           return p;
         };
 
-        for (let y = 108; y <= 185; y += 1) {
+        for (let y = 108; y <= 149; y += 1) {
           for (let x = 8; x < 120; x += 1) {
             const index = (y * canvas.width + x) * 4;
             if (pixels[index + 3] < 20) continue;
@@ -726,7 +726,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         context.restore();
 
         this.textures.addCanvas(textureKey, canvas);
-        const avatarImage = this.add.image(0, -97, textureKey).setDisplaySize(33, 33);
+        const avatarImage = this.add.image(0, 3, textureKey).setDisplaySize(33, 33);
         container.add(avatarImage);
         container.setData("avatarImage", avatarImage);
         container.setData("avatarTextureKey", textureKey);
