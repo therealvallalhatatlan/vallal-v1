@@ -34,22 +34,17 @@ import {
   X,
 } from "lucide-react";
 import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-client";
-import { RABBIT_CHARACTER_SPRITES } from "@/lib/castle/rabbit-character-sprites";
+// Animal head artwork is rendered as inline SVG so every ear style stays crisp at every zoom level.
 import "./CastleLobby.css";
 
 type PresenceStatus = "Beszélgetnék" | "Csak figyelek" | "Távol vagyok";
-type CharacterType = "male" | "female";
+type AnimalHeadType = "rabbit" | "pig" | "fox" | "wolf";
 
-const DEFAULT_OUTFIT_COLOR = "#b9a489";
-const OUTFIT_COLORS = [
-  { name: "Homok", value: "#b9a489" },
-  { name: "Olajzöld", value: "#68715b" },
-  { name: "Rozsdabarna", value: "#895844" },
-  { name: "Bordó", value: "#70454a" },
-  { name: "Éjkék", value: "#465568" },
-  { name: "Antracit", value: "#55514c" },
-  { name: "Fenyő", value: "#4f6257" },
-  { name: "Krémszín", value: "#d0c3aa" },
+const ANIMAL_HEAD_OPTIONS: { value: AnimalHeadType; label: string; subtitle: string }[] = [
+  { value: "rabbit", label: "Nyúl", subtitle: "Hosszú fülek" },
+  { value: "pig", label: "Malac", subtitle: "Lekonyuló fülek" },
+  { value: "fox", label: "Róka", subtitle: "Hegyes fülek" },
+  { value: "wolf", label: "Farkas", subtitle: "Szürke, hegyes fülek" },
 ];
 
 type PlayerView = {
@@ -59,8 +54,7 @@ type PlayerView = {
   y: number;
   avatarSeed: number;
   avatarUrl?: string;
-  characterType: CharacterType;
-  outfitColor: string;
+  headType: AnimalHeadType;
   status: string;
 };
 
@@ -190,30 +184,93 @@ function getLocalAvatarUrl() {
   }
 }
 
-function getLocalCharacterType(): CharacterType {
+function getLocalHeadType(): AnimalHeadType {
   try {
-    return window.localStorage.getItem("vh_castle_character_type") === "female" ? "female" : "male";
+    const value = window.localStorage.getItem("vh_castle_head_type");
+    return value === "pig" || value === "fox" || value === "wolf" ? value : "rabbit";
   } catch {
-    return "male";
+    return "rabbit";
   }
 }
 
-function getLocalOutfitColor() {
-  try {
-    const value = window.localStorage.getItem("vh_castle_outfit_color") || DEFAULT_OUTFIT_COLOR;
-    return /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULT_OUTFIT_COLOR;
-  } catch {
-    return DEFAULT_OUTFIT_COLOR;
-  }
+function isSafeAnimalHeadType(value: unknown): value is AnimalHeadType {
+  return value === "rabbit" || value === "pig" || value === "fox" || value === "wolf";
 }
 
-function isSafeOutfitColor(value: unknown): value is string {
-  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+function animalHeadSvg(type: AnimalHeadType) {
+  const earShapes: Record<AnimalHeadType, string> = {
+    rabbit: `
+      <path d="M82 124 C67 100 63 58 74 23 C79 7 94 9 100 25 C111 54 111 91 115 126 Z" fill="url(#fur)" stroke="#5b4732" stroke-width="5"/>
+      <path d="M86 111 C75 83 77 48 84 28 C88 19 94 24 97 33 C105 62 103 91 107 113 Z" fill="url(#innerEar)" opacity=".92"/>
+      <path d="M141 126 C145 91 145 54 156 25 C162 9 177 7 182 23 C193 58 189 100 174 124 Z" fill="url(#fur)" stroke="#5b4732" stroke-width="5"/>
+      <path d="M149 113 C153 91 151 62 159 33 C162 24 168 19 172 28 C179 48 181 83 170 111 Z" fill="url(#innerEar)" opacity=".92"/>
+    `,
+    pig: `
+      <path d="M91 126 C70 118 46 99 37 75 C31 56 41 43 59 50 C85 60 103 87 116 126 Z" fill="url(#pigFur)" stroke="#704942" stroke-width="5"/>
+      <path d="M91 111 C72 97 55 79 51 64 C49 57 55 56 64 61 C82 72 97 93 107 117 Z" fill="#d89b98" opacity=".92"/>
+      <path d="M165 126 C178 87 196 60 222 50 C240 43 250 56 244 75 C235 99 211 118 190 126 Z" fill="url(#pigFur)" stroke="#704942" stroke-width="5"/>
+      <path d="M149 117 C159 93 174 72 192 61 C201 56 207 57 205 64 C201 79 184 97 165 111 Z" fill="#d89b98" opacity=".92"/>
+    `,
+    fox: `
+      <path d="M74 130 L54 45 C50 26 65 18 80 32 C101 50 111 91 117 129 Z" fill="url(#foxFur)" stroke="#69391f" stroke-width="5"/>
+      <path d="M77 111 L65 50 C63 42 70 41 78 50 C93 67 102 91 108 118 Z" fill="#f3d9b8" opacity=".95"/>
+      <path d="M139 129 C145 91 155 50 176 32 C191 18 206 26 202 45 L182 130 Z" fill="url(#foxFur)" stroke="#69391f" stroke-width="5"/>
+      <path d="M148 118 C154 91 163 67 178 50 C186 41 193 42 191 50 L179 111 Z" fill="#f3d9b8" opacity=".95"/>
+    `,
+    wolf: `
+      <path d="M73 132 L57 51 C52 28 68 13 84 31 C101 50 110 89 117 130 Z" fill="url(#wolfFur)" stroke="#363a3c" stroke-width="5"/>
+      <path d="M78 112 L66 55 C64 44 72 42 80 53 C94 70 103 96 108 119 Z" fill="#d1c6b7" opacity=".9"/>
+      <path d="M139 130 C146 89 155 50 172 31 C188 13 204 28 199 51 L183 132 Z" fill="url(#wolfFur)" stroke="#363a3c" stroke-width="5"/>
+      <path d="M148 119 C153 96 162 70 176 53 C184 42 192 44 190 55 L178 112 Z" fill="#d1c6b7" opacity=".9"/>
+      <path d="M65 67 L79 80 L73 92 M191 67 L177 80 L183 92" fill="none" stroke="#e3ddd1" stroke-width="4" stroke-linecap="round"/>
+    `,
+  };
+  const headFill = type === "pig" ? "url(#pigFur)" : type === "fox" ? "url(#foxFur)" : type === "wolf" ? "url(#wolfFur)" : "url(#fur)";
+  const furTufts = type === "fox"
+    ? '<path d="M57 149 L43 137 L59 131 L46 119 L72 120 M199 149 L213 137 L197 131 L210 119 L184 120" fill="#ba602e" stroke="#733b20" stroke-width="3" stroke-linejoin="round"/>'
+    : type === "wolf"
+      ? '<path d="M58 151 L41 135 L60 133 L47 118 L75 125 M198 151 L215 135 L196 133 L209 118 L181 125" fill="#65696b" stroke="#363a3c" stroke-width="3" stroke-linejoin="round"/>'
+      : '<path d="M62 152 Q55 133 72 119 Q93 106 111 112 Q128 98 145 112 Q166 106 184 119 Q201 133 194 152" fill="none" stroke="#dfc7a2" stroke-width="4" opacity=".7"/>';
+  const pigSnout = type === "pig"
+    ? '<ellipse cx="128" cy="106" rx="25" ry="17" fill="#d38f8b" stroke="#754a43" stroke-width="4"/><ellipse cx="119" cy="106" rx="3.5" ry="6" fill="#5c3835"/><ellipse cx="137" cy="106" rx="3.5" ry="6" fill="#5c3835"/>'
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8c2a0"/><stop offset=".48" stop-color="#9f8464"/><stop offset="1" stop-color="#5a4939"/></linearGradient>
+      <linearGradient id="innerEar" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e6b3a5"/><stop offset="1" stop-color="#a96e66"/></linearGradient>
+      <linearGradient id="pigFur" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4b2aa"/><stop offset=".55" stop-color="#b77e78"/><stop offset="1" stop-color="#704b47"/></linearGradient>
+      <linearGradient id="foxFur" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ef9a4e"/><stop offset=".5" stop-color="#b85d2d"/><stop offset="1" stop-color="#66351f"/></linearGradient>
+      <linearGradient id="wolfFur" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9b9b2"/><stop offset=".48" stop-color="#6c7070"/><stop offset="1" stop-color="#36393a"/></linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0d7a4"/><stop offset=".22" stop-color="#9d7542"/><stop offset=".5" stop-color="#ddbb7d"/><stop offset=".74" stop-color="#694a2c"/><stop offset="1" stop-color="#d4b37b"/></linearGradient>
+      <linearGradient id="brassDark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#493321"/><stop offset=".5" stop-color="#c5a06a"/><stop offset="1" stop-color="#352519"/></linearGradient>
+      <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="3"/></filter>
+    </defs>
+    <ellipse cx="128" cy="228" rx="68" ry="13" fill="#000" opacity=".25" filter="url(#shadow)"/>
+    ${earShapes[type]}
+    <path d="M53 158 C48 131 68 115 91 112 C106 100 149 100 165 112 C189 115 208 132 203 158 L195 199 C183 220 157 235 128 237 C99 235 73 220 61 199 Z" fill="${headFill}" stroke="#493a2d" stroke-width="5"/>
+    ${furTufts}
+    <path d="M69 176 Q75 147 96 137 M187 176 Q181 147 160 137" fill="none" stroke="#f0d9b6" stroke-width="3" opacity=".45"/>
+    ${pigSnout}
+    <circle cx="128" cy="163" r="61" fill="url(#brassDark)" stroke="#3b291a" stroke-width="5"/>
+    <circle cx="128" cy="163" r="54" fill="url(#brass)" stroke="#e5c28b" stroke-width="2.5"/>
+    <circle cx="128" cy="163" r="46" fill="#0b0b09" stroke="#594126" stroke-width="4"/>
+    <circle cx="128" cy="163" r="41.5" fill="#080908" stroke="#f0d7a8" stroke-width="1.5" opacity=".95"/>
+    <circle cx="128" cy="163" r="50" fill="none" stroke="#5a4228" stroke-width="1" opacity=".8"/>
+    <g fill="#e9c88f" stroke="#51391f" stroke-width="1.8">
+      <circle cx="128" cy="110" r="3.2"/><circle cx="128" cy="216" r="3.2"/>
+      <circle cx="75" cy="163" r="3.2"/><circle cx="181" cy="163" r="3.2"/>
+      <circle cx="90.5" cy="125.5" r="2.4"/><circle cx="165.5" cy="125.5" r="2.4"/>
+      <circle cx="90.5" cy="200.5" r="2.4"/><circle cx="165.5" cy="200.5" r="2.4"/>
+    </g>
+    <g fill="url(#brassDark)" stroke="#d8b77c" stroke-width="2">
+      <rect x="61" y="146" width="14" height="34" rx="4"/><rect x="181" y="146" width="14" height="34" rx="4"/>
+    </g>
+    <path d="M89 118 Q128 101 167 118" fill="none" stroke="#fff1d2" stroke-width="2" opacity=".35"/>
+  </svg>`;
 }
 
-function phaserColor(value: string) {
-  const clean = isSafeOutfitColor(value) ? value.slice(1) : DEFAULT_OUTFIT_COLOR.slice(1);
-  return Number.parseInt(clean, 16);
+function animalHeadDataUri(type: AnimalHeadType) {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(animalHeadSvg(type));
 }
 
 function getLocalAvatarDeleteToken() {
@@ -563,7 +620,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       shadow.fillEllipse(0, 66, isLocal ? 82 : 68, 23);
       container.add(shadow);
 
-      const label = this.add.text(0, -70, player.name.slice(0, 18), {
+      const label = this.add.text(0, -62, player.name.slice(0, 18), {
         fontFamily: "Arial, sans-serif",
         fontSize: "11px",
         color: isLocal ? "#ffe0aa" : "#fff8ed",
@@ -575,114 +632,53 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       container.add(label);
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
-      container.setData("characterSpriteKey", "");
-      container.setData("characterKey", player.characterType + ":" + player.outfitColor);
+      container.setData("headSpriteKey", "");
+      container.setData("headKey", player.headType);
       this.world.add(container);
       return container;
     }
 
     loadCharacterSprite(player: PlayerView, container: any) {
-      const characterType: CharacterType = player.characterType === "female" ? "female" : "male";
-      const assetKey = characterType === "female" ? "girl" : "boy";
-      const outfitColor = isSafeOutfitColor(player.outfitColor) ? player.outfitColor.toLowerCase() : DEFAULT_OUTFIT_COLOR;
-      const styleKey = "castle-rabbit-" + assetKey + "-" + outfitColor.slice(1);
-      if (container.getData("characterSpriteKey") === styleKey) return;
+      const headType: AnimalHeadType = isSafeAnimalHeadType(player.headType) ? player.headType : "rabbit";
+      const textureKey = "castle-animal-head-" + headType;
+      if (container.getData("headSpriteKey") === textureKey) return;
 
-      container.setData("characterSpriteKey", styleKey);
+      container.setData("headSpriteKey", textureKey);
       const previousSprite = container.getData("characterSprite");
       if (previousSprite) previousSprite.destroy();
       container.setData("characterSprite", null);
 
       const addSprite = () => {
-        if (!container.active || container.getData("characterSpriteKey") !== styleKey || !this.textures.exists(styleKey)) return;
-        const characterSprite = this.add.image(0, 72, styleKey)
-          .setOrigin(0.5, 150 / 256)
-          .setDisplaySize(100, 200);
-        // Keep the shadow behind the rabbit and the name label above the ears.
-        container.addAt(characterSprite, 1);
-        container.setData("characterSprite", characterSprite);
+        if (!container.active || container.getData("headSpriteKey") !== textureKey || !this.textures.exists(textureKey)) return;
+        const headSprite = this.add.image(0, 72, textureKey)
+          .setOrigin(0.5, 1)
+          .setDisplaySize(110, 110);
+        container.addAt(headSprite, 1);
+        container.setData("characterSprite", headSprite);
       };
 
-      if (this.textures.exists(styleKey)) {
+      if (this.textures.exists(textureKey)) {
         addSprite();
         return;
       }
 
       const image = new Image();
       image.onload = () => {
-        if (!container.active || container.getData("characterSpriteKey") !== styleKey) return;
+        if (!container.active || container.getData("headSpriteKey") !== textureKey) return;
         const canvas = document.createElement("canvas");
-        canvas.width = 128;
+        canvas.width = 256;
         canvas.height = 256;
         const context = canvas.getContext("2d");
         if (!context) return;
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-        // Recolour the suit and trousers while retaining folds, seams, highlights and shadows.
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-        const pixels = imageData.data;
-        const target = Number.parseInt(outfitColor.slice(1), 16);
-        const targetR = (target >> 16) & 255;
-        const targetG = (target >> 8) & 255;
-        const targetB = target & 255;
-        const targetMax = Math.max(targetR, targetG, targetB) / 255;
-        const targetMin = Math.min(targetR, targetG, targetB) / 255;
-        const targetDelta = targetMax - targetMin;
-        let targetHue = 0;
-        if (targetDelta > 0) {
-          if (targetMax === targetR / 255) targetHue = ((targetG - targetB) / 255 / targetDelta) % 6;
-          else if (targetMax === targetG / 255) targetHue = (targetB - targetR) / 255 / targetDelta + 2;
-          else targetHue = (targetR - targetG) / 255 / targetDelta + 4;
-          targetHue *= 60;
-          if (targetHue < 0) targetHue += 360;
-        }
-        const targetLightness = (targetMax + targetMin) / 2;
-        const targetSaturation = targetDelta === 0 ? 0 : targetDelta / (1 - Math.abs(2 * targetLightness - 1));
-
-        const hueToRgb = (p: number, q: number, t: number) => {
-          let value = t;
-          if (value < 0) value += 1;
-          if (value > 1) value -= 1;
-          if (value < 1 / 6) return p + (q - p) * 6 * value;
-          if (value < 1 / 2) return q;
-          if (value < 2 / 3) return p + (q - p) * (2 / 3 - value) * 6;
-          return p;
-        };
-
-        for (let y = 108; y <= 149; y += 1) {
-          for (let x = 8; x < 120; x += 1) {
-            const index = (y * canvas.width + x) * 4;
-            if (pixels[index + 3] < 20) continue;
-            const r = pixels[index] / 255;
-            const g = pixels[index + 1] / 255;
-            const b = pixels[index + 2] / 255;
-            const max = Math.max(r, g, b);
-            const min = Math.min(r, g, b);
-            const delta = max - min;
-            const lightness = (max + min) / 2;
-            if (delta < 0.055 || lightness < 0.09 || lightness > 0.88) continue;
-
-            const saturation = delta / (1 - Math.abs(2 * lightness - 1));
-            if (saturation < 0.12) continue;
-            const q = lightness < 0.5
-              ? lightness * (1 + targetSaturation)
-              : lightness + targetSaturation - lightness * targetSaturation;
-            const p = 2 * lightness - q;
-            const hue = targetHue / 360;
-            pixels[index] = Math.round(hueToRgb(p, q, hue + 1 / 3) * 255);
-            pixels[index + 1] = Math.round(hueToRgb(p, q, hue) * 255);
-            pixels[index + 2] = Math.round(hueToRgb(p, q, hue - 1 / 3) * 255);
-          }
-        }
-        context.putImageData(imageData, 0, 0);
-        if (!this.textures.exists(styleKey)) this.textures.addCanvas(styleKey, canvas);
+        if (!this.textures.exists(textureKey)) this.textures.addCanvas(textureKey, canvas);
         addSprite();
       };
       image.onerror = () => {
-        console.warn("[castle] Could not load rabbit character sprite:", assetKey);
+        console.warn("[castle] Could not render animal head:", headType);
       };
-      image.src = RABBIT_CHARACTER_SPRITES[assetKey];
+      image.src = animalHeadDataUri(headType);
     }
 
     loadAvatarTexture(player: PlayerView, container: any) {
@@ -726,7 +722,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         context.restore();
 
         this.textures.addCanvas(textureKey, canvas);
-        const avatarImage = this.add.image(0, 3, textureKey).setDisplaySize(33, 33);
+        const avatarImage = this.add.image(0, 32, textureKey).setDisplaySize(38, 38);
         container.add(avatarImage);
         container.setData("avatarImage", avatarImage);
         container.setData("avatarTextureKey", textureKey);
@@ -749,8 +745,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       }
       for (const player of players) {
         let object = this.playerObjects.get(player.id);
-        const characterKey = player.characterType + ":" + player.outfitColor;
-        if (object && object.getData("characterKey") !== characterKey) {
+        const headKey = player.headType;
+        if (object && object.getData("headKey") !== headKey) {
           const oldTextureKey = object.getData("avatarTextureKey");
           if (oldTextureKey && this.textures.exists(oldTextureKey)) this.textures.remove(oldTextureKey);
           object.destroy(true);
@@ -830,8 +826,7 @@ export default function CastleLobby() {
   const [nickname, setNickname] = useState("");
   const [nicknameInput, setNicknameInput] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
-  const [characterType, setCharacterType] = useState<CharacterType>("male");
-  const [outfitColor, setOutfitColor] = useState(DEFAULT_OUTFIT_COLOR);
+  const [headType, setHeadType] = useState<AnimalHeadType>("rabbit");
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarActionsOpen, setAvatarActionsOpen] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState("");
@@ -1010,8 +1005,7 @@ export default function CastleLobby() {
     setNickname(initial);
     setNicknameInput(initial);
     setAvatarUrl(getLocalAvatarUrl());
-    setCharacterType(getLocalCharacterType());
-    setOutfitColor(getLocalOutfitColor());
+    setHeadType(getLocalHeadType());
     setNameModal(!saved);
     const updateClock = () => setClock(new Intl.DateTimeFormat("hu-HU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" }).format(new Date()));
     updateClock();
@@ -1120,8 +1114,7 @@ export default function CastleLobby() {
         y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.83,
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
         avatarUrl: isSafeAvatarUrl(raw?.avatarUrl) ? raw.avatarUrl : undefined,
-        characterType: raw?.characterType === "female" ? "female" : "male",
-        outfitColor: isSafeOutfitColor(raw?.outfitColor) ? raw.outfitColor : DEFAULT_OUTFIT_COLOR,
+        headType: isSafeAnimalHeadType(raw?.headType) ? raw.headType : "rabbit",
         status,
       };
     }
@@ -1150,8 +1143,7 @@ export default function CastleLobby() {
           y: 0.83,
           avatarSeed: Math.floor(Math.random() * 5),
           avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
-          characterType,
-          outfitColor,
+          headType,
           status: "Csak figyelek",
         };
 
@@ -1167,7 +1159,7 @@ export default function CastleLobby() {
           publish({
             type: "presence",
             player: current
-              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, characterType: current.characterType, outfitColor: current.outfitColor, status: current.status }
+              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, headType: current.headType, status: current.status }
               : localPlayer,
           });
         };
@@ -1225,10 +1217,9 @@ export default function CastleLobby() {
             return;
           }
           if (message?.type === "character") {
-            const nextCharacterType: CharacterType = message.characterType === "female" ? "female" : "male";
-            const nextOutfitColor = isSafeOutfitColor(message.outfitColor) ? message.outfitColor : DEFAULT_OUTFIT_COLOR;
+            const nextHeadType: AnimalHeadType = isSafeAnimalHeadType(message.headType) ? message.headType : "rabbit";
             setPlayers((current) => current.map((player) => player.id === senderId
-              ? { ...player, characterType: nextCharacterType, outfitColor: nextOutfitColor }
+              ? { ...player, headType: nextHeadType }
               : player));
             return;
           }
@@ -1327,8 +1318,7 @@ export default function CastleLobby() {
             y: 0.83,
             avatarSeed: 0,
             avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
-            characterType,
-            outfitColor,
+            headType,
             status: "Csak figyelek",
           };
           localPlayerRef.current = localPlayer;
@@ -1348,33 +1338,29 @@ export default function CastleLobby() {
     };
   }, [nickname, nameModal]);
 
-  const syncCharacterStyle = useCallback((nextType: CharacterType, nextColor: string) => {
-    const safeType: CharacterType = nextType === "female" ? "female" : "male";
-    const safeColor = isSafeOutfitColor(nextColor) ? nextColor.toLowerCase() : DEFAULT_OUTFIT_COLOR;
-    setCharacterType(safeType);
-    setOutfitColor(safeColor);
+  const syncHeadType = useCallback((nextHeadType: AnimalHeadType) => {
+    const safeHeadType: AnimalHeadType = isSafeAnimalHeadType(nextHeadType) ? nextHeadType : "rabbit";
+    setHeadType(safeHeadType);
     try {
-      window.localStorage.setItem("vh_castle_character_type", safeType);
-      window.localStorage.setItem("vh_castle_outfit_color", safeColor);
+      window.localStorage.setItem("vh_castle_head_type", safeHeadType);
     } catch {
-      // The current character remains available for this session.
+      // The current head selection remains available for this session.
     }
 
     const playerId = localIdRef.current;
     const currentPlayer = localPlayerRef.current;
     if (playerId && currentPlayer && currentPlayer.id === playerId) {
-      const updated = { ...currentPlayer, characterType: safeType, outfitColor: safeColor };
+      const updated = { ...currentPlayer, headType: safeHeadType };
       localPlayerRef.current = updated;
       setPlayers((current) => current.map((player) => player.id === playerId ? updated : player));
       const activeRoom = roomRef.current as LiveKitRoom | null;
       if (activeRoom) {
         const packet = new TextEncoder().encode(JSON.stringify({
           type: "character",
-          characterType: safeType,
-          outfitColor: safeColor,
+          headType: safeHeadType,
         }));
         void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
-          console.warn("[castle] Could not publish character options.", error);
+          console.warn("[castle] Could not publish animal head selection.", error);
         });
       }
     }
@@ -1949,44 +1935,25 @@ export default function CastleLobby() {
               <small className="castle-avatar-hint">Kattints az avatárra a profilkép kezeléséhez.</small>
             </div>
 
-            <h2 id="castle-avatar-title">A te nyúlkaraktered</h2>
-            <p>Válassz testmodellt és ruhaszínt. A fotód a maszk teljes arcfelületét kitölti.</p>
+            <h2 id="castle-avatar-title">A te karaktered</h2>
+            <p>A fotód a keretbe kerül. Válassz hozzá állatfejet, a többiek is ezt fogják látni.</p>
 
             <div className="castle-character-setting">
-              <div className="castle-character-setting-heading"><span>TESTMODELL</span><small>VÁLASSZ EGYET</small></div>
-              <div className="castle-character-models" role="group" aria-label="Karaktermodell">
-                <button type="button" className={characterType === "male" ? "castle-character-choice active" : "castle-character-choice"} aria-pressed={characterType === "male"} onClick={() => syncCharacterStyle("male", outfitColor)}>
-                  <img className="castle-character-choice-preview" src={RABBIT_CHARACTER_SPRITES.boy} alt="" />
-                  <span><strong>Fiú modell</strong><small>Szélesebb váll</small></span>
-                  {characterType === "male" ? <CheckCircle2 size={16} /> : null}
-                </button>
-                <button type="button" className={characterType === "female" ? "castle-character-choice active" : "castle-character-choice"} aria-pressed={characterType === "female"} onClick={() => syncCharacterStyle("female", outfitColor)}>
-                  <img className="castle-character-choice-preview" src={RABBIT_CHARACTER_SPRITES.girl} alt="" />
-                  <span><strong>Lány modell</strong><small>Karcsúbb szabás</small></span>
-                  {characterType === "female" ? <CheckCircle2 size={16} /> : null}
-                </button>
-              </div>
-            </div>
-
-            <div className="castle-character-setting">
-              <div className="castle-character-setting-heading"><span>RUHA SZÍNE</span><small>{outfitColor.toUpperCase()}</small></div>
-              <div className="castle-outfit-swatches" role="group" aria-label="Ruhaszín">
-                {OUTFIT_COLORS.map((color) => (
+              <div className="castle-character-setting-heading"><span>FÜL / FEJFORMA</span><small>VÁLASSZ ÁLLATOT</small></div>
+              <div className="castle-character-models castle-animal-head-choices" role="group" aria-label="Állatfej választása">
+                {ANIMAL_HEAD_OPTIONS.map((option) => (
                   <button
-                    key={color.value}
+                    key={option.value}
                     type="button"
-                    className={outfitColor.toLowerCase() === color.value ? "castle-outfit-swatch active" : "castle-outfit-swatch"}
-                    style={{ backgroundColor: color.value }}
-                    aria-label={color.name}
-                    aria-pressed={outfitColor.toLowerCase() === color.value}
-                    title={color.name}
-                    onClick={() => syncCharacterStyle(characterType, color.value)}
-                  />
+                    className={headType === option.value ? "castle-character-choice active" : "castle-character-choice"}
+                    aria-pressed={headType === option.value}
+                    onClick={() => syncHeadType(option.value)}
+                  >
+                    <img className="castle-character-choice-preview" src={animalHeadDataUri(option.value)} alt="" />
+                    <span><strong>{option.label}</strong><small>{option.subtitle}</small></span>
+                    {headType === option.value ? <CheckCircle2 size={16} /> : null}
+                  </button>
                 ))}
-                <label className="castle-custom-color">
-                  <input type="color" value={outfitColor} onChange={(event) => syncCharacterStyle(characterType, event.target.value)} aria-label="Egyedi ruhaszín kiválasztása" />
-                  <span><MoreHorizontal size={17} /></span>
-                </label>
               </div>
             </div>
 
@@ -1994,7 +1961,7 @@ export default function CastleLobby() {
               className="castle-character-save-button"
               type="button"
               onClick={() => {
-                syncCharacterStyle(characterType, outfitColor);
+                syncHeadType(headType);
                 setAvatarActionsOpen(false);
                 setAvatarModalOpen(false);
                 pushNotice("Karaktered mentve.", "success");
