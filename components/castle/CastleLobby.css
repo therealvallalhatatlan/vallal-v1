@@ -1013,3 +1013,9 @@ body:has(.castle-app) {
   .castle-player-identity strong { font-size: 9px; }
   .castle-status-controls button { font-size: 6px; }
 }
+
+/* Reopened dock buttons sit inside a non-interactive game-stage wrapper. */
+.castle-panel-reopen,
+.castle-dock-reopen {
+  pointer-events: auto;
+}
