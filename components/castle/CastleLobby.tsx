@@ -754,8 +754,20 @@ export default function CastleLobby() {
     setAudioEnabled(nextEnabled);
 
     if (nextEnabled) {
-      for (const audio of Object.values(ambienceAudioRef.current)) {
-        void audio.play().catch(() => undefined);
+      const localPlayer = players.find((player) => player.id === localId) || localPlayerRef.current;
+      for (const zone of SOUND_ZONES) {
+        const audio = ambienceAudioRef.current[zone.id];
+        if (!audio) continue;
+
+        const distance = localPlayer
+          ? Math.hypot(localPlayer.x * 1000 - zone.x, localPlayer.y * 620 - zone.y)
+          : Infinity;
+        const proximity = distance < zone.radius ? Math.pow(1 - distance / zone.radius, 1.15) : 0;
+        const targetVolume = Math.min(1, ambienceVolume * zone.gain * proximity);
+
+        audio.volume = targetVolume;
+        if (targetVolume > 0.003) void audio.play().catch(() => undefined);
+        else audio.pause();
       }
       const attachedAudio = audioMountRef.current?.querySelectorAll("audio") || [];
       attachedAudio.forEach((audio) => {
@@ -767,7 +779,7 @@ export default function CastleLobby() {
         audio.volume = 0;
       }
     }
-  }, [audioEnabled]);
+  }, [audioEnabled, players, localId, ambienceVolume]);
 
   const toggleMicrophone = useCallback(async () => {
     const liveRoom = roomRef.current as LiveKitRoom | null;
