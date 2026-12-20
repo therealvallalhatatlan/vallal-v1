@@ -67,6 +67,11 @@
 .castle-game-coordinates { bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,.62), transparent); }
 .castle-phaser-mount { width: 100%; aspect-ratio: 1000 / 620; overflow: hidden; cursor: crosshair; touch-action: pan-y; }
 .castle-phaser-mount canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+.castle-game-error {
+  position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(440px, calc(100% - 32px)); padding: 18px; border: 1px solid rgba(211,167,98,.55);
+  background: rgba(8,10,9,.94); color: #e6dece; font-size: 10px; line-height: 1.65; text-align: center;
+}
 .castle-notice {
   position: absolute; z-index: 5; left: 50%; bottom: 42px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; width: min(520px, calc(100% - 24px));

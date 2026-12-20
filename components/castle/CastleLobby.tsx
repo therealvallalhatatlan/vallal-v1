@@ -441,11 +441,13 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
         object.setDepth(Math.round(targetY * 2));
-        if (player.id === localId) {
-          object.setPosition(targetX, targetY);
-        } else {
-          this.tweens.add({ targets: object, x: targetX, y: targetY, duration: 180, ease: "Sine.Out" });
-        }
+        this.tweens.add({
+          targets: object,
+          x: targetX,
+          y: targetY,
+          duration: player.id === localId ? 300 : 180,
+          ease: "Sine.Out",
+        });
       }
     }
 
@@ -510,6 +512,11 @@ export default function CastleLobby() {
   const [notice, setNotice] = useState("");
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [gameError, setGameError] = useState("");
+  const playersRef = useRef<PlayerView[]>([]);
+  const localIdRef = useRef<string | null>(null);
+  playersRef.current = players;
+  localIdRef.current = localId;
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = status === "connected" ? players.length : players.length;
@@ -539,7 +546,7 @@ export default function CastleLobby() {
           PhaserRuntime,
           (scene) => {
             sceneRef.current = scene;
-            scene.syncPlayers(players, localId);
+            scene.syncPlayers(playersRef.current, localIdRef.current);
           },
           (x, y) => {
             const activeRoom = roomRef.current;
@@ -574,7 +581,10 @@ export default function CastleLobby() {
         });
       } catch (error) {
         console.error("[castle] Phaser bootstrap failed", error);
-        if (!cancelled) setStatus("offline");
+        if (!cancelled) {
+          setStatus("offline");
+          setGameError("A játéktér nem töltődött be. Frissítsd az oldalt, vagy próbáld meg másik böngészőből.");
+        }
       }
     }
 
@@ -741,6 +751,7 @@ export default function CastleLobby() {
           <div className="castle-game-frame">
             <div className="castle-game-topline"><span>LIVE ENVIRONMENT / FOYER_001</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
             <div ref={mountRef} className="castle-phaser-mount" aria-label="Interaktív kastély előcsarnok. Kattints a padlóra a karakter mozgatásához." />
+            {gameError ? <div className="castle-game-error" role="alert">{gameError}</div> : null}
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>23:59:59 — NODE ACTIVE</span></div>
             {notice ? (
               <div className="castle-notice" role="status">
