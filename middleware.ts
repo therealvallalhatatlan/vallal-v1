@@ -216,6 +216,12 @@ export async function middleware(req: NextRequest) {
     });
   }
 
+  // Castle guest tokens are ephemeral connection credentials, not durable write operations.
+  // They must remain available while the site's ordinary write APIs are in READ_ONLY mode.
+  if (pathname === "/api/castle/token" && method === "POST") {
+    return withAttributionCookies(req, NextResponse.next());
+  }
+
   // Stripe/Telegram webhooks are independently authenticated by their own signatures/secrets.
   if (pathname.startsWith("/api/telegram") || pathname.startsWith("/api/stripe")) {
     return withAttributionCookies(req, NextResponse.next());
