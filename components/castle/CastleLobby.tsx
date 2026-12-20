@@ -1927,12 +1927,12 @@ export default function CastleLobby() {
               <div className="castle-character-setting-heading"><span>TESTMODELL</span><small>VÁLASSZ EGYET</small></div>
               <div className="castle-character-models" role="group" aria-label="Karaktermodell">
                 <button type="button" className={characterType === "male" ? "castle-character-choice active" : "castle-character-choice"} aria-pressed={characterType === "male"} onClick={() => syncCharacterStyle("male", outfitColor)}>
-                  <span className="castle-character-choice-icon male"><UserRound size={20} /></span>
+                  <img className="castle-character-choice-preview" src={RABBIT_CHARACTER_SPRITES.boy} alt="" />
                   <span><strong>Fiú modell</strong><small>Szélesebb váll</small></span>
                   {characterType === "male" ? <CheckCircle2 size={16} /> : null}
                 </button>
                 <button type="button" className={characterType === "female" ? "castle-character-choice active" : "castle-character-choice"} aria-pressed={characterType === "female"} onClick={() => syncCharacterStyle("female", outfitColor)}>
-                  <span className="castle-character-choice-icon female"><UserRound size={18} /></span>
+                  <img className="castle-character-choice-preview" src={RABBIT_CHARACTER_SPRITES.girl} alt="" />
                   <span><strong>Lány modell</strong><small>Karcsúbb szabás</small></span>
                   {characterType === "female" ? <CheckCircle2 size={16} /> : null}
                 </button>
