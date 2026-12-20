@@ -563,6 +563,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
       label.setText(name.slice(0, 18));
       label.setColor(isLocal ? "#ffe0aa" : "#f2eee5");
+      const fallback = container.getData("avatarFallback");
+      if (fallback) fallback.setText((name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"));
       const width = label.width + 10;
       const height = label.height + 6;
       const left = -width / 2;
@@ -1014,7 +1016,7 @@ export default function CastleLobby() {
         id,
         name: (typeof raw?.name === "string" ? raw.name : fallbackName).replace(/[\x00-\x1F<>]/g, "").trim().slice(0, 22) || "vendég",
         x: Number.isFinite(rawX) ? Math.min(0.91, Math.max(0.09, rawX)) : 0.5,
-        y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.83,
+        y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.5,
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
         avatarUrl: isSafeAvatarUrl(raw?.avatarUrl) ? raw.avatarUrl : undefined,
         status,
@@ -1340,7 +1342,7 @@ export default function CastleLobby() {
       syncLocalAvatar(result.avatarUrl, result.deleteToken);
       setAvatarPreview("");
       setAvatarActionsOpen(false);
-      pushNotice("Az avatárod frissült. A többiek is látják az új nyúlmaszkodat.", "success");
+      pushNotice("Az avatárod frissült. A többiek is látják az új profilképedet.", "success");
     } catch (error) {
       pushNotice(error instanceof Error ? error.message : "Az avatár feltöltése nem sikerült.", "error");
     } finally {
@@ -1844,7 +1846,7 @@ export default function CastleLobby() {
               onClick={() => {
                 setAvatarActionsOpen(false);
                 setAvatarModalOpen(false);
-                pushNotice("Karaktered mentve.", "success");
+                pushNotice("Avatarod beállítva.", "success");
               }}
             >
               <CheckCircle2 size={17} /> KÉSZ
