@@ -897,7 +897,7 @@ export default function CastleLobby() {
         localPlayerRef.current = initialLocalPlayer;
         setPlayers([initialLocalPlayer]);
 
-        for (const participant of liveRoom.remoteParticipants.values()) {
+        for (const participant of liveRoom.participants.values()) {
           const id = String(participant.identity || "");
           if (!id) continue;
           upsertPlayer(id, normalisePlayer(id, {
