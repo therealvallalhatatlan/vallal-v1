@@ -139,7 +139,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     positionWorld() {
       const width = this.scale.width || 1000;
       const height = this.scale.height || 620;
-      const scale = Math.min(width / 1000, height / 620);
+      const scale = Math.max(width / 1000, height / 620);
       this.world.setScale(scale);
       this.world.setPosition((width - 1000 * scale) / 2, (height - 620 * scale) / 2);
     }
