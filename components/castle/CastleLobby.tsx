@@ -80,12 +80,12 @@ const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] =
 ];
 
 const CAMERA_ZONES: CameraZone[] = [
-  { id: "lounge", label: "Társalgó", x: 220, y: 465, zoom: 2 },
-  { id: "piano", label: "Zongora", x: 690, y: 410, zoom: 2.1 },
-  { id: "beanbags", label: "Babzsákok", x: 865, y: 515, zoom: 2.1 },
-  { id: "cart", label: "Bevásárlókocsi", x: 500, y: 515, zoom: 2.2 },
-  { id: "fireplace", label: "Kandalló", x: 870, y: 330, zoom: 2.05 },
-  { id: "staircase", label: "Lépcső", x: 500, y: 200, zoom: 1.8 },
+  { id: "lounge", label: "Társalgó", x: 147, y: 430, zoom: 2 },
+  { id: "piano", label: "Zongora", x: 674, y: 280, zoom: 2.1 },
+  { id: "beanbags", label: "Babzsákok", x: 806, y: 415, zoom: 2.1 },
+  { id: "cart", label: "Bevásárlókocsi", x: 476, y: 500, zoom: 2.2 },
+  { id: "fireplace", label: "Kandalló", x: 905, y: 232, zoom: 2.05 },
+  { id: "staircase", label: "Lépcső", x: 311, y: 198, zoom: 1.8 },
 ];
 
 const DEMO_PLAYERS: PlayerView[] = [
@@ -165,7 +165,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     preload() {
-      this.load.image("castle-foyer-background", "/img/castle-foyer-game.svg");
+      this.load.image("castle-foyer-background", "/img/castle-foyer-2026.svg");
     }
 
     create() {
