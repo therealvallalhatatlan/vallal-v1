@@ -18,7 +18,6 @@ import {
   MessageCircle,
   Mic,
   MicOff,
-  MoreHorizontal,
   PanelRightClose,
   PanelRightOpen,
   Send,
