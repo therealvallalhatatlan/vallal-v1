@@ -99,12 +99,13 @@ type SoundZone = {
 };
 
 // Mixkit sound effects are licensed for commercial projects and video games.
-// The piano recording is CC0 (Wikimedia Commons / Freesound, Emotional piano.wav).
+// The piano recording and foyer room tone are CC0 public-domain recordings.
 const SOUND_ZONES: SoundZone[] = [
   { id: "lounge", label: "Társalgó", x: 210, y: 444, radius: 300, gain: 0.19, src: "https://assets.mixkit.co/sfx/preview/mixkit-restaurant-crowd-talking-ambience-444.mp3" },
   { id: "piano", label: "Zongora", x: 714, y: 337, radius: 210, gain: 0.32, src: "https://upload.wikimedia.org/wikipedia/commons/7/70/Emotional_piano.wav" },
   { id: "fireplace", label: "Kandalló és babzsákok", x: 883, y: 429, radius: 225, gain: 0.42, src: "https://assets.mixkit.co/sfx/preview/mixkit-crackling-fire-sound-1170.mp3" },
   { id: "kitchen", label: "Konyha", x: 845, y: 280, radius: 185, gain: 0.22, src: "https://assets.mixkit.co/sfx/preview/mixkit-fan-whirring-541.mp3" },
+  { id: "foyer", label: "Előcsarnok", x: 500, y: 515, radius: 245, gain: 0.16, src: "https://sfxmint.com/dl/ambience-room-tone-40.mp3" },
 ];
 
 const VOICE_AUDIBLE_DISTANCE = 215;
