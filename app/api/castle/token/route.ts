@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, TrackSource } from "livekit-server-sdk";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       room: CASTLE_ROOM,
       canSubscribe: true,
       canPublish: true,
-      canPublishSources: ["microphone"] as any,
+      canPublishSources: [TrackSource.MICROPHONE],
       canPublishData: true,
       canUpdateOwnMetadata: false,
     });
