@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Coffee,
   Eye,
   Headphones,
+  ImagePlus,
   Crosshair,
   Maximize2,
   AudioLines,
@@ -22,6 +23,8 @@ import {
   PanelRightOpen,
   Send,
   Settings2,
+  Trash2,
+  UploadCloud,
   UserRound,
   Users,
   Volume2,
@@ -41,6 +44,7 @@ type PlayerView = {
   x: number;
   y: number;
   avatarSeed: number;
+  avatarUrl?: string;
   status: string;
 };
 
@@ -159,6 +163,19 @@ function getLocalName() {
   } catch {
     return "";
   }
+}
+
+function getLocalAvatarUrl() {
+  try {
+    const value = window.localStorage.getItem("vh_castle_avatar_url") || "";
+    return /^\/api\/castle\/avatar\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(value) ? value : "";
+  } catch {
+    return "";
+  }
+}
+
+function isSafeAvatarUrl(value: unknown): value is string {
+  return typeof value === "string" && /^\/api\/castle\/avatar\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(value);
 }
 
 function timeLabel(value: number) {
@@ -489,60 +506,170 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     createAvatar(player: PlayerView, isLocal: boolean) {
       const container = this.add.container(player.x * 1000, player.y * 620);
       const graphics = this.add.graphics();
-      const colors = [0xe9e5d8, 0x8c5142, 0x617b69, 0xb99a6b, 0x65748c];
+      const colors = [0xe8dfce, 0x8c5142, 0x697b69, 0xb99a6b, 0x65748c];
       const suit = colors[Math.abs(player.avatarSeed || 0) % colors.length];
 
-      graphics.fillStyle(0x090806, 0.52);
-      graphics.fillEllipse(0, 31, 48, 15);
-      graphics.fillStyle(0xffc778, isLocal ? 0.2 : 0.07);
-      graphics.fillEllipse(0, 26, isLocal ? 62 : 46, isLocal ? 28 : 18);
+      graphics.fillStyle(0x080706, 0.62);
+      graphics.fillEllipse(0, 42, 48, 13);
+      graphics.fillStyle(0xe4b66f, isLocal ? 0.17 : 0.045);
+      graphics.fillEllipse(0, 37, isLocal ? 64 : 48, 19);
       if (isLocal) {
-        graphics.lineStyle(2, 0xffd18c, 0.94);
-        graphics.strokeCircle(0, -15, 28);
-        graphics.fillStyle(0xffd18c, 0.16);
-        graphics.fillCircle(0, -15, 34);
+        graphics.lineStyle(2, 0xe7bd7d, 0.75);
+        graphics.strokeCircle(0, -34, 31);
       }
 
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(-13, -45, 9, 27, 4);
-      graphics.fillRoundedRect(4, -47, 9, 29, 4);
-      graphics.fillStyle(0xf1eadb, 1);
-      graphics.fillRoundedRect(-10, -43, 4, 21, 2);
-      graphics.fillRoundedRect(7, -45, 4, 22, 2);
+      // Boots, legs and backpack.
       graphics.fillStyle(0x191714, 1);
-      graphics.fillRoundedRect(-16, -25, 32, 29, 7);
-      graphics.fillStyle(0xe9e3d6, 1);
-      graphics.fillRoundedRect(-12, -22, 24, 22, 5);
+      graphics.fillRoundedRect(-13, 24, 11, 17, 4);
+      graphics.fillRoundedRect(2, 24, 11, 17, 4);
+      graphics.fillStyle(0x34302a, 1);
+      graphics.fillRoundedRect(-15, 36, 15, 7, 3);
+      graphics.fillRoundedRect(0, 36, 15, 7, 3);
+      graphics.lineStyle(1, 0xa78a60, 0.55);
+      graphics.strokeRoundedRect(-13, 24, 11, 17, 4);
+      graphics.strokeRoundedRect(2, 24, 11, 17, 4);
+      graphics.fillStyle(0xe7dfd1, 1);
+      graphics.fillCircle(18, 19, 7);
+      graphics.fillStyle(0xb9a894, 0.85);
+      graphics.fillCircle(18, 19, 4);
       graphics.fillStyle(0x211c17, 1);
-      graphics.fillRoundedRect(-7, -15, 4, 5, 1);
-      graphics.fillRoundedRect(3, -15, 4, 5, 1);
-      graphics.fillStyle(0x8e6950, 1);
-      graphics.fillCircle(0, -7, 2);
-      graphics.fillStyle(0x171714, 1);
-      graphics.fillRoundedRect(-15, 3, 30, 26, 5);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-13, 1, 26, 27, 4);
-      graphics.fillStyle(0xddd4c3, 0.9);
-      graphics.fillRect(-2, 4, 4, 23);
-      graphics.fillStyle(0x171714, 1);
-      graphics.fillRoundedRect(-17, 25, 13, 8, 2);
-      graphics.fillRoundedRect(4, 25, 13, 8, 2);
-      graphics.fillStyle(0x28251f, 1);
-      graphics.fillRoundedRect(-19, 30, 15, 5, 2);
-      graphics.fillRoundedRect(4, 30, 15, 5, 2);
+      graphics.fillRoundedRect(10, -5, 17, 28, 6);
+      graphics.fillStyle(0x5a4734, 1);
+      graphics.fillRoundedRect(12, -3, 13, 23, 4);
+      graphics.lineStyle(1, 0xc39c66, 0.7);
+      graphics.strokeRoundedRect(12, -3, 13, 23, 4);
+      graphics.fillStyle(0xe2c18f, 0.9);
+      graphics.fillCircle(18.5, 7, 2);
 
-      const label = this.add.text(0, -67, player.name.slice(0, 18), {
+      // Coat, collar, patch and belt details.
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(-19, -4, 38, 37, 10);
+      graphics.fillStyle(suit, 1);
+      graphics.fillRoundedRect(-16, -6, 32, 36, 9);
+      graphics.fillStyle(0x27221b, 1);
+      graphics.fillRoundedRect(-16, -6, 32, 8, 3);
+      graphics.fillStyle(0xe9ddc9, 0.85);
+      graphics.fillTriangle(-7, -5, 0, 6, 7, -5);
+      graphics.lineStyle(1, 0x211c17, 0.55);
+      graphics.lineBetween(0, 5, 0, 27);
+      graphics.fillStyle(0x201c17, 1);
+      graphics.fillRoundedRect(-8, 8, 16, 12, 2);
+      graphics.fillStyle(0xe6d7bd, 1);
+      graphics.fillRect(-6, 10, 12, 8);
+      graphics.fillStyle(0x241e18, 1);
+      graphics.fillRect(-4, 12, 8, 4);
+      graphics.lineStyle(1, 0xd7b57b, 0.9);
+      graphics.strokeRect(-6, 10, 12, 8);
+
+      // Sleeves and gloves.
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(-25, 0, 11, 27, 5);
+      graphics.fillRoundedRect(14, 0, 11, 27, 5);
+      graphics.fillStyle(suit, 1);
+      graphics.fillRoundedRect(-23, -1, 8, 25, 4);
+      graphics.fillRoundedRect(15, -1, 8, 25, 4);
+      graphics.fillStyle(0x29231b, 1);
+      graphics.fillRoundedRect(-24, 20, 10, 7, 3);
+      graphics.fillRoundedRect(14, 20, 10, 7, 3);
+      graphics.fillStyle(0x211d18, 1);
+      graphics.fillCircle(-19, 29, 5);
+      graphics.fillCircle(19, 29, 5);
+
+      // Scarf, long ears and the rabbit face plate.
+      graphics.fillStyle(0x292019, 1);
+      graphics.fillRoundedRect(-13, -24, 26, 13, 5);
+      graphics.fillStyle(0x8f6046, 1);
+      graphics.fillRoundedRect(-11, -23, 22, 8, 3);
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillEllipse(-9, -74, 15, 42);
+      graphics.fillEllipse(9, -76, 15, 44);
+      graphics.fillStyle(0xe9dfcf, 1);
+      graphics.fillEllipse(-9, -75, 10, 34);
+      graphics.fillEllipse(9, -77, 10, 36);
+      graphics.fillStyle(0xb88a7b, 0.72);
+      graphics.fillEllipse(-9, -76, 4, 25);
+      graphics.fillEllipse(9, -78, 4, 27);
+
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillCircle(0, -33, 20);
+      graphics.fillStyle(0xd8c8ad, 1);
+      graphics.fillCircle(0, -33, 17);
+      graphics.fillStyle(0x26221c, 1);
+      graphics.fillCircle(0, -33, 14.5);
+      graphics.fillStyle(0xf1e8d9, 1);
+      graphics.fillCircle(-5, -35, 2);
+      graphics.fillCircle(5, -35, 2);
+      graphics.fillStyle(0xb99171, 1);
+      graphics.fillTriangle(-2, -29, 2, -29, 0, -26);
+      graphics.lineStyle(1, 0x8d755c, 0.9);
+      graphics.strokeCircle(0, -33, 17);
+
+      const label = this.add.text(0, -105, player.name.slice(0, 18), {
         fontFamily: "Arial, sans-serif",
         fontSize: "11px",
         color: isLocal ? "#ffe0aa" : "#fff8ed",
-        backgroundColor: "rgba(20, 15, 11, .86)",
+        backgroundColor: "rgba(20, 15, 11, .88)",
         padding: { x: 8, y: 5 },
         shadow: { color: "#000000", blur: 8, fill: true, offsetX: 0, offsetY: 2 },
       }).setOrigin(0.5);
+
       container.add([graphics, label]);
       container.setDepth(Math.round(player.y * 1000));
+      container.setData("avatarUrl", "");
       this.world.add(container);
       return container;
+    }
+
+    loadAvatarTexture(player: PlayerView, container: any) {
+      const avatarUrl = isSafeAvatarUrl(player.avatarUrl) ? player.avatarUrl : "";
+      const currentUrl = container.getData("avatarUrl") || "";
+      if (currentUrl === avatarUrl) return;
+
+      container.setData("avatarUrl", avatarUrl);
+      const previousImage = container.getData("avatarImage");
+      if (previousImage) previousImage.destroy();
+      container.setData("avatarImage", null);
+
+      const previousTextureKey = container.getData("avatarTextureKey");
+      if (previousTextureKey && this.textures.exists(previousTextureKey)) {
+        this.textures.remove(previousTextureKey);
+      }
+      container.setData("avatarTextureKey", null);
+      if (!avatarUrl) return;
+
+      const playerKey = String(player.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || "guest";
+      const version = (container.getData("avatarVersion") || 0) + 1;
+      container.setData("avatarVersion", version);
+      const textureKey = "castle-avatar-" + playerKey + "-" + version;
+      const image = new Image();
+      image.onload = () => {
+        if (!container.active || container.getData("avatarVersion") !== version || container.getData("avatarUrl") !== avatarUrl) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 128;
+        canvas.height = 128;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        const sx = (image.naturalWidth - side) / 2;
+        const sy = (image.naturalHeight - side) / 2;
+        context.save();
+        context.beginPath();
+        context.arc(64, 64, 63, 0, Math.PI * 2);
+        context.clip();
+        context.drawImage(image, sx, sy, side, side, 0, 0, 128, 128);
+        context.restore();
+
+        this.textures.addCanvas(textureKey, canvas);
+        const avatarImage = this.add.image(0, -33, textureKey).setDisplaySize(28, 28);
+        container.add(avatarImage);
+        container.setData("avatarImage", avatarImage);
+        container.setData("avatarTextureKey", textureKey);
+      };
+      image.onerror = () => {
+        // Keep the default rabbit mask when the optional photo cannot be loaded.
+      };
+      image.src = avatarUrl;
     }
 
     syncPlayers(players: PlayerView[], localId: string | null) {
@@ -561,6 +688,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
           object = this.createAvatar(player, player.id === localId);
           this.playerObjects.set(player.id, object);
         }
+        this.loadAvatarTexture(player, object);
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
         object.setDepth(Math.round(targetY * 2));
@@ -621,11 +749,16 @@ export default function CastleLobby() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const audioMountRef = useRef<HTMLDivElement | null>(null);
   const ambienceAudioRef = useRef<Record<string, HTMLAudioElement>>({});
+  const avatarFileRef = useRef<HTMLInputElement | null>(null);
   const sceneRef = useRef<ScenePort | null>(null);
   const gameRef = useRef<any>(null);
   const roomRef = useRef<any>(null);
   const [nickname, setNickname] = useState("");
   const [nicknameInput, setNicknameInput] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [nameModal, setNameModal] = useState(true);
   const [status, setStatus] = useState<"loading" | "connected" | "demo" | "offline">("loading");
   const [players, setPlayers] = useState<PlayerView[]>([]);
@@ -798,6 +931,7 @@ export default function CastleLobby() {
     const initial = saved || "éjféli vendég";
     setNickname(initial);
     setNicknameInput(initial);
+    setAvatarUrl(getLocalAvatarUrl());
     setNameModal(!saved);
     const updateClock = () => setClock(new Intl.DateTimeFormat("hu-HU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" }).format(new Date()));
     updateClock();
@@ -905,6 +1039,7 @@ export default function CastleLobby() {
         x: Number.isFinite(rawX) ? Math.min(0.91, Math.max(0.09, rawX)) : 0.5,
         y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.83,
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
+        avatarUrl: isSafeAvatarUrl(raw?.avatarUrl) ? raw.avatarUrl : undefined,
         status,
       };
     }
@@ -932,6 +1067,7 @@ export default function CastleLobby() {
           x: 0.5,
           y: 0.83,
           avatarSeed: Math.floor(Math.random() * 5),
+          avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
           status: "Csak figyelek",
         };
 
@@ -947,7 +1083,7 @@ export default function CastleLobby() {
           publish({
             type: "presence",
             player: current
-              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, status: current.status }
+              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, status: current.status }
               : localPlayer,
           });
         };
@@ -997,6 +1133,11 @@ export default function CastleLobby() {
           }
           if (message?.type === "presence" && message.player && typeof message.player === "object") {
             upsertPlayer(senderId, normalisePlayer(senderId, message.player, participant.name || "vendég"));
+            return;
+          }
+          if (message?.type === "avatar") {
+            const nextAvatarUrl = isSafeAvatarUrl(message.avatarUrl) ? message.avatarUrl : undefined;
+            setPlayers((current) => current.map((player) => player.id === senderId ? { ...player, avatarUrl: nextAvatarUrl } : player));
             return;
           }
           if (message?.type === "move") {
@@ -1111,6 +1252,108 @@ export default function CastleLobby() {
       localPlayerRef.current = null;
     };
   }, [nickname, nameModal]);
+
+  const syncLocalAvatar = useCallback((nextAvatarUrl: string) => {
+    const safeUrl = isSafeAvatarUrl(nextAvatarUrl) ? nextAvatarUrl : "";
+    setAvatarUrl(safeUrl);
+    try {
+      if (safeUrl) window.localStorage.setItem("vh_castle_avatar_url", safeUrl);
+      else window.localStorage.removeItem("vh_castle_avatar_url");
+    } catch {
+      // The current session can still use the selected avatar.
+    }
+
+    const playerId = localIdRef.current;
+    const currentPlayer = localPlayerRef.current;
+    if (playerId && currentPlayer && currentPlayer.id === playerId) {
+      const updated = { ...currentPlayer, avatarUrl: safeUrl || undefined };
+      localPlayerRef.current = updated;
+      setPlayers((current) => current.map((player) => player.id === playerId ? updated : player));
+      const activeRoom = roomRef.current as LiveKitRoom | null;
+      if (activeRoom) {
+        const packet = new TextEncoder().encode(JSON.stringify({ type: "avatar", avatarUrl: safeUrl || null }));
+        void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+          console.warn("[castle] Could not publish avatar update.", error);
+        });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (status !== "connected" || !localId || !localPlayerRef.current || localPlayerRef.current.id !== localId) return;
+    if ((localPlayerRef.current.avatarUrl || "") === avatarUrl) return;
+    const updated = { ...localPlayerRef.current, avatarUrl: avatarUrl || undefined };
+    localPlayerRef.current = updated;
+    setPlayers((current) => current.map((player) => player.id === localId ? updated : player));
+    const activeRoom = roomRef.current as LiveKitRoom | null;
+    if (activeRoom) {
+      const packet = new TextEncoder().encode(JSON.stringify({ type: "avatar", avatarUrl: avatarUrl || null }));
+      void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+        console.warn("[castle] Could not sync saved avatar.", error);
+      });
+    }
+  }, [avatarUrl, localId, status]);
+
+  const handleAvatarFileChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      pushNotice("JPG, PNG vagy WebP képet válassz.", "error");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      pushNotice("A kiválasztott kép nagyobb 8 MB-nál.", "error");
+      return;
+    }
+
+    setAvatarUploading(true);
+    setAvatarPreview("");
+    try {
+      const bitmap = await createImageBitmap(file);
+      const side = Math.min(bitmap.width, bitmap.height);
+      const sx = (bitmap.width - side) / 2;
+      const sy = (bitmap.height - side) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("A képet nem sikerült előkészíteni.");
+      context.drawImage(bitmap, sx, sy, side, side, 0, 0, 256, 256);
+      bitmap.close();
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((result) => result ? resolve(result) : reject(new Error("A kép tömörítése nem sikerült.")), "image/webp", 0.84);
+      });
+      const preview = canvas.toDataURL("image/webp", 0.84);
+      setAvatarPreview(preview);
+
+      const uploadFile = new File([blob], "castle-avatar.webp", { type: blob.type || "image/webp" });
+      const formData = new FormData();
+      formData.append("file", uploadFile);
+      const response = await fetch("/api/castle/avatar", { method: "POST", body: formData, cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !isSafeAvatarUrl(result.avatarUrl)) {
+        throw new Error(typeof result.error === "string" ? result.error : "A feltöltés nem sikerült.");
+      }
+
+      syncLocalAvatar(result.avatarUrl);
+      setAvatarPreview("");
+      setAvatarModalOpen(false);
+      pushNotice("Az avatárod frissült. A többiek is látják az új nyúlmaszkodat.", "success");
+    } catch (error) {
+      pushNotice(error instanceof Error ? error.message : "Az avatár feltöltése nem sikerült.", "error");
+    } finally {
+      setAvatarUploading(false);
+    }
+  }, [pushNotice, syncLocalAvatar]);
+
+  const removeAvatar = useCallback(() => {
+    syncLocalAvatar("");
+    setAvatarPreview("");
+    setAvatarModalOpen(false);
+    pushNotice("Visszaállítottuk az alapértelmezett nyúlmaszkot.", "success");
+  }, [pushNotice, syncLocalAvatar]);
 
   const saveNickname = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1320,7 +1563,7 @@ export default function CastleLobby() {
           {controlDockOpen ? (
             <div className="castle-control-dock">
               <div className="castle-player-card">
-                <div className="castle-mini-avatar">兔</div>
+                <div className="castle-mini-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : "兔"}</div>
                 <div className="castle-player-identity">
                   <strong>{nickname || "vendég"}</strong>
                   <small>
@@ -1344,6 +1587,8 @@ export default function CastleLobby() {
                   {userMenuOpen ? (
                     <div className="castle-user-menu" role="menu">
                       <div className="castle-user-menu-heading"><span>VENDÉGMENÜ</span><button type="button" onClick={() => setUserMenuOpen(false)} aria-label="Menü bezárása"><X size={14} /></button></div>
+                      <button type="button" role="menuitem" onClick={() => { setAvatarModalOpen(true); setUserMenuOpen(false); }}>Avatar módosítása</button>
+                      {avatarUrl ? <button type="button" role="menuitem" onClick={removeAvatar}>Alapértelmezett nyúlmaszk</button> : null}
                       <button type="button" role="menuitem" onClick={rename}>Becenév módosítása</button>
                       <button type="button" role="menuitem" onClick={() => { setSettingsOpen(true); setUserMenuOpen(false); }}>Hangbeállítások</button>
                       <button type="button" role="menuitem" onClick={() => { setControlDockOpen(false); setUserMenuOpen(false); }}>Vezérlősáv elrejtése</button>
@@ -1428,7 +1673,7 @@ export default function CastleLobby() {
               <div className="castle-people-list">
                 {sortedPlayers.map((player) => (
                   <div className="castle-person" key={player.id}>
-                    <span className={"castle-person-avatar seed-" + player.avatarSeed}>兔</span>
+                    <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : "兔"}</span>
                     <span><strong>{player.name}{player.id === localId ? " (te)" : ""}</strong><small>{player.status}</small></span>
                     <i className={player.id === localId ? "self" : ""} />
                   </div>
@@ -1498,6 +1743,31 @@ export default function CastleLobby() {
             <span>BESZÉLGETÉS / {Math.round(voiceVolume * 100)}%</span>
             <input type="range" min="0" max="1" step="0.05" value={voiceVolume} onChange={(event) => setVoiceVolume(Number(event.target.value))} />
           </label>
+        </div>
+      ) : null}
+
+      {avatarModalOpen ? (
+        <div className="castle-modal-backdrop castle-avatar-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !avatarUploading) setAvatarModalOpen(false); }}>
+          <section className="castle-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="castle-avatar-title">
+            <button className="castle-modal-close" type="button" onClick={() => setAvatarModalOpen(false)} disabled={avatarUploading} aria-label="Avatarablak bezárása"><X size={17} /></button>
+            <div className="castle-modal-kicker">GUEST ID / RABBIT MASK</div>
+            <div className="castle-avatar-modal-preview">
+              {avatarPreview || avatarUrl ? <img src={avatarPreview || avatarUrl} alt="Avatar előnézete" /> : <span>兔</span>}
+            </div>
+            <h2 id="castle-avatar-title">A te nyúlmaszkod</h2>
+            <p>Tölts fel egy profilképet. A kép kör alakban jelenik meg a nyúl arcán, a figura és a ruházat megmarad.</p>
+            <input ref={avatarFileRef} className="castle-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
+            <button className="castle-avatar-upload-button" type="button" onClick={() => avatarFileRef.current?.click()} disabled={avatarUploading}>
+              {avatarUploading ? <span className="castle-avatar-spinner" /> : <UploadCloud size={17} />}
+              {avatarUploading ? "FELTÖLTÉS..." : avatarUrl ? "ÚJ KÉP FELTÖLTÉSE" : "KÉP KIVÁLASZTÁSA"}
+            </button>
+            {avatarUrl ? (
+              <button className="castle-avatar-remove-button" type="button" onClick={removeAvatar} disabled={avatarUploading}>
+                <Trash2 size={15} /> VISSZA AZ ALAPÉRTELMEZETT NYÚLMASZKHOZ
+              </button>
+            ) : null}
+            <small>JPG, PNG vagy WebP · legfeljebb 8 MB. A feltöltött kép a kastély résztvevői számára látható.</small>
+          </section>
         </div>
       ) : null}
 
