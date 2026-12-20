@@ -717,8 +717,10 @@ export default function CastleLobby() {
     <main className="castle-app">
       <header className="castle-topbar">
         <a className="castle-brand" href="/karacsony" aria-label="Vissza a kastély kapujához">
-          <span className="castle-brand-mark">V.</span>
-          <span><strong>VÁLLALHATATLAN</strong><small>ONLINE / NODE 07</small></span>
+          <span className="castle-brand-signature">
+            <img className="castle-brand-logo" src="/img/logo.png" alt="Vállalhatatlan" />
+            <small>ONLINE / NODE 07</small>
+          </span>
         </a>
         <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>ELŐCSARNOK</strong></div>
         <div className="castle-top-meta">
