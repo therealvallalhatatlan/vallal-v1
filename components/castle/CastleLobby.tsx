@@ -1748,13 +1748,13 @@ export default function CastleLobby() {
 
               <div className="castle-dock-status" role="group" aria-label="Jelenléti állapot">
                 <button type="button" aria-pressed={presenceStatus === "Beszélgetnék"} className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => void selectPresenceStatus("Beszélgetnék")}>
-                  <MessageCircle size={15} /><span>Beszélgetnék</span>
+                  <MessageCircle size={15} /><span>Beszélgetek</span>
                 </button>
                 <button type="button" aria-pressed={presenceStatus === "Csak figyelek"} className={presenceStatus === "Csak figyelek" ? "active" : ""} onClick={() => void selectPresenceStatus("Csak figyelek")}>
                   <Eye size={15} /><span>Csak figyelek</span>
                 </button>
                 <button type="button" aria-pressed={presenceStatus === "Távol vagyok"} className={presenceStatus === "Távol vagyok" ? "active" : ""} onClick={() => void selectPresenceStatus("Távol vagyok")}>
-                  <Coffee size={15} /><span>Távol vagyok</span>
+                  <Coffee size={15} /><span>Nem vagyok gépnél</span>
                 </button>
               </div>
 
