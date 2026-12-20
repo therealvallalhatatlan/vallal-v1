@@ -36,6 +36,19 @@ import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-
 import "./CastleLobby.css";
 
 type PresenceStatus = "Beszélgetnék" | "Csak figyelek" | "Távol vagyok";
+type CharacterType = "male" | "female";
+
+const DEFAULT_OUTFIT_COLOR = "#b9a489";
+const OUTFIT_COLORS = [
+  { name: "Homok", value: "#b9a489" },
+  { name: "Olajzöld", value: "#68715b" },
+  { name: "Rozsdabarna", value: "#895844" },
+  { name: "Bordó", value: "#70454a" },
+  { name: "Éjkék", value: "#465568" },
+  { name: "Antracit", value: "#55514c" },
+  { name: "Fenyő", value: "#4f6257" },
+  { name: "Krémszín", value: "#d0c3aa" },
+];
 
 type PlayerView = {
   id: string;
@@ -44,6 +57,8 @@ type PlayerView = {
   y: number;
   avatarSeed: number;
   avatarUrl?: string;
+  characterType: CharacterType;
+  outfitColor: string;
   status: string;
 };
 
@@ -171,6 +186,32 @@ function getLocalAvatarUrl() {
   } catch {
     return "";
   }
+}
+
+function getLocalCharacterType(): CharacterType {
+  try {
+    return window.localStorage.getItem("vh_castle_character_type") === "female" ? "female" : "male";
+  } catch {
+    return "male";
+  }
+}
+
+function getLocalOutfitColor() {
+  try {
+    const value = window.localStorage.getItem("vh_castle_outfit_color") || DEFAULT_OUTFIT_COLOR;
+    return /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULT_OUTFIT_COLOR;
+  } catch {
+    return DEFAULT_OUTFIT_COLOR;
+  }
+}
+
+function isSafeOutfitColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function phaserColor(value: string) {
+  const clean = isSafeOutfitColor(value) ? value.slice(1) : DEFAULT_OUTFIT_COLOR.slice(1);
+  return Number.parseInt(clean, 16);
 }
 
 function getLocalAvatarDeleteToken() {
@@ -514,109 +555,169 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     createAvatar(player: PlayerView, isLocal: boolean) {
       const container = this.add.container(player.x * 1000, player.y * 620);
       const graphics = this.add.graphics();
-      const colors = [0xe8dfce, 0x8c5142, 0x697b69, 0xb99a6b, 0x65748c];
-      const suit = colors[Math.abs(player.avatarSeed || 0) % colors.length];
+      const suit = phaserColor(player.outfitColor);
+      const isFemale = player.characterType === "female";
+      const torso = isFemale ? 15 : 18;
+      const waist = isFemale ? 12 : 16;
+      const hip = isFemale ? 18 : 17;
+      const leg = isFemale ? 10 : 11;
 
+      // A soft floor shadow keeps the character grounded in the room.
       graphics.fillStyle(0x080706, 0.62);
-      graphics.fillEllipse(0, 42, 48, 13);
-      graphics.fillStyle(0xe4b66f, isLocal ? 0.17 : 0.045);
-      graphics.fillEllipse(0, 37, isLocal ? 64 : 48, 19);
+      graphics.fillEllipse(0, 72, 49, 13);
+      graphics.fillStyle(0xe4b66f, isLocal ? 0.2 : 0.055);
+      graphics.fillEllipse(0, 66, isLocal ? 66 : 48, 18);
+
+      // Boots and trousers: silhouette changes subtly with the selected model.
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(-13, 47, 12, 24, 4);
+      graphics.fillRoundedRect(1, 47, 12, 24, 4);
+      graphics.fillStyle(0x25231f, 1);
+      graphics.fillRoundedRect(-15, 65, 16, 8, 3);
+      graphics.fillRoundedRect(-1, 65, 16, 8, 3);
+      graphics.lineStyle(1, 0xb69b72, 0.75);
+      graphics.strokeRoundedRect(-13, 47, 12, 24, 4);
+      graphics.strokeRoundedRect(1, 47, 12, 24, 4);
+      graphics.fillStyle(0x383128, 1);
+      graphics.fillRoundedRect(-11, 51, 8, 3, 1);
+      graphics.fillRoundedRect(3, 51, 8, 3, 1);
+      graphics.lineStyle(1, 0x9b8060, 0.75);
+      graphics.lineBetween(-7, 56, -7, 64);
+      graphics.lineBetween(7, 56, 7, 64);
+
+      // Backpack, straps and the little rabbit tail.
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(13, -19, 20, 52, 7);
+      graphics.fillStyle(0x534638, 1);
+      graphics.fillRoundedRect(16, -16, 14, 45, 5);
+      graphics.lineStyle(1, 0xc3a77a, 0.75);
+      graphics.strokeRoundedRect(16, -16, 14, 45, 5);
+      graphics.fillStyle(0x241e18, 1);
+      graphics.fillRoundedRect(18, -8, 10, 9, 2);
+      graphics.fillStyle(0xd8c4a4, 1);
+      graphics.fillCircle(23, -4, 2);
+      graphics.fillStyle(0xe4d9c8, 1);
+      graphics.fillCircle(19, 39, 7);
+      graphics.fillStyle(0xb4a28d, 0.9);
+      graphics.fillCircle(19, 39, 4);
+
+      // Legs and reinforced knee pads.
+      graphics.fillStyle(0x211c17, 1);
+      graphics.fillRoundedRect(-14, 21, 13, 34, 5);
+      graphics.fillRoundedRect(1, 21, 13, 34, 5);
+      graphics.fillStyle(suit, 1);
+      graphics.fillRoundedRect(-12, 20, 10, 33, 5);
+      graphics.fillRoundedRect(2, 20, 10, 33, 5);
+      graphics.fillStyle(0x5b4b37, 0.72);
+      graphics.fillRoundedRect(-12, 38, 10, 10, 3);
+      graphics.fillRoundedRect(2, 38, 10, 10, 3);
+      graphics.lineStyle(1, 0xd5c3a3, 0.55);
+      graphics.strokeRoundedRect(-12, 38, 10, 10, 3);
+      graphics.strokeRoundedRect(2, 38, 10, 10, 3);
+
+      // Body shape: broader shoulders for the masculine model, tapered waist for the feminine one.
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(-torso - 3, -23, (torso + 3) * 2, 57, isFemale ? 9 : 7);
+      graphics.fillStyle(suit, 1);
+      graphics.fillRoundedRect(-torso, -21, torso * 2, 53, isFemale ? 9 : 7);
+      graphics.fillStyle(0x211d18, 0.95);
+      graphics.fillRoundedRect(-waist, 12, waist * 2, 12, 3);
+      graphics.fillStyle(suit, 1);
+      graphics.fillRoundedRect(-hip, 27, hip * 2, 14, 4);
+
+      // Sleeves and gloves sit behind the front straps.
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillRoundedRect(-torso - 11, -16, 12, 42, 6);
+      graphics.fillRoundedRect(torso - 1, -16, 12, 42, 6);
+      graphics.fillStyle(suit, 1);
+      graphics.fillRoundedRect(-torso - 9, -17, 8, 39, 5);
+      graphics.fillRoundedRect(torso + 1, -17, 8, 39, 5);
+      graphics.fillStyle(0x211d18, 1);
+      graphics.fillRoundedRect(-torso - 10, 18, 10, 8, 3);
+      graphics.fillRoundedRect(torso, 18, 10, 8, 3);
+      graphics.fillStyle(0x191714, 1);
+      graphics.fillCircle(-torso - 5, 31, 5);
+      graphics.fillCircle(torso + 5, 31, 5);
+
+      // Front pockets, zipper, chest badge and belt.
+      graphics.lineStyle(1, 0x3a3025, 0.85);
+      graphics.lineBetween(0, -13, 0, 30);
+      graphics.fillStyle(0x2a241d, 1);
+      graphics.fillRoundedRect(-torso + 2, -9, 10, 10, 2);
+      graphics.fillRoundedRect(torso - 12, -9, 10, 10, 2);
+      graphics.lineStyle(1, 0xc7ae84, 0.7);
+      graphics.strokeRoundedRect(-torso + 2, -9, 10, 10, 2);
+      graphics.strokeRoundedRect(torso - 12, -9, 10, 10, 2);
+      graphics.fillStyle(0x191613, 1);
+      graphics.fillRoundedRect(-8, -5, 16, 17, 2);
+      graphics.fillStyle(0xd8c7a8, 1);
+      graphics.fillRoundedRect(-6, -3, 12, 13, 1);
+      graphics.fillStyle(0x211b16, 1);
+      graphics.fillTriangle(-3, -1, 3, -1, 0, 6);
+      graphics.lineStyle(1, 0xe2c18f, 0.9);
+      graphics.strokeRoundedRect(-6, -3, 12, 13, 1);
+      graphics.fillStyle(0x211b16, 1);
+      graphics.fillRoundedRect(-torso - 3, 22, (torso + 3) * 2, 6, 2);
+      graphics.fillStyle(0xd1b98e, 1);
+      graphics.fillRoundedRect(-4, 21, 8, 8, 2);
+      graphics.fillStyle(0x211b16, 1);
+      graphics.fillRect(-2, 23, 4, 4);
+
+      // Shoulder straps and utility details.
+      graphics.lineStyle(3, 0x3b3024, 0.95);
+      graphics.lineBetween(-torso + 2, -20, -6, 20);
+      graphics.lineBetween(torso - 2, -20, 8, 20);
+      graphics.lineStyle(1, 0xb39a72, 0.7);
+      graphics.lineBetween(-torso + 2, -20, -6, 20);
+      graphics.lineBetween(torso - 2, -20, 8, 20);
+      graphics.fillStyle(0x2b241c, 1);
+      graphics.fillRoundedRect(-torso - 12, -10, 7, 13, 2);
+      graphics.fillRoundedRect(torso + 5, -10, 7, 13, 2);
+
+      // Scarf, collar, rabbit ears and a noticeably larger helmet/face opening.
+      graphics.fillStyle(0x292019, 1);
+      graphics.fillRoundedRect(-15, -33, 30, 17, 6);
+      graphics.fillStyle(isFemale ? 0x8c4d39 : 0x725542, 1);
+      graphics.fillRoundedRect(-12, -32, 24, 10, 4);
+      graphics.fillStyle(0x17130f, 1);
+      graphics.fillEllipse(-13, -103, 19, 60);
+      graphics.fillEllipse(13, -105, 19, 62);
+      graphics.fillStyle(0xe9dfcf, 1);
+      graphics.fillEllipse(-13, -103, 13, 51);
+      graphics.fillEllipse(13, -105, 13, 53);
+      graphics.fillStyle(0xb88a7b, 0.72);
+      graphics.fillEllipse(-13, -104, 5, 39);
+      graphics.fillEllipse(13, -106, 5, 41);
+      graphics.lineStyle(1, 0x6f5842, 0.85);
+      graphics.strokeEllipse(-13, -103, 19, 60);
+      graphics.strokeEllipse(13, -105, 19, 62);
+
+      // Outer shell and padded ring. The portrait sits in the centre of this round mask.
+      graphics.fillStyle(0x15120f, 1);
+      graphics.fillCircle(0, -56, 35);
+      graphics.fillStyle(0x75634e, 1);
+      graphics.fillCircle(0, -56, 32);
+      graphics.fillStyle(0xc8b79c, 1);
+      graphics.fillCircle(0, -56, 29);
+      graphics.fillStyle(0x211b16, 1);
+      graphics.fillCircle(0, -56, 25.5);
+      graphics.lineStyle(1.5, 0xe4d2b7, 0.85);
+      graphics.strokeCircle(0, -56, 30);
+      graphics.lineStyle(1, 0x4c3b2b, 1);
+      graphics.strokeCircle(0, -56, 25.5);
+      graphics.fillStyle(0xd7c9b2, 0.9);
+      graphics.fillCircle(-22, -56, 1.8);
+      graphics.fillCircle(22, -56, 1.8);
       if (isLocal) {
-        graphics.lineStyle(2, 0xe7bd7d, 0.75);
-        graphics.strokeCircle(0, -34, 31);
+        graphics.lineStyle(2, 0xe7bd7d, 0.82);
+        graphics.strokeCircle(0, -56, 39);
       }
 
-      // Boots, legs and backpack.
-      graphics.fillStyle(0x191714, 1);
-      graphics.fillRoundedRect(-13, 24, 11, 17, 4);
-      graphics.fillRoundedRect(2, 24, 11, 17, 4);
-      graphics.fillStyle(0x34302a, 1);
-      graphics.fillRoundedRect(-15, 36, 15, 7, 3);
-      graphics.fillRoundedRect(0, 36, 15, 7, 3);
-      graphics.lineStyle(1, 0xa78a60, 0.55);
-      graphics.strokeRoundedRect(-13, 24, 11, 17, 4);
-      graphics.strokeRoundedRect(2, 24, 11, 17, 4);
-      graphics.fillStyle(0xe7dfd1, 1);
-      graphics.fillCircle(18, 19, 7);
-      graphics.fillStyle(0xb9a894, 0.85);
-      graphics.fillCircle(18, 19, 4);
-      graphics.fillStyle(0x211c17, 1);
-      graphics.fillRoundedRect(10, -5, 17, 28, 6);
-      graphics.fillStyle(0x5a4734, 1);
-      graphics.fillRoundedRect(12, -3, 13, 23, 4);
-      graphics.lineStyle(1, 0xc39c66, 0.7);
-      graphics.strokeRoundedRect(12, -3, 13, 23, 4);
-      graphics.fillStyle(0xe2c18f, 0.9);
-      graphics.fillCircle(18.5, 7, 2);
-
-      // Coat, collar, patch and belt details.
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(-19, -4, 38, 37, 10);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-16, -6, 32, 36, 9);
-      graphics.fillStyle(0x27221b, 1);
-      graphics.fillRoundedRect(-16, -6, 32, 8, 3);
-      graphics.fillStyle(0xe9ddc9, 0.85);
-      graphics.fillTriangle(-7, -5, 0, 6, 7, -5);
-      graphics.lineStyle(1, 0x211c17, 0.55);
-      graphics.lineBetween(0, 5, 0, 27);
-      graphics.fillStyle(0x201c17, 1);
-      graphics.fillRoundedRect(-8, 8, 16, 12, 2);
-      graphics.fillStyle(0xe6d7bd, 1);
-      graphics.fillRect(-6, 10, 12, 8);
-      graphics.fillStyle(0x241e18, 1);
-      graphics.fillRect(-4, 12, 8, 4);
-      graphics.lineStyle(1, 0xd7b57b, 0.9);
-      graphics.strokeRect(-6, 10, 12, 8);
-
-      // Sleeves and gloves.
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillRoundedRect(-25, 0, 11, 27, 5);
-      graphics.fillRoundedRect(14, 0, 11, 27, 5);
-      graphics.fillStyle(suit, 1);
-      graphics.fillRoundedRect(-23, -1, 8, 25, 4);
-      graphics.fillRoundedRect(15, -1, 8, 25, 4);
-      graphics.fillStyle(0x29231b, 1);
-      graphics.fillRoundedRect(-24, 20, 10, 7, 3);
-      graphics.fillRoundedRect(14, 20, 10, 7, 3);
-      graphics.fillStyle(0x211d18, 1);
-      graphics.fillCircle(-19, 29, 5);
-      graphics.fillCircle(19, 29, 5);
-
-      // Scarf, long ears and the rabbit face plate.
-      graphics.fillStyle(0x292019, 1);
-      graphics.fillRoundedRect(-13, -24, 26, 13, 5);
-      graphics.fillStyle(0x8f6046, 1);
-      graphics.fillRoundedRect(-11, -23, 22, 8, 3);
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillEllipse(-9, -74, 15, 42);
-      graphics.fillEllipse(9, -76, 15, 44);
-      graphics.fillStyle(0xe9dfcf, 1);
-      graphics.fillEllipse(-9, -75, 10, 34);
-      graphics.fillEllipse(9, -77, 10, 36);
-      graphics.fillStyle(0xb88a7b, 0.72);
-      graphics.fillEllipse(-9, -76, 4, 25);
-      graphics.fillEllipse(9, -78, 4, 27);
-
-      graphics.fillStyle(0x17130f, 1);
-      graphics.fillCircle(0, -33, 20);
-      graphics.fillStyle(0xd8c8ad, 1);
-      graphics.fillCircle(0, -33, 17);
-      graphics.fillStyle(0x26221c, 1);
-      graphics.fillCircle(0, -33, 14.5);
-      graphics.fillStyle(0xf1e8d9, 1);
-      graphics.fillCircle(-5, -35, 2);
-      graphics.fillCircle(5, -35, 2);
-      graphics.fillStyle(0xb99171, 1);
-      graphics.fillTriangle(-2, -29, 2, -29, 0, -26);
-      graphics.lineStyle(1, 0x8d755c, 0.9);
-      graphics.strokeCircle(0, -33, 17);
-
-      const label = this.add.text(0, -105, player.name.slice(0, 18), {
+      const label = this.add.text(0, -151, player.name.slice(0, 18), {
         fontFamily: "Arial, sans-serif",
         fontSize: "11px",
         color: isLocal ? "#ffe0aa" : "#fff8ed",
-        backgroundColor: "rgba(20, 15, 11, .88)",
+        backgroundColor: "rgba(20, 15, 11, .9)",
         padding: { x: 8, y: 5 },
         shadow: { color: "#000000", blur: 8, fill: true, offsetX: 0, offsetY: 2 },
       }).setOrigin(0.5);
@@ -624,6 +725,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       container.add([graphics, label]);
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
+      container.setData("characterKey", player.characterType + ":" + player.outfitColor);
       this.world.add(container);
       return container;
     }
@@ -669,7 +771,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         context.restore();
 
         this.textures.addCanvas(textureKey, canvas);
-        const avatarImage = this.add.image(0, -33, textureKey).setDisplaySize(28, 28);
+        const avatarImage = this.add.image(0, -56, textureKey).setDisplaySize(49, 49);
         container.add(avatarImage);
         container.setData("avatarImage", avatarImage);
         container.setData("avatarTextureKey", textureKey);
@@ -692,6 +794,14 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       }
       for (const player of players) {
         let object = this.playerObjects.get(player.id);
+        const characterKey = player.characterType + ":" + player.outfitColor;
+        if (object && object.getData("characterKey") !== characterKey) {
+          const oldTextureKey = object.getData("avatarTextureKey");
+          if (oldTextureKey && this.textures.exists(oldTextureKey)) this.textures.remove(oldTextureKey);
+          object.destroy(true);
+          this.playerObjects.delete(player.id);
+          object = undefined;
+        }
         if (!object) {
           object = this.createAvatar(player, player.id === localId);
           this.playerObjects.set(player.id, object);
@@ -764,6 +874,8 @@ export default function CastleLobby() {
   const [nickname, setNickname] = useState("");
   const [nicknameInput, setNicknameInput] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [characterType, setCharacterType] = useState<CharacterType>("male");
+  const [outfitColor, setOutfitColor] = useState(DEFAULT_OUTFIT_COLOR);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -941,6 +1053,8 @@ export default function CastleLobby() {
     setNickname(initial);
     setNicknameInput(initial);
     setAvatarUrl(getLocalAvatarUrl());
+    setCharacterType(getLocalCharacterType());
+    setOutfitColor(getLocalOutfitColor());
     setNameModal(!saved);
     const updateClock = () => setClock(new Intl.DateTimeFormat("hu-HU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" }).format(new Date()));
     updateClock();
@@ -1049,6 +1163,8 @@ export default function CastleLobby() {
         y: Number.isFinite(rawY) ? Math.min(0.92, Math.max(0.48, rawY)) : 0.83,
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
         avatarUrl: isSafeAvatarUrl(raw?.avatarUrl) ? raw.avatarUrl : undefined,
+        characterType: raw?.characterType === "female" ? "female" : "male",
+        outfitColor: isSafeOutfitColor(raw?.outfitColor) ? raw.outfitColor : DEFAULT_OUTFIT_COLOR,
         status,
       };
     }
@@ -1077,6 +1193,8 @@ export default function CastleLobby() {
           y: 0.83,
           avatarSeed: Math.floor(Math.random() * 5),
           avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
+          characterType,
+          outfitColor,
           status: "Csak figyelek",
         };
 
@@ -1092,7 +1210,7 @@ export default function CastleLobby() {
           publish({
             type: "presence",
             player: current
-              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, status: current.status }
+              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, characterType: current.characterType, outfitColor: current.outfitColor, status: current.status }
               : localPlayer,
           });
         };
@@ -1147,6 +1265,14 @@ export default function CastleLobby() {
           if (message?.type === "avatar") {
             const nextAvatarUrl = isSafeAvatarUrl(message.avatarUrl) ? message.avatarUrl : undefined;
             setPlayers((current) => current.map((player) => player.id === senderId ? { ...player, avatarUrl: nextAvatarUrl } : player));
+            return;
+          }
+          if (message?.type === "character") {
+            const nextCharacterType: CharacterType = message.characterType === "female" ? "female" : "male";
+            const nextOutfitColor = isSafeOutfitColor(message.outfitColor) ? message.outfitColor : DEFAULT_OUTFIT_COLOR;
+            setPlayers((current) => current.map((player) => player.id === senderId
+              ? { ...player, characterType: nextCharacterType, outfitColor: nextOutfitColor }
+              : player));
             return;
           }
           if (message?.type === "move") {
@@ -1261,6 +1387,38 @@ export default function CastleLobby() {
       localPlayerRef.current = null;
     };
   }, [nickname, nameModal]);
+
+  const syncCharacterStyle = useCallback((nextType: CharacterType, nextColor: string) => {
+    const safeType: CharacterType = nextType === "female" ? "female" : "male";
+    const safeColor = isSafeOutfitColor(nextColor) ? nextColor.toLowerCase() : DEFAULT_OUTFIT_COLOR;
+    setCharacterType(safeType);
+    setOutfitColor(safeColor);
+    try {
+      window.localStorage.setItem("vh_castle_character_type", safeType);
+      window.localStorage.setItem("vh_castle_outfit_color", safeColor);
+    } catch {
+      // The current character remains available for this session.
+    }
+
+    const playerId = localIdRef.current;
+    const currentPlayer = localPlayerRef.current;
+    if (playerId && currentPlayer && currentPlayer.id === playerId) {
+      const updated = { ...currentPlayer, characterType: safeType, outfitColor: safeColor };
+      localPlayerRef.current = updated;
+      setPlayers((current) => current.map((player) => player.id === playerId ? updated : player));
+      const activeRoom = roomRef.current as LiveKitRoom | null;
+      if (activeRoom) {
+        const packet = new TextEncoder().encode(JSON.stringify({
+          type: "character",
+          characterType: safeType,
+          outfitColor: safeColor,
+        }));
+        void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+          console.warn("[castle] Could not publish character options.", error);
+        });
+      }
+    }
+  }, []);
 
   const syncLocalAvatar = useCallback((nextAvatarUrl: string, nextDeleteToken = "") => {
     const safeUrl = isSafeAvatarUrl(nextAvatarUrl) ? nextAvatarUrl : "";
@@ -1637,7 +1795,7 @@ export default function CastleLobby() {
                   {userMenuOpen ? (
                     <div className="castle-user-menu" role="menu">
                       <div className="castle-user-menu-heading"><span>VENDÉGMENÜ</span><button type="button" onClick={() => setUserMenuOpen(false)} aria-label="Menü bezárása"><X size={14} /></button></div>
-                      <button type="button" role="menuitem" onClick={() => { setAvatarModalOpen(true); setUserMenuOpen(false); }}>Avatar módosítása</button>
+                      <button type="button" role="menuitem" onClick={() => { setAvatarModalOpen(true); setUserMenuOpen(false); }}>Karakter testreszabása</button>
                       {avatarUrl ? <button type="button" role="menuitem" onClick={removeAvatar}>Alapértelmezett nyúlmaszk</button> : null}
                       <button type="button" role="menuitem" onClick={rename}>Becenév módosítása</button>
                       <button type="button" role="menuitem" onClick={() => { setSettingsOpen(true); setUserMenuOpen(false); }}>Hangbeállítások</button>
@@ -1799,24 +1957,66 @@ export default function CastleLobby() {
       {avatarModalOpen ? (
         <div className="castle-modal-backdrop castle-avatar-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !avatarUploading) setAvatarModalOpen(false); }}>
           <section className="castle-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="castle-avatar-title">
-            <button className="castle-modal-close" type="button" onClick={() => setAvatarModalOpen(false)} disabled={avatarUploading} aria-label="Avatarablak bezárása"><X size={17} /></button>
-            <div className="castle-modal-kicker">GUEST ID / RABBIT MASK</div>
+            <button className="castle-modal-close" type="button" onClick={() => setAvatarModalOpen(false)} disabled={avatarUploading} aria-label="Karakterablak bezárása"><X size={17} /></button>
+            <div className="castle-modal-kicker">GUEST ID / CHARACTER DESIGN</div>
             <div className="castle-avatar-modal-preview">
               {avatarPreview || avatarUrl ? <img src={avatarPreview || avatarUrl} alt="Avatar előnézete" /> : <span>兔</span>}
             </div>
-            <h2 id="castle-avatar-title">A te nyúlmaszkod</h2>
-            <p>Tölts fel egy profilképet. A kép kör alakban jelenik meg a nyúl arcán, a figura és a ruházat megmarad.</p>
-            <input ref={avatarFileRef} className="castle-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
-            <button className="castle-avatar-upload-button" type="button" onClick={() => avatarFileRef.current?.click()} disabled={avatarUploading}>
-              {avatarUploading ? <span className="castle-avatar-spinner" /> : <UploadCloud size={17} />}
-              {avatarUploading ? "FELTÖLTÉS..." : avatarUrl ? "ÚJ KÉP FELTÖLTÉSE" : "KÉP KIVÁLASZTÁSA"}
-            </button>
-            {avatarUrl ? (
-              <button className="castle-avatar-remove-button" type="button" onClick={removeAvatar} disabled={avatarUploading}>
-                <Trash2 size={15} /> VISSZA AZ ALAPÉRTELMEZETT NYÚLMASZKHOZ
+            <h2 id="castle-avatar-title">A te nyúlkaraktered</h2>
+            <p>A fotód a maszk mögé kerül. Válassz testmodellt és ruhaszínt, a többi vendég is ezt fogja látni.</p>
+
+            <div className="castle-character-setting">
+              <div className="castle-character-setting-heading"><span>TESTMODELL</span><small>VÁLASSZ EGYET</small></div>
+              <div className="castle-character-models" role="group" aria-label="Karaktermodell">
+                <button type="button" className={characterType === "male" ? "castle-character-choice active" : "castle-character-choice"} aria-pressed={characterType === "male"} onClick={() => syncCharacterStyle("male", outfitColor)}>
+                  <span className="castle-character-choice-icon male"><UserRound size={20} /></span>
+                  <span><strong>Fiú modell</strong><small>Szélesebb váll</small></span>
+                  {characterType === "male" ? <CheckCircle2 size={16} /> : null}
+                </button>
+                <button type="button" className={characterType === "female" ? "castle-character-choice active" : "castle-character-choice"} aria-pressed={characterType === "female"} onClick={() => syncCharacterStyle("female", outfitColor)}>
+                  <span className="castle-character-choice-icon female"><UserRound size={18} /></span>
+                  <span><strong>Lány modell</strong><small>Karcsúbb szabás</small></span>
+                  {characterType === "female" ? <CheckCircle2 size={16} /> : null}
+                </button>
+              </div>
+            </div>
+
+            <div className="castle-character-setting">
+              <div className="castle-character-setting-heading"><span>RUHA SZÍNE</span><small>{outfitColor.toUpperCase()}</small></div>
+              <div className="castle-outfit-swatches" role="group" aria-label="Ruhaszín">
+                {OUTFIT_COLORS.map((color) => (
+                  <button
+                    key={color.value}
+                    type="button"
+                    className={outfitColor.toLowerCase() === color.value ? "castle-outfit-swatch active" : "castle-outfit-swatch"}
+                    style={{ backgroundColor: color.value }}
+                    aria-label={color.name}
+                    aria-pressed={outfitColor.toLowerCase() === color.value}
+                    title={color.name}
+                    onClick={() => syncCharacterStyle(characterType, color.value)}
+                  />
+                ))}
+                <label className="castle-custom-color">
+                  <input type="color" value={outfitColor} onChange={(event) => syncCharacterStyle(characterType, event.target.value)} aria-label="Egyedi ruhaszín kiválasztása" />
+                  <span><MoreHorizontal size={17} /></span>
+                </label>
+              </div>
+            </div>
+
+            <div className="castle-avatar-upload-section">
+              <div className="castle-character-setting-heading"><span>ARC / AVATAR</span><small>OPCIONÁLIS</small></div>
+              <input ref={avatarFileRef} className="castle-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
+              <button className="castle-avatar-upload-button" type="button" onClick={() => avatarFileRef.current?.click()} disabled={avatarUploading}>
+                {avatarUploading ? <span className="castle-avatar-spinner" /> : <UploadCloud size={17} />}
+                {avatarUploading ? "FELTÖLTÉS..." : avatarUrl ? "ÚJ PROFILKÉP FELTÖLTÉSE" : "PROFILKÉP FELTÖLTÉSE"}
               </button>
-            ) : null}
-            <small>JPG, PNG vagy WebP · legfeljebb 8 MB. A feltöltött kép a kastély résztvevői számára látható.</small>
+              {avatarUrl ? (
+                <button className="castle-avatar-remove-button" type="button" onClick={removeAvatar} disabled={avatarUploading}>
+                  <Trash2 size={15} /> SAJÁT KÉP ELTÁVOLÍTÁSA
+                </button>
+              ) : null}
+              <small>JPG, PNG vagy WebP · legfeljebb 1 MB-ra tömörítjük. Saját kép nélkül az alapértelmezett nyúlmaszk jelenik meg.</small>
+            </div>
           </section>
         </div>
       ) : null}
