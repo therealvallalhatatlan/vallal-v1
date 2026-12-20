@@ -904,13 +904,13 @@ export default function CastleLobby() {
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span className="castle-current-location">LOBBY</span>
+              <span className="castle-current-location"><small>ITT VAGY JELENLEG</small>LOBBY</span>
               <div className="castle-camera-zones">
                 {CAMERA_ZONES.map((zone) => (
                   <button type="button" key={zone.id} onClick={() => focusZone(zone.id)}>{zone.label}</button>
                 ))}
               </div>
-              <button className="castle-locations-toggle" type="button" onClick={() => { setTab("rooms"); setSidePanelOpen(true); }} aria-label="Helyiségek és chat megnyitása">
+              <button className="castle-locations-toggle" type="button" onClick={() => { setTab("rooms"); setSidePanelOpen((open) => !open); }} aria-label="Helyiségek és chat megnyitása">
                 <PanelRightOpen size={14} /><span>HELYISÉGEK</span>
               </button>
             </div>
@@ -955,7 +955,7 @@ export default function CastleLobby() {
             <button type="button" role="tab" aria-selected={tab === "rooms"} className={tab === "rooms" ? "active" : ""} onClick={() => setTab("rooms")}>SZOBÁK</button>
             <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "active" : ""} onClick={() => setTab("people")}>EMBEREK <small>{playerCount}</small></button>
             <button type="button" role="tab" aria-selected={tab === "chat"} className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")}>CHAT</button>
-            <button className="castle-panel-close" type="button" onClick={() => setSidePanelOpen(false)} aria-label="Oldalsó panel bezárása"><PanelRightClose size={15} /></button>
+            <button className="castle-panel-close" type="button" onClick={() => setSidePanelOpen(false)} aria-label="Helyiségek panel bezárása"><PanelRightClose size={15} /></button>
           </div>
 
           {tab === "rooms" ? (
