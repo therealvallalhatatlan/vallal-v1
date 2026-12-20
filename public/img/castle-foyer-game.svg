@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="740" viewBox="0 0 1200 740">
+<defs>
+  <linearGradient id="night" x2="0" y2="1"><stop stop-color="#111a1a"/><stop offset="1" stop-color="#29302c"/></linearGradient>
+  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#3a3930"/><stop offset=".55" stop-color="#292b26"/><stop offset="1" stop-color="#171a18"/></linearGradient>
+  <linearGradient id="wallSide" x2="1" y2="0"><stop stop-color="#252822"/><stop offset=".5" stop-color="#4a493d"/><stop offset="1" stop-color="#242620"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#5a5142"/><stop offset=".34" stop-color="#38362f"/><stop offset="1" stop-color="#191d1b"/></linearGradient>
+  <linearGradient id="marble" x2="1" y2="1"><stop stop-color="#8e8a7a"/><stop offset=".45" stop-color="#514f47"/><stop offset="1" stop-color="#262a27"/></linearGradient>
+  <linearGradient id="wood" x2="1" y2="0"><stop stop-color="#261b15"/><stop offset=".45" stop-color="#68472d"/><stop offset="1" stop-color="#261a14"/></linearGradient>
+  <linearGradient id="door" x2="1" y2="1"><stop stop-color="#60442d"/><stop offset=".5" stop-color="#33251c"/><stop offset="1" stop-color="#151615"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f8d99a"/><stop offset=".48" stop-color="#b98745"/><stop offset="1" stop-color="#644529"/></linearGradient>
+  <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#182e2b"/><stop offset=".55" stop-color="#233d38"/><stop offset="1" stop-color="#0c1918"/></linearGradient>
+  <linearGradient id="fire" x2="0" y2="1"><stop stop-color="#fff5c3"/><stop offset=".3" stop-color="#f6b24e"/><stop offset="1" stop-color="#a43d22"/></linearGradient>
+  <radialGradient id="warmGlow"><stop stop-color="#f2bc70" stop-opacity=".46"/><stop offset=".35" stop-color="#d78a42" stop-opacity=".16"/><stop offset="1" stop-color="#d78a42" stop-opacity="0"/></radialGradient>
+  <radialGradient id="windowGlow"><stop stop-color="#3b6659" stop-opacity=".42"/><stop offset="1" stop-color="#10201d" stop-opacity="0"/></radialGradient>
+  <pattern id="panel" width="94" height="150" patternUnits="userSpaceOnUse">
+    <rect width="94" height="150" fill="#262923"/>
+    <rect x="10" y="9" width="74" height="132" rx="2" fill="#30332c" stroke="#777365" stroke-width="2"/>
+    <rect x="17" y="16" width="60" height="118" fill="#252922" stroke="#4e5047" stroke-width="1"/>
+    <path d="M25 25H69M25 124H69" stroke="#6b695d" opacity=".55"/>
+    <path d="M47 24V128" stroke="#151a17" opacity=".5"/>
+  </pattern>
+  <pattern id="parquet" width="88" height="54" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)">
+    <rect width="88" height="54" fill="#30261e"/>
+    <path d="M0 0H44V27H0ZM44 27H88V54H44Z" fill="#453426"/>
+    <path d="M44 0H88V27H44ZM0 27H44V54H0Z" fill="#382a20"/>
+    <path d="M44 0V27M0 27H88M44 27V54" stroke="#8b6a48" stroke-opacity=".38" stroke-width="1.4"/>
+    <path d="M4 5H39M49 32H83" stroke="#b48b5d" stroke-opacity=".15"/>
+  </pattern>
+  <filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+
+<!-- Night and architecture shell -->
+<rect width="1200" height="740" fill="#0c100f"/>
+<rect x="38" y="27" width="1124" height="440" rx="3" fill="#171b18" stroke="#706c5d" stroke-width="8"/>
+<rect x="51" y="40" width="1098" height="410" fill="url(#wall)"/>
+<path d="M38 27H1162V87H38Z" fill="#171a17"/>
+<path d="M49 88H1151V103H49Z" fill="url(#gold)" opacity=".55"/>
+<path d="M54 111H1146" stroke="#a49a7d" stroke-opacity=".4" stroke-width="2"/>
+<path d="M52 432H1148V466H52Z" fill="#1c211d"/>
+<path d="M52 432H1148" stroke="#a79a7c" stroke-width="4" opacity=".55"/>
+
+<!-- Side wall depth -->
+<path d="M38 87L198 117V458L38 478Z" fill="url(#wallSide)"/>
+<path d="M1162 87L1002 117V458L1162 478Z" fill="url(#wallSide)"/>
+<path d="M55 115L183 136V440L55 455Z" fill="url(#panel)" opacity=".72"/>
+<path d="M1145 115L1017 136V440L1145 455Z" fill="url(#panel)" opacity=".72"/>
+<path d="M187 88V465M1013 88V465" stroke="#9e987d" stroke-width="8" opacity=".5"/>
+<path d="M194 90V465M1006 90V465" stroke="#101411" stroke-width="5"/>
+
+<!-- Tall rear windows and moonlit garden -->
+<rect x="374" y="94" width="452" height="270" rx="3" fill="#121916" stroke="#948d78" stroke-width="12"/>
+<rect x="389" y="109" width="422" height="240" fill="url(#glass)"/>
+<rect x="389" y="109" width="422" height="240" fill="url(#windowGlow)"/>
+<path d="M389 296L444 222L486 280L533 193L589 286L639 207L695 282L748 213L811 290V349H389Z" fill="#10211e"/>
+<path d="M389 316L435 264L473 301L525 232L570 301L626 247L679 306L732 249L811 310V349H389Z" fill="#172c27"/>
+<g fill="#20362e"><path d="M420 340V285l-19 29 18-51 18 51-18-29"/><path d="M478 340V271l-22 34 22-65 22 65-22-34"/><path d="M735 340V275l-21 34 21-62 21 62-21-34"/><path d="M782 340V292l-15 23 15-46 15 46-15-23"/></g>
+<path d="M600 109V349M389 231H811" stroke="#8d8a78" stroke-width="8"/>
+<path d="M598 109V349M389 229H811" stroke="#d1c5a5" stroke-opacity=".3" stroke-width="2"/>
+<path d="M389 349H811" stroke="#d6b77c" stroke-width="4" opacity=".3"/>
+<g fill="#efb86a"><rect x="436" y="280" width="5" height="7"/><rect x="756" y="264" width="4" height="7"/><rect x="685" y="301" width="4" height="6"/></g>
+
+<!-- Wall picture frames -->
+<g>
+  <rect x="238" y="153" width="82" height="116" fill="#181a16" stroke="#8a8068" stroke-width="5"/>
+  <rect x="247" y="162" width="64" height="98" fill="#29302b" stroke="#463d2e" stroke-width="3"/>
+  <path d="M251 242Q276 178 307 238L307 255H251Z" fill="#6c634e"/>
+  <circle cx="278" cy="197" r="13" fill="#aa8d64"/>
+  <rect x="880" y="153" width="82" height="116" fill="#181a16" stroke="#8a8068" stroke-width="5"/>
+  <rect x="889" y="162" width="64" height="98" fill="#222b28" stroke="#463d2e" stroke-width="3"/>
+  <path d="M893 243Q919 178 949 238V255H893Z" fill="#5c6e5d"/>
+  <circle cx="920" cy="197" r="13" fill="#b9a17c"/>
+</g>
+
+<!-- Grand doors -->
+<g filter="url(#shadow)" opacity=".55"><ellipse cx="198" cy="482" rx="124" ry="25" fill="#000"/><ellipse cx="1000" cy="482" rx="124" ry="25" fill="#000"/></g>
+<g>
+  <path d="M72 204H312V470H72Z" fill="#161814" stroke="#987d55" stroke-width="8"/>
+  <path d="M86 218H298V457H86Z" fill="url(#door)" stroke="#d1b783" stroke-width="4"/>
+  <path d="M101 234H283V440H101Z" fill="#231c16" stroke="#755a3e" stroke-width="3"/>
+  <path d="M115 250H269V424H115Z" fill="url(#wood)" stroke="#ad8a5a" stroke-width="2"/>
+  <path d="M131 269H253V409H131Z" fill="#211c17" stroke="#6f5840" stroke-width="2"/>
+  <path d="M131 269H253V409H131Z" fill="none" stroke="#c3a06a" stroke-opacity=".35" stroke-width="5"/>
+  <circle cx="239" cy="347" r="7" fill="url(#gold)"/>
+  <path d="M73 204H312L322 190H85Z" fill="#a38f68"/>
+  <path d="M72 469H312V482H72Z" fill="#6d6c5a"/>
+</g>
+<g>
+  <path d="M888 204H1128V470H888Z" fill="#161814" stroke="#987d55" stroke-width="8"/>
+  <path d="M902 218H1114V457H902Z" fill="url(#door)" stroke="#d1b783" stroke-width="4"/>
+  <path d="M917 234H1099V440H917Z" fill="#231c16" stroke="#755a3e" stroke-width="3"/>
+  <path d="M931 250H1085V424H931Z" fill="url(#wood)" stroke="#ad8a5a" stroke-width="2"/>
+  <path d="M947 269H1069V409H947Z" fill="#211c17" stroke="#6f5840" stroke-width="2"/>
+  <circle cx="1061" cy="347" r="7" fill="url(#gold)"/>
+  <path d="M888 204H1128L1116 190H900Z" fill="#a38f68"/>
+  <path d="M888 469H1128V482H888Z" fill="#6d6c5a"/>
+</g>
+
+<!-- Central arch and upper landing -->
+<path d="M418 92H782L760 414H440Z" fill="#171b18" stroke="#b19a70" stroke-width="10"/>
+<path d="M437 110H763V397H437Z" fill="#222924" stroke="#514b3c" stroke-width="4"/>
+<path d="M460 123H740V375H460Z" fill="url(#glass)" opacity=".72"/>
+<path d="M600 123V375M460 247H740" stroke="#978e78" stroke-width="5" opacity=".7"/>
+<path d="M444 383H756" stroke="#c4a16d" stroke-width="5" opacity=".6"/>
+
+<!-- Staircase, each tread has lit front edge -->
+<path d="M428 407L772 407L695 155H505Z" fill="#252824" stroke="#a39578" stroke-width="4"/>
+<path d="M445 393L755 393L686 171H514Z" fill="#373a33"/>
+<g>
+  <path d="M453 386L747 386L741 369H459Z" fill="#777567"/>
+  <path d="M459 369L741 369L735 350H465Z" fill="#4a4b43"/>
+  <path d="M465 350L735 350L729 331H471Z" fill="#858174"/>
+  <path d="M471 331L729 331L723 312H477Z" fill="#4b4c43"/>
+  <path d="M477 312L723 312L717 293H483Z" fill="#918b7a"/>
+  <path d="M483 293L717 293L711 274H489Z" fill="#505247"/>
+  <path d="M489 274L711 274L705 255H495Z" fill="#999180"/>
+  <path d="M495 255L705 255L699 236H501Z" fill="#55574b"/>
+  <path d="M501 236L699 236L693 217H507Z" fill="#a29a85"/>
+  <path d="M507 217L693 217L687 198H513Z" fill="#595b4f"/>
+  <path d="M513 198L687 198L681 179H519Z" fill="#b0a58d"/>
+  <path d="M513 198L687 198M507 217L693 217M501 236L699 236M495 255L705 255M489 274L711 274M483 293L717 293M477 312L723 312M471 331L729 331M465 350L735 350M459 369L741 369" stroke="#d3b88a" stroke-opacity=".36" stroke-width="2"/>
+</g>
+<!-- Stair rails, balusters and finials -->
+<path d="M442 392L511 165M758 392L689 165" stroke="#b6a27d" stroke-width="9"/>
+<path d="M442 392L511 165M758 392L689 165" stroke="#42372b" stroke-width="3"/>
+<g fill="url(#gold)" stroke="#503c27" stroke-width="1">
+ <path d="M448 375l-8-3 5-18 8 3zM461 334l-8-3 5-18 8 3zM474 292l-8-3 5-18 8 3zM487 250l-8-3 5-18 8 3zM500 208l-8-3 5-18 8 3z"/>
+ <path d="M752 375l8-3-5-18-8 3zM739 334l8-3-5-18-8 3zM726 292l8-3-5-18-8 3zM713 250l8-3-5-18-8 3zM700 208l8-3-5-18-8 3z"/>
+</g>
+<circle cx="511" cy="162" r="11" fill="url(#gold)"/><circle cx="689" cy="162" r="11" fill="url(#gold)"/>
+
+<!-- Upper attic door / gallery -->
+<path d="M536 68Q600 14 664 68V168H536Z" fill="#1c211e" stroke="#9e8a63" stroke-width="7"/>
+<path d="M551 77Q600 33 649 77V153H551Z" fill="url(#wood)" stroke="#c3a16b" stroke-width="3"/>
+<path d="M563 88Q600 51 637 88V140H563Z" fill="#22221d" stroke="#71573b" stroke-width="2"/>
+<circle cx="633" cy="117" r="5" fill="#e1b873"/>
+
+<!-- Fireplace alcove at right -->
+<path d="M930 295H1088V475H930Z" fill="#1a1713" stroke="#a28d67" stroke-width="9"/>
+<path d="M950 313H1068V457H950Z" fill="#33261d" stroke="#715b40" stroke-width="5"/>
+<path d="M968 342H1050V452H968Z" fill="#100f0d"/>
+<ellipse cx="1009" cy="453" rx="68" ry="35" fill="url(#warmGlow)"/>
+<path d="M984 452Q970 424 992 396Q993 418 1005 428Q1010 392 1023 378Q1024 418 1041 431Q1045 449 1030 454Z" fill="url(#fire)"/>
+<path d="M999 451Q994 431 1008 415Q1010 434 1017 437Q1025 423 1030 416Q1036 441 1026 452Z" fill="#ffe4a0"/>
+<path d="M922 295H1096V309H922Z" fill="url(#gold)"/>
+<path d="M923 468H1095V484H923Z" fill="#4a3c2b"/>
+<path d="M928 486H1090" stroke="#c5a371" stroke-width="3"/>
+
+<!-- Warm wall sconces -->
+<g>
+ <ellipse cx="112" cy="168" rx="72" ry="90" fill="url(#warmGlow)"/>
+ <path d="M108 143H126V194H108Z" fill="url(#gold)"/>
+ <path d="M94 133H140V145H94Z" fill="#76664b"/>
+ <path d="M101 198H133V208H101Z" fill="#8f7146"/>
+ <ellipse cx="108" cy="171" rx="16" ry="42" fill="#edb86c" opacity=".22" filter="url(#glow)"/>
+ <ellipse cx="1088" cy="168" rx="72" ry="90" fill="url(#warmGlow)"/>
+ <path d="M1074 143H1092V194H1074Z" fill="url(#gold)"/>
+ <path d="M1060 133H1106V145H1060Z" fill="#76664b"/>
+ <path d="M1067 198H1099V208H1067Z" fill="#8f7146"/>
+</g>
+
+<!-- Chandelier -->
+<ellipse cx="600" cy="97" rx="165" ry="90" fill="url(#warmGlow)"/>
+<path d="M600 0V53M536 47H664M547 51L520 91M653 51L680 91M600 52V109" stroke="#9a835b" stroke-width="6" fill="none"/>
+<g fill="url(#gold)" stroke="#5b452c" stroke-width="2">
+ <path d="M521 87L543 87L548 123L515 123Z"/>
+ <path d="M579 91L621 91L626 132L574 132Z"/>
+ <path d="M657 87L679 87L685 123L651 123Z"/>
+ <path d="M550 48L565 48L568 76L547 76Z"/>
+ <path d="M632 48L647 48L653 76L632 76Z"/>
+</g>
+<g fill="#ffd58d">
+ <circle cx="531" cy="119" r="9"/><circle cx="600" cy="128" r="11"/><circle cx="669" cy="119" r="9"/>
+ <circle cx="557" cy="73" r="7"/><circle cx="643" cy="73" r="7"/>
+</g>
+<g fill="#ffd58d" opacity=".22" filter="url(#glow)">
+ <circle cx="531" cy="119" r="29"/><circle cx="600" cy="128" r="34"/><circle cx="669" cy="119" r="29"/>
+</g>
+
+<!-- Side console tables and decorative vessels -->
+<g>
+ <path d="M80 370H205L226 388H60Z" fill="#5a4030" stroke="#b38b5d" stroke-width="4"/>
+ <path d="M74 388L212 388L200 445H85Z" fill="#201914" stroke="#75563a" stroke-width="3"/>
+ <path d="M90 445H110V465H90ZM184 445H204V465H184Z" fill="#171411"/>
+ <path d="M116 331Q129 305 145 331V369H116Z" fill="#5c6f54" stroke="#b18b5d" stroke-width="3"/>
+ <path d="M130 308Q112 288 121 275Q144 285 144 309Q161 284 171 296Q165 319 144 326" fill="#6b8666"/>
+ <path d="M1000 370H1125L1140 388H980Z" fill="#5a4030" stroke="#b38b5d" stroke-width="4"/>
+ <path d="M990 388H1130L1115 445H1005Z" fill="#201914" stroke="#75563a" stroke-width="3"/>
+ <path d="M1015 445H1035V465H1015ZM1100 445H1120V465H1100Z" fill="#171411"/>
+ <path d="M1035 332Q1052 301 1073 332V370H1035Z" fill="#5b5144" stroke="#b18b5d" stroke-width="3"/>
+ <path d="M1050 321Q1029 286 1047 275Q1064 289 1060 310Q1081 280 1092 300Q1087 322 1061 330" fill="#627b5c"/>
+</g>
+
+<!-- Floor and perspective marble / wood -->
+<path d="M0 458L1200 458L1200 740H0Z" fill="url(#floor)"/>
+<path d="M0 458L1200 458V740H0Z" fill="url(#parquet)" opacity=".58"/>
+<path d="M0 458L1200 458" stroke="#b5a07b" stroke-width="5"/>
+<g stroke="#c0b292" stroke-opacity=".18" stroke-width="2">
+ <path d="M600 458L25 740M600 458L175 740M600 458L325 740M600 458L450 740M600 458L750 740M600 458L875 740M600 458L1025 740M600 458L1175 740"/>
+ <path d="M0 504H1200M0 562H1200M0 630H1200M0 706H1200"/>
+</g>
+<path d="M0 458L600 505L1200 458" fill="none" stroke="#c5b28d" stroke-opacity=".45" stroke-width="3"/>
+
+<!-- Large rug, slightly rotated in perspective -->
+<path d="M303 525L897 525L1045 740H155Z" fill="#44352c" stroke="#c3a06d" stroke-width="7"/>
+<path d="M326 544L874 544L1000 720H200Z" fill="#182d2a" stroke="#8c6941" stroke-width="4"/>
+<path d="M350 562L850 562L950 702H250Z" fill="#263e38" stroke="#b18a57" stroke-width="2"/>
+<path d="M400 581L800 581L871 685H329Z" fill="#392c23" stroke="#c7a46d" stroke-width="3"/>
+<path d="M430 597L770 597L827 671H373Z" fill="#2c3b35" stroke="#a87d4f" stroke-width="2"/>
+<path d="M600 600L665 637L600 674L535 637Z" fill="#a78050" opacity=".6"/>
+<path d="M600 612L645 637L600 662L555 637Z" fill="#dac090" opacity=".42"/>
+<g stroke="#d8bb88" stroke-opacity=".28" stroke-width="2" fill="none">
+ <path d="M370 565L830 565M300 713H900M365 576L835 576M340 693H860"/>
+ <path d="M430 595L600 704L770 595"/>
+</g>
+
+<!-- Foreground columns, carved capitals and steps -->
+<g>
+ <path d="M33 270H68V540H33Z" fill="#242a26" stroke="#8c8065" stroke-width="5"/>
+ <path d="M25 261H76V278H25Z" fill="url(#gold)"/>
+ <path d="M20 535H82V555H20Z" fill="#897b5e"/>
+ <path d="M1132 270H1167V540H1132Z" fill="#242a26" stroke="#8c8065" stroke-width="5"/>
+ <path d="M1124 261H1175V278H1124Z" fill="url(#gold)"/>
+ <path d="M1118 535H1180V555H1118Z" fill="#897b5e"/>
+</g>
+<path d="M0 550L1200 550" stroke="#d4b783" stroke-opacity=".26" stroke-width="3"/>
+<path d="M0 558H1200" stroke="#141917" stroke-width="9" opacity=".7"/>
+
+<!-- Warm light pools, floor reflections and fine detail -->
+<ellipse cx="195" cy="470" rx="230" ry="115" fill="url(#warmGlow)" opacity=".38"/>
+<ellipse cx="1015" cy="470" rx="220" ry="120" fill="url(#warmGlow)" opacity=".36"/>
+<ellipse cx="600" cy="525" rx="280" ry="130" fill="url(#warmGlow)" opacity=".12"/>
+<g fill="#f3c781" opacity=".8">
+ <circle cx="204" cy="493" r="2"/><circle cx="257" cy="503" r="1.7"/><circle cx="940" cy="495" r="2"/>
+ <circle cx="1012" cy="518" r="1.5"/><circle cx="725" cy="511" r="1.3"/><circle cx="482" cy="526" r="1.6"/>
+</g>
+<g fill="none" stroke="#d9c39d" stroke-opacity=".17">
+ <path d="M40 43H1160V460H40Z"/>
+ <path d="M54 58H1146V446H54Z"/>
+</g>
+<rect x="0" y="0" width="1200" height="740" fill="none" stroke="#100d0b" stroke-width="22"/>
+<rect x="0" y="0" width="1200" height="740" fill="none" stroke="#fff1d2" stroke-opacity=".035" stroke-width="2"/>
+</svg>
