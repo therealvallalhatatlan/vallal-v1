@@ -117,8 +117,8 @@ const SOUND_ZONES: SoundZone[] = [
 ];
 
 const VOICE_AUDIBLE_DISTANCE = 215;
-const MIN_LOBBY_ZOOM = 0.55;
-const DEFAULT_LOBBY_ZOOM = 0.84;
+const MIN_LOBBY_ZOOM = 1;
+const DEFAULT_LOBBY_ZOOM = 1;
 
 function distanceBetweenPlayers(a: PlayerView, b: PlayerView) {
   return Math.hypot((a.x - b.x) * 1000, (a.y - b.y) * 620);
@@ -225,7 +225,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.world = this.add.container(0, 0);
       this.background = this.add.image(500, 310, "castle-foyer-background").setOrigin(0.5);
       // Contain the complete uploaded artwork so the wider framing is not cropped.
-      const backgroundScale = Math.min(1000 / this.background.width, 620 / this.background.height);
+      const backgroundScale = Math.max(1000 / this.background.width, 620 / this.background.height);
       this.background.setScale(backgroundScale);
       this.world.add(this.background);
 
@@ -255,7 +255,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.viewportWidth = this.scale.width || 1000;
       this.viewportHeight = this.scale.height || 620;
       // Fit the whole 1000x620 lobby into the available viewport, even on ultrawide or tall screens.
-      this.baseScale = Math.min(this.viewportWidth / 1000, this.viewportHeight / 620);
+      this.baseScale = Math.max(this.viewportWidth / 1000, this.viewportHeight / 620);
       this.applyView();
     }
 
