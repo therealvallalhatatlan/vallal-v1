@@ -727,7 +727,7 @@ export default function CastleLobby() {
           {tab === "rooms" ? (
             <div className="castle-panel-content">
               <div className="castle-panel-title"><span>HELYISÉGEK / 04</span><strong>Merre tovább?</strong></div>
-              <button className="castle-current-room" type="button" onClick={() => setNotice("Már az előcsarnokban vagy. Nézz körül, vagy sétálj egyet a padlón.")}>
+              <button className="castle-current-room" type="button" onClick={() => pushNotice("Már az előcsarnokban vagy. Kattints a szabad padlófelületre a mozgáshoz.", "info")}>
                 <span className="castle-room-number">00</span>
                 <span><strong>Előcsarnok</strong><small>Érkezés · találkozás</small></span>
                 <span className="castle-room-state open">ITT VAGY</span>
