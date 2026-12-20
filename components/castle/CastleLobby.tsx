@@ -959,7 +959,7 @@ export default function CastleLobby() {
 
   const sendChat = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const clean = chatText.trim().replace(/[\\u0000-\\u001f<>]/g, "").slice(0, 180);
+    const clean = chatText.trim().replace(/[\x00-\x1F<>]/g, "").slice(0, 180);
     const activeRoom = roomRef.current;
     if (!clean || status !== "connected" || !activeRoom) return;
     const at = Date.now();
