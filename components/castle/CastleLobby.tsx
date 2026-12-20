@@ -678,6 +678,9 @@ export default function CastleLobby() {
           },
           (x, y) => {
             const playerId = localIdRef.current;
+            if (localPlayerRef.current && localPlayerRef.current.id === playerId) {
+              localPlayerRef.current = { ...localPlayerRef.current, x, y };
+            }
             setPlayers((current) => current.map((player) => player.id === playerId ? { ...player, x, y } : player));
             const activeRoom = roomRef.current;
             if (activeRoom && playerId) {
@@ -972,6 +975,9 @@ export default function CastleLobby() {
   const updatePresence = useCallback((value: string) => {
     setPresenceStatus(value);
     const playerId = localIdRef.current;
+    if (playerId && localPlayerRef.current?.id === playerId) {
+      localPlayerRef.current = { ...localPlayerRef.current, status: value };
+    }
     if (playerId) setPlayers((current) => current.map((player) => player.id === playerId ? { ...player, status: value } : player));
     const activeRoom = roomRef.current;
     if (activeRoom) {
