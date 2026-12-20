@@ -608,7 +608,7 @@ export default function CastleLobby() {
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [sidePanelOpen, setSidePanelOpen] = useState(true);
+  const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
@@ -902,21 +902,18 @@ export default function CastleLobby() {
             <div ref={mountRef} className="castle-phaser-mount" aria-label="Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." />
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
           </div>
-          <div className="castle-camera-hud">
+          <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span><Crosshair size={13} /> TÉRKAMERA</span>
-              <div className="castle-camera-actions">
-                <button type="button" onClick={() => zoomBy(1 / 1.22)} aria-label="Kicsinyítés"><ZoomOut size={15} /></button>
-                <button type="button" onClick={resetView} aria-label="Teljes előcsarnok nézet"><Maximize2 size={14} /> ÁTTEKINTÉS</button>
-                <button type="button" onClick={() => zoomBy(1.22)} aria-label="Nagyítás"><ZoomIn size={15} /></button>
+              <span className="castle-current-location">LOBBY</span>
+              <div className="castle-camera-zones">
+                {CAMERA_ZONES.map((zone) => (
+                  <button type="button" key={zone.id} onClick={() => focusZone(zone.id)}>{zone.label}</button>
+                ))}
               </div>
+              <button className="castle-locations-toggle" type="button" onClick={() => { setTab("rooms"); setSidePanelOpen(true); }} aria-label="Helyiségek és chat megnyitása">
+                <PanelRightOpen size={14} /><span>HELYISÉGEK</span>
+              </button>
             </div>
-            <div className="castle-camera-zones">
-              {CAMERA_ZONES.map((zone) => (
-                <button type="button" key={zone.id} onClick={() => focusZone(zone.id)}>{zone.label}</button>
-              ))}
-            </div>
-            <div className="castle-camera-hint">GÖRGŐ / KÉT UJJ: ZOOM <i>·</i> HÚZÁS: PÁSZTÁZÁS <i>·</i> DUPLA KATT: FÓKUSZ</div>
           </div>
           {controlDockOpen ? (
             <div className="castle-control-dock">
@@ -1024,7 +1021,7 @@ export default function CastleLobby() {
           </div>
         </aside>
         ) : (
-          <button className="castle-panel-reopen" type="button" onClick={() => setSidePanelOpen(true)} aria-label="Oldalsó panel megnyitása"><PanelRightOpen size={16} /><span>LOBBY PANEL</span></button>
+          <button className="castle-panel-reopen" type="button" onClick={() => setSidePanelOpen(true)} aria-label="Oldalsó panel megnyitása"><PanelRightOpen size={16} /><span>HELYISÉGEK / CHAT</span></button>
         )}
       </section>
 
