@@ -22,7 +22,6 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Send,
-  Settings2,
   Trash2,
   UploadCloud,
   UserRound,
@@ -995,9 +994,15 @@ export default function CastleLobby() {
     }
   }, [players, localId, ambienceVolume]);
 
-  const toggleAudioOutput = useCallback(() => {
-    setAudioOutputEnabled(!audioEnabled);
+  const openAudioSettings = useCallback(() => {
+    if (!audioEnabled) setAudioOutputEnabled(true);
+    setSettingsOpen(true);
   }, [audioEnabled, setAudioOutputEnabled]);
+
+  const disableAudioOutput = useCallback(() => {
+    setAudioOutputEnabled(false);
+    setSettingsOpen(false);
+  }, [setAudioOutputEnabled]);
 
   useEffect(() => {
     const saved = getLocalName();
@@ -1501,7 +1506,7 @@ export default function CastleLobby() {
       syncLocalAvatar("");
       setAvatarPreview("");
       setAvatarActionsOpen(false);
-      pushNotice("Visszaállítottuk az alapértelmezett nyúlmaszkot, a feltöltött képet töröltük.", "success");
+      pushNotice("A profilképed törölve.", "success");
     } catch (error) {
       pushNotice(error instanceof Error ? error.message : "Az avatár törlése nem sikerült.", "error");
     } finally {
@@ -1519,6 +1524,31 @@ export default function CastleLobby() {
       // The session can continue even when local storage is unavailable.
     }
     setNickname(clean);
+    const playerId = localIdRef.current;
+    const currentPlayer = localPlayerRef.current;
+    if (playerId && currentPlayer && currentPlayer.id === playerId) {
+      const updated = { ...currentPlayer, name: clean };
+      localPlayerRef.current = updated;
+      setPlayers((current) => current.map((player) => player.id === playerId ? updated : player));
+      const activeRoom = roomRef.current as LiveKitRoom | null;
+      if (activeRoom) {
+        const packet = new TextEncoder().encode(JSON.stringify({
+          type: "presence",
+          player: {
+            name: updated.name,
+            x: updated.x,
+            y: updated.y,
+            avatarSeed: updated.avatarSeed,
+            avatarUrl: updated.avatarUrl,
+            headType: updated.headType,
+            status: updated.status,
+          },
+        }));
+        void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+          console.warn("[castle] Could not publish updated guest name.", error);
+        });
+      }
+    }
     setNameModal(false);
   }, [nicknameInput]);
 
@@ -1687,7 +1717,6 @@ export default function CastleLobby() {
           <b>{status === "connected" ? playerCount : status === "loading" ? "…" : "HELYI"}</b>
           <time>{clock}</time>
         </div>
-        <button className="castle-icon-button" type="button" onClick={() => setSettingsOpen((value) => !value)} aria-label="Hangbeállítások" title="Hangbeállítások"><Settings2 size={17} /></button>
       </header>
 
       <section className="castle-workspace">
@@ -1717,35 +1746,40 @@ export default function CastleLobby() {
           {controlDockOpen ? (
             <div className="castle-control-dock">
               <div className="castle-player-card">
-                <div className="castle-mini-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : "兔"}</div>
-                <div className="castle-player-identity">
-                  <strong>{nickname || "vendég"}</strong>
-                  <small>
-                    {!audioEnabled
-                      ? "1/2 · Kapcsold be a hangot"
-                      : !audioSetupDismissed && !micEnabled
-                        ? "2/2 · Mikrofon csak ha beszélgetnél"
-                        : micEnabled
-                          ? "Mikrofon aktív · a közelben hallanak"
-                          : presenceStatus === "Csak figyelek"
-                            ? "Hallod a többieket · téged nem hallanak"
-                            : presenceStatus === "Távol vagyok"
-                              ? "A hang és a mikrofon kikapcsolva"
-                              : "A mikrofon ki van kapcsolva"}
-                  </small>
-                </div>
                 <div className="castle-user-menu-anchor" ref={userMenuRef}>
-                  <button type="button" onClick={() => setUserMenuOpen((value) => !value)} aria-label="Vendégmenü megnyitása" aria-expanded={userMenuOpen}>
-                    <MoreHorizontal size={18} />
+                  <button
+                    className="castle-player-profile-trigger"
+                    type="button"
+                    onClick={() => setUserMenuOpen((value) => !value)}
+                    aria-label="Profil és karakter beállításai"
+                    aria-expanded={userMenuOpen}
+                  >
+                    <span className="castle-mini-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : "兔"}</span>
+                    <span className="castle-player-identity">
+                      <strong>{nickname || "vendég"}</strong>
+                      <small>
+                        {!audioEnabled
+                          ? "1/2 · Kapcsold be a hangot"
+                          : !audioSetupDismissed && !micEnabled
+                            ? "2/2 · Mikrofon csak ha beszélgetnél"
+                            : micEnabled
+                              ? "Mikrofon aktív · a közelben hallanak"
+                              : presenceStatus === "Csak figyelek"
+                                ? "Hallod a többieket · téged nem hallanak"
+                                : presenceStatus === "Távol vagyok"
+                                  ? "A hang és a mikrofon kikapcsolva"
+                                  : "A mikrofon ki van kapcsolva"}
+                      </small>
+                    </span>
                   </button>
                   {userMenuOpen ? (
-                    <div className="castle-user-menu" role="menu">
-                      <div className="castle-user-menu-heading"><span>VENDÉGMENÜ</span><button type="button" onClick={() => setUserMenuOpen(false)} aria-label="Menü bezárása"><X size={14} /></button></div>
-                      <button type="button" role="menuitem" onClick={() => { setAvatarModalOpen(true); setUserMenuOpen(false); }}>Karakter testreszabása</button>
-                      {avatarUrl ? <button type="button" role="menuitem" onClick={removeAvatar}>Alapértelmezett nyúlmaszk</button> : null}
-                      <button type="button" role="menuitem" onClick={rename}>Becenév módosítása</button>
-                      <button type="button" role="menuitem" onClick={() => { setSettingsOpen(true); setUserMenuOpen(false); }}>Hangbeállítások</button>
-                      <button type="button" role="menuitem" onClick={() => { setControlDockOpen(false); setUserMenuOpen(false); }}>Vezérlősáv elrejtése</button>
+                    <div className="castle-user-menu castle-profile-menu" role="menu" aria-label="Profilbeállítások">
+                      <button type="button" role="menuitem" onClick={() => { setAvatarModalOpen(true); setUserMenuOpen(false); }}>
+                        Karakter módosítása
+                      </button>
+                      <button type="button" role="menuitem" onClick={rename}>
+                        Felhasználónév módosítása
+                      </button>
                     </div>
                   ) : null}
                 </div>
@@ -1764,16 +1798,37 @@ export default function CastleLobby() {
               </div>
 
               <div className="castle-dock-audio" role="group" aria-label="Hangkapcsolatok">
-                <button type="button" className={audioEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={audioEnabled} onClick={toggleAudioOutput} title={audioEnabled ? "Hang némítása" : "Hang bekapcsolása"}>
+                <button type="button" className={audioEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={audioEnabled} onClick={openAudioSettings} title={audioEnabled ? "Hangbeállítások megnyitása" : "Hang bekapcsolása és beállítások"}>
                   {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
                   <span>Hang {audioEnabled ? "BE" : "KI"}</span>
-                  <small>{audioEnabled ? "Hallod a többieket" : "Nem hallod őket"}</small>
+                  <small>{audioEnabled ? "Hangbeállítások" : "Bekapcsolás"}</small>
                 </button>
                 <button type="button" className={micEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={micEnabled} onClick={toggleMicrophone} disabled={status !== "connected" && !micEnabled} title={micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon bekapcsolása"}>
                   {micEnabled ? <Mic size={17} /> : <MicOff size={17} />}
                   <span>Mikrofon {micEnabled ? "BE" : "KI"}</span>
                   <small>{micEnabled ? "Hallanak a közelben" : "Nem hallanak téged"}</small>
                 </button>
+                {settingsOpen ? (
+                  <div className="castle-settings-popover">
+                    <div className="castle-settings-popover-heading">
+                      <strong>HANGBEÁLLÍTÁSOK</strong>
+                      <button type="button" onClick={disableAudioOutput} aria-label="Hang kikapcsolása">
+                        <VolumeX size={14} /> <span>HANG KI</span>
+                      </button>
+                      <button type="button" onClick={() => setSettingsOpen(false)} aria-label="Beállítások bezárása"><X size={15} /></button>
+                    </div>
+                    <p className="castle-settings-intro">Állítsd be a környezeti hangok és a beszélgetések hangerejét.</p>
+                    <p>Kapcsolat: {status === "connected" ? "Csatlakozva" : status === "loading" ? "Kapcsolódás..." : "Helyi mód"}</p>
+                    <label className="castle-volume-setting">
+                      <span>KÖRNYEZETI HANG / {Math.round(ambienceVolume * 100)}%</span>
+                      <input type="range" min="0" max="1" step="0.05" value={ambienceVolume} onChange={(event) => setAmbienceVolume(Number(event.target.value))} />
+                    </label>
+                    <label className="castle-volume-setting">
+                      <span>BESZÉLGETÉS / {Math.round(voiceVolume * 100)}%</span>
+                      <input type="range" min="0" max="1" step="0.05" value={voiceVolume} onChange={(event) => setVoiceVolume(Number(event.target.value))} />
+                    </label>
+                  </div>
+                ) : null}
               </div>
 
               <div className="castle-dock-location" aria-label={"Jelenlegi hangtér: " + soundZoneLabel}>
@@ -1883,22 +1938,6 @@ export default function CastleLobby() {
         <span>BUILD 001.01 <i>·</i> {statusLabel}</span>
         <a href="/karacsony"><ArrowLeft size={13} /> VISSZA A KAPUHOZ</a>
       </footer>
-
-      {settingsOpen ? (
-        <div className="castle-settings-popover">
-          <div><strong>HANGBEÁLLÍTÁSOK</strong><button type="button" onClick={() => setSettingsOpen(false)} aria-label="Beállítások bezárása"><X size={15} /></button></div>
-          <p className="castle-settings-intro">A hang és a mikrofon be- és kikapcsolását az alsó vezérlősávon találod. Itt a hangerőt állíthatod.</p>
-          <p>Kapcsolat: {status === "connected" ? "Csatlakozva" : status === "loading" ? "Kapcsolódás..." : "Nem kapcsolódik"}</p>
-          <label className="castle-volume-setting">
-            <span>KÖRNYEZETI HANG / {Math.round(ambienceVolume * 100)}%</span>
-            <input type="range" min="0" max="1" step="0.05" value={ambienceVolume} onChange={(event) => setAmbienceVolume(Number(event.target.value))} />
-          </label>
-          <label className="castle-volume-setting">
-            <span>BESZÉLGETÉS / {Math.round(voiceVolume * 100)}%</span>
-            <input type="range" min="0" max="1" step="0.05" value={voiceVolume} onChange={(event) => setVoiceVolume(Number(event.target.value))} />
-          </label>
-        </div>
-      ) : null}
 
       {avatarModalOpen ? (
         <div className="castle-modal-backdrop castle-avatar-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !avatarUploading) { setAvatarActionsOpen(false); setAvatarModalOpen(false); } }}>
