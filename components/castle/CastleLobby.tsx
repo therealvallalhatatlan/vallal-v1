@@ -4,6 +4,8 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import {
   AlertTriangle,
   ArrowLeft,
+  Crosshair,
+  Maximize2,
   AudioLines,
   DoorClosed,
   DoorOpen,
@@ -18,6 +20,8 @@ import {
   UserRound,
   Users,
   Volume2,
+  ZoomIn,
+  ZoomOut,
   X,
 } from "lucide-react";
 import "./CastleLobby.css";
@@ -46,9 +50,14 @@ type LobbyNotice = {
 
 type RoomKey = "living-room" | "kitchen" | "ballroom" | "attic";
 
+type CameraZone = { id: string; label: string; x: number; y: number; zoom: number };
+
 type ScenePort = {
   syncPlayers: (players: PlayerView[], localId: string | null) => void;
   moveTo: (x: number, y: number) => void;
+  focusZone: (zoneId: string) => void;
+  zoomBy: (factor: number) => void;
+  resetView: () => void;
   destroy: () => void;
 };
 
@@ -68,6 +77,15 @@ const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] =
   { id: "kitchen", name: "Konyha", subtitle: "Kötetlen találkozások", marker: "02" },
   { id: "ballroom", name: "Bálterem", subtitle: "Zene · tánc · rádió", marker: "03" },
   { id: "attic", name: "Padlás", subtitle: "Kisebb kör · csendesebb", marker: "04" },
+];
+
+const CAMERA_ZONES: CameraZone[] = [
+  { id: "lounge", label: "Társalgó", x: 255, y: 465, zoom: 2.05 },
+  { id: "piano", label: "Zongora", x: 705, y: 350, zoom: 2.15 },
+  { id: "beanbags", label: "Babzsákok", x: 875, y: 525, zoom: 2.1 },
+  { id: "cart", label: "Bevásárlókocsi", x: 505, y: 515, zoom: 2.15 },
+  { id: "fireplace", label: "Kandalló", x: 860, y: 360, zoom: 2.1 },
+  { id: "staircase", label: "Lépcső", x: 500, y: 235, zoom: 1.8 },
 ];
 
 const DEMO_PLAYERS: PlayerView[] = [
@@ -132,6 +150,16 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     playerObjects = new Map<string, any>();
     currentLocalId: string | null = null;
     currentPlayers: PlayerView[] = [];
+    viewZoom = 1;
+    focusX = 500;
+    focusY = 310;
+    baseScale = 1;
+    viewportWidth = 1000;
+    viewportHeight = 620;
+    activePointers = new Map<number, { x: number; y: number }>();
+    dragState: { id: number; lastX: number; lastY: number; startX: number; startY: number; moved: boolean } | null = null;
+    pinchState: { distance: number; zoom: number; anchorX: number; anchorY: number } | null = null;
+    lastTap: { at: number; x: number; y: number } | null = null;
     constructor() {
       super({ key: "CastleFoyer" });
     }
@@ -155,16 +183,205 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.drawFoyer();
       this.scale.on("resize", () => this.positionWorld());
       this.positionWorld();
-      this.input.on("pointerdown", (pointer: any) => this.handlePointer(pointer));
+      try {
+        this.input.addPointer(2);
+      } catch {
+        // Some Phaser builds already expose additional pointers.
+      }
+      this.input.on("pointerdown", (pointer: any) => this.handlePointerDown(pointer));
+      this.input.on("pointermove", (pointer: any) => this.handlePointerMove(pointer));
+      this.input.on("pointerup", (pointer: any) => this.handlePointerUp(pointer));
+      this.input.on("pointerupoutside", (pointer: any) => this.handlePointerUp(pointer));
+      this.input.on("wheel", (pointer: any, _over: any, _dx: number, deltaY: number) => this.handleWheel(pointer, deltaY));
+      this.input.mouse?.disableContextMenu?.();
       onReady(this as unknown as ScenePort);
     }
 
     positionWorld() {
-      const width = this.scale.width || 1000;
-      const height = this.scale.height || 620;
-      const scale = Math.max(width / 1000, height / 620);
-      this.world.setScale(scale);
-      this.world.setPosition((width - 1000 * scale) / 2, (height - 620 * scale) / 2);
+      this.viewportWidth = this.scale.width || 1000;
+      this.viewportHeight = this.scale.height || 620;
+      this.baseScale = Math.max(this.viewportWidth / 1000, this.viewportHeight / 620);
+      this.applyView();
+    }
+
+    applyView(duration = 0) {
+      const scale = this.baseScale * this.viewZoom;
+      const visibleWidth = this.viewportWidth / scale;
+      const visibleHeight = this.viewportHeight / scale;
+      const minX = Math.min(500, visibleWidth / 2);
+      const maxX = Math.max(500, 1000 - visibleWidth / 2);
+      const minY = Math.min(310, visibleHeight / 2);
+      const maxY = Math.max(310, 620 - visibleHeight / 2);
+      this.focusX = Math.min(maxX, Math.max(minX, this.focusX));
+      this.focusY = Math.min(maxY, Math.max(minY, this.focusY));
+
+      const x = this.viewportWidth / 2 - this.focusX * scale;
+      const y = this.viewportHeight / 2 - this.focusY * scale;
+      this.tweens.killTweensOf(this.world);
+      if (duration > 0) {
+        this.tweens.add({
+          targets: this.world,
+          scaleX: scale,
+          scaleY: scale,
+          x,
+          y,
+          duration,
+          ease: "Cubic.easeInOut",
+        });
+      } else {
+        this.world.setScale(scale);
+        this.world.setPosition(x, y);
+      }
+    }
+
+    screenToWorld(screenX: number, screenY: number) {
+      const scale = this.world.scaleX || 1;
+      return {
+        x: (screenX - this.world.x) / scale,
+        y: (screenY - this.world.y) / scale,
+      };
+    }
+
+    zoomAtScreen(screenX: number, screenY: number, nextZoom: number, duration = 140) {
+      const anchor = this.screenToWorld(screenX, screenY);
+      this.setZoomAroundWorldPoint(screenX, screenY, anchor.x, anchor.y, nextZoom, duration);
+    }
+
+    setZoomAroundWorldPoint(screenX: number, screenY: number, worldX: number, worldY: number, nextZoom: number, duration = 0) {
+      this.viewZoom = Math.min(3.2, Math.max(1, nextZoom));
+      const scale = this.baseScale * this.viewZoom;
+      this.focusX = worldX - (screenX - this.viewportWidth / 2) / scale;
+      this.focusY = worldY - (screenY - this.viewportHeight / 2) / scale;
+      this.applyView(duration);
+    }
+
+    panByScreen(dx: number, dy: number) {
+      const scale = this.baseScale * this.viewZoom;
+      this.focusX -= dx / scale;
+      this.focusY -= dy / scale;
+      this.applyView();
+    }
+
+    handleWheel(pointer: any, deltaY: number) {
+      if (!Number.isFinite(deltaY) || deltaY === 0) return;
+      const factor = Math.exp(-deltaY * 0.0011);
+      this.zoomAtScreen(pointer.x, pointer.y, this.viewZoom * factor, 120);
+    }
+
+    handlePointerDown(pointer: any) {
+      this.activePointers.set(pointer.id, { x: pointer.x, y: pointer.y });
+      if (this.activePointers.size >= 2) {
+        const points = Array.from(this.activePointers.values()).slice(0, 2);
+        const midX = (points[0].x + points[1].x) / 2;
+        const midY = (points[0].y + points[1].y) / 2;
+        const anchor = this.screenToWorld(midX, midY);
+        this.pinchState = {
+          distance: Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)),
+          zoom: this.viewZoom,
+          anchorX: anchor.x,
+          anchorY: anchor.y,
+        };
+        this.dragState = null;
+        return;
+      }
+
+      this.pinchState = null;
+      this.dragState = {
+        id: pointer.id,
+        lastX: pointer.x,
+        lastY: pointer.y,
+        startX: pointer.x,
+        startY: pointer.y,
+        moved: false,
+      };
+    }
+
+    handlePointerMove(pointer: any) {
+      if (!this.activePointers.has(pointer.id)) return;
+      this.activePointers.set(pointer.id, { x: pointer.x, y: pointer.y });
+
+      if (this.activePointers.size >= 2) {
+        const points = Array.from(this.activePointers.values()).slice(0, 2);
+        const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
+        const midX = (points[0].x + points[1].x) / 2;
+        const midY = (points[0].y + points[1].y) / 2;
+        if (!this.pinchState) {
+          const anchor = this.screenToWorld(midX, midY);
+          this.pinchState = {
+            distance,
+            zoom: this.viewZoom,
+            anchorX: anchor.x,
+            anchorY: anchor.y,
+          };
+        }
+        this.setZoomAroundWorldPoint(
+          midX,
+          midY,
+          this.pinchState.anchorX,
+          this.pinchState.anchorY,
+          this.pinchState.zoom * (distance / this.pinchState.distance),
+        );
+        return;
+      }
+
+      const drag = this.dragState;
+      if (!drag || drag.id !== pointer.id) return;
+      if (Math.hypot(pointer.x - drag.startX, pointer.y - drag.startY) > 7) drag.moved = true;
+      if (drag.moved) this.panByScreen(pointer.x - drag.lastX, pointer.y - drag.lastY);
+      drag.lastX = pointer.x;
+      drag.lastY = pointer.y;
+    }
+
+    handlePointerUp(pointer: any) {
+      const drag = this.dragState;
+      const wasPinching = Boolean(this.pinchState);
+      this.activePointers.delete(pointer.id);
+      if (wasPinching || this.activePointers.size >= 1) {
+        this.pinchState = null;
+        this.dragState = null;
+        return;
+      }
+
+      if (drag && drag.id === pointer.id && !drag.moved) {
+        const now = Date.now();
+        const isDoubleTap = this.lastTap &&
+          now - this.lastTap.at < 330 &&
+          Math.hypot(pointer.x - this.lastTap.x, pointer.y - this.lastTap.y) < 34;
+        if (isDoubleTap) {
+          const target = this.screenToWorld(pointer.x, pointer.y);
+          if (this.viewZoom > 1.2) this.resetView();
+          else this.focusAt(target.x, target.y, 2.1);
+          this.lastTap = null;
+        } else {
+          this.handlePointer(pointer);
+          this.lastTap = { at: now, x: pointer.x, y: pointer.y };
+        }
+      }
+      this.dragState = null;
+      this.pinchState = null;
+    }
+
+    focusAt(x: number, y: number, zoom = 2.1) {
+      this.focusX = x;
+      this.focusY = y;
+      this.viewZoom = Math.min(3.2, Math.max(1, zoom));
+      this.applyView(520);
+    }
+
+    focusZone(zoneId: string) {
+      const zone = CAMERA_ZONES.find((item) => item.id === zoneId);
+      if (zone) this.focusAt(zone.x, zone.y, zone.zoom);
+    }
+
+    zoomBy(factor: number) {
+      this.zoomAtScreen(this.viewportWidth / 2, this.viewportHeight / 2, this.viewZoom * factor, 160);
+    }
+
+    resetView() {
+      this.focusX = 500;
+      this.focusY = 310;
+      this.viewZoom = 1;
+      this.applyView(500);
     }
 
     polygon(points: { x: number; y: number }[], fill: number, alpha = 1, stroke?: number, lineWidth = 1) {
@@ -342,9 +559,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     handlePointer(pointer: any) {
-      const scale = this.world.scaleX || 1;
-      const x = (pointer.x - this.world.x) / scale;
-      const y = (pointer.y - this.world.y) / scale;
+      const worldPoint = this.screenToWorld(pointer.x, pointer.y);
+      const x = worldPoint.x;
+      const y = worldPoint.y;
       if (x < 0 || x > 1000 || y < 0 || y > 620) return;
 
       if (y > 170 && y < 340 && x < 220) {
@@ -651,6 +868,10 @@ export default function CastleLobby() {
 
   const sortedPlayers = useMemo(() => [...players].sort((a, b) => a.name.localeCompare(b.name, "hu")), [players]);
 
+  const focusZone = useCallback((zoneId: string) => sceneRef.current?.focusZone(zoneId), []);
+  const zoomBy = useCallback((factor: number) => sceneRef.current?.zoomBy(factor), []);
+  const resetView = useCallback(() => sceneRef.current?.resetView(), []);
+
   return (
     <main className="castle-app">
       <header className="castle-topbar">
@@ -678,8 +899,24 @@ export default function CastleLobby() {
           </div>
           <div className="castle-game-frame">
             <div className="castle-game-topline"><span>LIVE ENVIRONMENT / FOYER_001</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
-            <div ref={mountRef} className="castle-phaser-mount" aria-label="Izometrikus kastély előcsarnok. Kattints a padlóra a karakter mozgatásához." />
+            <div ref={mountRef} className="castle-phaser-mount" aria-label="Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." />
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
+          </div>
+          <div className="castle-camera-hud">
+            <div className="castle-camera-toolbar">
+              <span><Crosshair size={13} /> TÉRKAMERA</span>
+              <div className="castle-camera-actions">
+                <button type="button" onClick={() => zoomBy(1 / 1.22)} aria-label="Kicsinyítés"><ZoomOut size={15} /></button>
+                <button type="button" onClick={resetView} aria-label="Teljes előcsarnok nézet"><Maximize2 size={14} /> ÁTTEKINTÉS</button>
+                <button type="button" onClick={() => zoomBy(1.22)} aria-label="Nagyítás"><ZoomIn size={15} /></button>
+              </div>
+            </div>
+            <div className="castle-camera-zones">
+              {CAMERA_ZONES.map((zone) => (
+                <button type="button" key={zone.id} onClick={() => focusZone(zone.id)}>{zone.label}</button>
+              ))}
+            </div>
+            <div className="castle-camera-hint">GÖRGŐ / KÉT UJJ: ZOOM <i>·</i> HÚZÁS: PÁSZTÁZÁS <i>·</i> DUPLA KATT: FÓKUSZ</div>
           </div>
           {controlDockOpen ? (
             <div className="castle-control-dock">
