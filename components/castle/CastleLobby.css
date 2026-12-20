@@ -2687,3 +2687,153 @@ body:has(.castle-app) {
   }
 }
 
+/* Final character editor controls: avatar actions live on the avatar itself. */
+.castle-avatar-identity {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 16px 0 6px;
+}
+.castle-avatar-modal-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(232,199,147,.85);
+  border-radius: 50%;
+  color: #e8d9bf;
+  background: radial-gradient(circle at 50% 35%, rgba(196,166,126,.23), rgba(0,0,0,.7) 70%);
+  box-shadow: 0 0 0 4px rgba(226,181,115,.08), 0 7px 22px rgba(0,0,0,.34);
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.castle-avatar-modal-preview:hover,
+.castle-avatar-modal-preview:focus-visible,
+.castle-avatar-modal-preview[aria-expanded="true"] {
+  outline: none;
+  border-color: #f0d7ad;
+  box-shadow: 0 0 0 4px rgba(226,181,115,.16), 0 8px 26px rgba(0,0,0,.42);
+  transform: translateY(-1px);
+}
+.castle-avatar-modal-preview > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.castle-avatar-preview-edit {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(244,222,190,.65);
+  border-radius: 50%;
+  color: #211a13;
+  background: #e1c49b;
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  pointer-events: none;
+}
+.castle-avatar-action-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(280px, 100%);
+  margin-top: 10px;
+  padding: 6px;
+  border: 1px solid rgba(226,181,115,.32);
+  border-radius: 4px;
+  background: rgba(15,12,10,.98);
+  box-shadow: 0 12px 30px rgba(0,0,0,.4);
+  animation: castle-avatar-menu-in .12s ease-out;
+}
+.castle-avatar-action-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #e5d4ba;
+  background: transparent;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: .07em;
+  text-align: left;
+  cursor: pointer;
+}
+.castle-avatar-action-menu button:hover,
+.castle-avatar-action-menu button:focus-visible {
+  outline: none;
+  border-color: rgba(226,181,115,.35);
+  background: rgba(226,181,115,.1);
+}
+.castle-avatar-action-menu button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+.castle-avatar-action-menu button svg {
+  flex: 0 0 auto;
+  color: #d7b889;
+}
+.castle-avatar-hint {
+  display: block;
+  margin-top: 8px;
+  color: #a99a84;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.castle-character-save-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 12px 18px;
+  border: 1px solid rgba(244,222,190,.86);
+  border-radius: 3px;
+  color: #1d1711;
+  background: linear-gradient(180deg, #ead7b8, #c9ab7f);
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  cursor: pointer;
+  transition: filter .16s ease, transform .16s ease;
+}
+.castle-character-save-button:hover,
+.castle-character-save-button:focus-visible {
+  outline: none;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.castle-character-save-button:active {
+  transform: translateY(0);
+}
+@keyframes castle-avatar-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 420px) {
+  .castle-avatar-modal-preview {
+    width: 104px;
+    height: 104px;
+  }
+  .castle-character-save-button {
+    margin-top: 20px;
+  }
+}
+
