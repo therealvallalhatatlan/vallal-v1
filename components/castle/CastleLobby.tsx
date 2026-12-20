@@ -173,6 +173,15 @@ function getLocalAvatarUrl() {
   }
 }
 
+function getLocalAvatarDeleteToken() {
+  try {
+    const value = window.localStorage.getItem("vh_castle_avatar_delete_token") || "";
+    return /^[0-9a-f]{64}$/i.test(value) ? value : "";
+  } catch {
+    return "";
+  }
+}
+
 function isSafeAvatarUrl(value: unknown): value is string {
   return typeof value === "string" && /^\/api\/castle\/avatar\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(value);
 }
@@ -810,6 +819,7 @@ export default function CastleLobby() {
       if (event.key !== "Escape") return;
       setUserMenuOpen(false);
       setSettingsOpen(false);
+      setAvatarModalOpen(false);
       setNotices([]);
       if (nickname) setNameModal(false);
     };
@@ -1252,12 +1262,18 @@ export default function CastleLobby() {
     };
   }, [nickname, nameModal]);
 
-  const syncLocalAvatar = useCallback((nextAvatarUrl: string) => {
+  const syncLocalAvatar = useCallback((nextAvatarUrl: string, nextDeleteToken = "") => {
     const safeUrl = isSafeAvatarUrl(nextAvatarUrl) ? nextAvatarUrl : "";
+    const safeDeleteToken = /^[0-9a-f]{64}$/i.test(nextDeleteToken) ? nextDeleteToken : "";
     setAvatarUrl(safeUrl);
     try {
-      if (safeUrl) window.localStorage.setItem("vh_castle_avatar_url", safeUrl);
-      else window.localStorage.removeItem("vh_castle_avatar_url");
+      if (safeUrl) {
+        window.localStorage.setItem("vh_castle_avatar_url", safeUrl);
+        if (safeDeleteToken) window.localStorage.setItem("vh_castle_avatar_delete_token", safeDeleteToken);
+      } else {
+        window.localStorage.removeItem("vh_castle_avatar_url");
+        window.localStorage.removeItem("vh_castle_avatar_delete_token");
+      }
     } catch {
       // The current session can still use the selected avatar.
     }
@@ -1332,11 +1348,25 @@ export default function CastleLobby() {
       formData.append("file", uploadFile);
       const response = await fetch("/api/castle/avatar", { method: "POST", body: formData, cache: "no-store" });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || !isSafeAvatarUrl(result.avatarUrl)) {
+      if (!response.ok || !isSafeAvatarUrl(result.avatarUrl) || typeof result.deleteToken !== "string" || !/^[0-9a-f]{64}$/i.test(result.deleteToken)) {
         throw new Error(typeof result.error === "string" ? result.error : "A feltöltés nem sikerült.");
       }
 
-      syncLocalAvatar(result.avatarUrl);
+      const previousUrl = avatarUrl;
+      const previousDeleteToken = getLocalAvatarDeleteToken();
+      if (previousUrl && previousDeleteToken) {
+        try {
+          await fetch("/api/castle/avatar", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ avatarUrl: previousUrl, deleteToken: previousDeleteToken }),
+          });
+        } catch {
+          // A new portrait can still replace the old one if cleanup is temporarily unavailable.
+        }
+      }
+
+      syncLocalAvatar(result.avatarUrl, result.deleteToken);
       setAvatarPreview("");
       setAvatarModalOpen(false);
       pushNotice("Az avatárod frissült. A többiek is látják az új nyúlmaszkodat.", "success");
@@ -1345,14 +1375,35 @@ export default function CastleLobby() {
     } finally {
       setAvatarUploading(false);
     }
-  }, [pushNotice, syncLocalAvatar]);
+  }, [avatarUrl, pushNotice, syncLocalAvatar]);
 
-  const removeAvatar = useCallback(() => {
-    syncLocalAvatar("");
-    setAvatarPreview("");
-    setAvatarModalOpen(false);
-    pushNotice("Visszaállítottuk az alapértelmezett nyúlmaszkot.", "success");
-  }, [pushNotice, syncLocalAvatar]);
+  const removeAvatar = useCallback(async () => {
+    const currentUrl = avatarUrl || getLocalAvatarUrl();
+    const deleteToken = getLocalAvatarDeleteToken();
+    setAvatarUploading(true);
+    try {
+      if (currentUrl && deleteToken) {
+        const response = await fetch("/api/castle/avatar", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ avatarUrl: currentUrl, deleteToken }),
+          cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(typeof result.error === "string" ? result.error : "A feltöltött képet nem sikerült törölni.");
+        }
+      }
+      syncLocalAvatar("");
+      setAvatarPreview("");
+      setAvatarModalOpen(false);
+      pushNotice("Visszaállítottuk az alapértelmezett nyúlmaszkot, a feltöltött képet töröltük.", "success");
+    } catch (error) {
+      pushNotice(error instanceof Error ? error.message : "Az avatár törlése nem sikerült.", "error");
+    } finally {
+      setAvatarUploading(false);
+    }
+  }, [avatarUrl, pushNotice, syncLocalAvatar]);
 
   const saveNickname = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
