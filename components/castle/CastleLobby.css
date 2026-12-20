@@ -2662,3 +2662,28 @@ body:has(.castle-app) {
   }
 }
 
+/* Visual previews use the actual in-game rabbit models. */
+.castle-character-choice {
+  min-height: 76px;
+  padding: 6px 8px;
+}
+.castle-character-choice-preview {
+  display: block;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 64px;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,.4));
+}
+.castle-character-choice > span:nth-child(2) {
+  align-self: center;
+}
+@media (max-width: 420px) {
+  .castle-character-choice-preview {
+    flex-basis: 34px;
+    width: 34px;
+    height: 56px;
+  }
+}
+
