@@ -38,8 +38,8 @@ export class FoyerRoom extends Room<{ state: FoyerStateType }> {
   private lastMove = new Map<string, number>();
   private lastChat = new Map<string, number>();
 
-  onCreate() {
-    this.onMessage("move", (client: Client, payload: { x?: number; y?: number }) => {
+  messages = {
+    move: (client: Client, payload: { x?: number; y?: number }) => {
       const now = Date.now();
       if (now - (this.lastMove.get(client.sessionId) || 0) < 35) return;
       this.lastMove.set(client.sessionId, now);
@@ -49,18 +49,18 @@ export class FoyerRoom extends Room<{ state: FoyerStateType }> {
 
       player.x = clamp(payload?.x, 0.12, 0.88, player.x);
       player.y = clamp(payload?.y, 0.65, 0.91, player.y);
-    });
+    },
 
-    this.onMessage("status", (client: Client, payload: { status?: string }) => {
+    status: (client: Client, payload: { status?: string }) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) return;
       const allowed = ["Beszélgetnék", "Csak hallgatózom", "AFK"];
       if (typeof payload?.status === "string" && allowed.includes(payload.status)) {
         player.status = payload.status;
       }
-    });
+    },
 
-    this.onMessage("chat", (client: Client, payload: { text?: string }) => {
+    chat: (client: Client, payload: { text?: string }) => {
       const now = Date.now();
       if (now - (this.lastChat.get(client.sessionId) || 0) < 700) return;
       this.lastChat.set(client.sessionId, now);
@@ -75,8 +75,8 @@ export class FoyerRoom extends Room<{ state: FoyerStateType }> {
         text,
         at: now,
       });
-    });
-  }
+    },
+  };
 
   onJoin(client: Client, options: { name?: string; avatarSeed?: number }) {
     const player: FoyerPlayerType = new FoyerPlayer();
