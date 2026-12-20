@@ -560,7 +560,6 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const torso = isFemale ? 15 : 18;
       const waist = isFemale ? 12 : 16;
       const hip = isFemale ? 18 : 17;
-      const leg = isFemale ? 10 : 11;
 
       // A soft floor shadow keeps the character grounded in the room.
       graphics.fillStyle(0x080706, 0.62);
@@ -1369,6 +1368,9 @@ export default function CastleLobby() {
             x: 0.5,
             y: 0.83,
             avatarSeed: 0,
+            avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
+            characterType,
+            outfitColor,
             status: "Csak figyelek",
           };
           localPlayerRef.current = localPlayer;
