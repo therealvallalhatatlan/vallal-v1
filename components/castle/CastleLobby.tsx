@@ -186,10 +186,10 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       g.clear();
 
       const markers = [
-        { x: 118, y: 252, label: "NAPPALI" },
-        { x: 884, y: 252, label: "KONYHA" },
+        { x: 160, y: 280, label: "NAPPALI" },
+        { x: 845, y: 280, label: "KONYHA" },
         { x: 505, y: 557, label: "BÁLTEREM" },
-        { x: 500, y: 92, label: "PADLÁS" },
+        { x: 500, y: 100, label: "PADLÁS" },
       ];
 
       markers.forEach((marker) => {
