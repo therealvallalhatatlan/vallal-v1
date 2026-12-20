@@ -563,7 +563,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       shadow.fillEllipse(0, 66, isLocal ? 82 : 68, 23);
       container.add(shadow);
 
-      const label = this.add.text(0, -151, player.name.slice(0, 18), {
+      const label = this.add.text(0, -98, player.name.slice(0, 18), {
         fontFamily: "Arial, sans-serif",
         fontSize: "11px",
         color: isLocal ? "#ffe0aa" : "#fff8ed",
