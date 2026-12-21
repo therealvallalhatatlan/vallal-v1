@@ -2204,6 +2204,18 @@ export default function CastleLobby() {
     setNameModal(true);
   }, [nickname]);
 
+  const logout = useCallback(async () => {
+    setUserMenuOpen(false);
+    try {
+      const { error } = await castleSupabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      window.location.replace("/karacsony");
+    } catch (error) {
+      console.error("[castle] Could not sign out.", error);
+      pushNotice("A kilépés most nem sikerült. Próbáld újra.", "error");
+    }
+  }, [pushNotice]);
+
   const sortedPlayers = useMemo(() => [...players].sort((a, b) => a.name.localeCompare(b.name, "hu")), [players]);
   const activeConversationPlayer = activeConversation
     ? players.find((player) => player.id === activeConversation.id) || null
@@ -2326,6 +2338,9 @@ export default function CastleLobby() {
                       </button>
                       <button type="button" role="menuitem" onClick={rename}>
                         Felhasználónév módosítása
+                      </button>
+                      <button type="button" role="menuitem" className="castle-profile-menu-logout" onClick={() => void logout()}>
+                        Kilépés
                       </button>
                     </div>
                   ) : null}
