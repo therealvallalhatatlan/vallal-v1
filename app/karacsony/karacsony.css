@@ -568,3 +568,196 @@
   .karacsony-doorbell-pulse, .karacsony-rotate-icon { animation: none !important; }
   .karacsony-progress div { transition: none; }
 }
+
+
+/* Desktop composition: keep the castle entrance proportionate and its overlay aligned. */
+@media (min-width: 761px) {
+  .karacsony-hero {
+    height: min(92svh, 900px);
+    min-height: 640px;
+  }
+  .karacsony-background {
+    object-fit: cover;
+    object-position: center 50%;
+  }
+  .karacsony-intro {
+    left: clamp(36px, 6.2vw, 112px);
+    bottom: clamp(42px, 7.5vh, 92px);
+    width: clamp(350px, 34vw, 470px);
+    padding: clamp(22px, 2.3vw, 34px);
+  }
+  .karacsony-intro h1 {
+    font-size: clamp(48px, 4.5vw, 76px);
+  }
+  .karacsony-intro p {
+    max-width: 360px;
+    font-size: 12px;
+  }
+  .karacsony-after-inner {
+    max-width: 1360px;
+    padding: clamp(68px, 7vw, 96px) clamp(28px, 4vw, 60px) 34px;
+  }
+  .karacsony-section-heading {
+    max-width: 720px;
+    margin-bottom: 32px;
+  }
+}
+
+/* Image-led room carousel: five rooms, horizontally scrollable on desktop and mobile. */
+.karacsony-rooms {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 2px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(189,152,87,.55) rgba(255,255,255,.04);
+}
+.karacsony-rooms::-webkit-scrollbar { height: 6px; }
+.karacsony-rooms::-webkit-scrollbar-track { background: rgba(255,255,255,.045); }
+.karacsony-rooms::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: rgba(189,152,87,.48);
+}
+.karacsony-rooms article.karacsony-room-card {
+  display: flex;
+  flex: 0 0 calc((100% - 32px) / 3);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.13);
+  background: linear-gradient(145deg, #171715, #0b0b0a);
+  scroll-snap-align: start;
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
+}
+.karacsony-rooms article.karacsony-room-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(215,178,106,.55);
+  background: linear-gradient(145deg, #1d1b16, #0d0c0a);
+}
+.karacsony-room-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #11110f;
+}
+.karacsony-room-image::after {
+  content: "";
+  position: absolute;
+  inset: 30% 0 0;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.68));
+  pointer-events: none;
+}
+.karacsony-room-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(.82);
+  transition: transform .45s ease, filter .45s ease;
+}
+.karacsony-room-card:hover .karacsony-room-image img {
+  transform: scale(1.035);
+  filter: saturate(.94);
+}
+.karacsony-room-image > span {
+  position: absolute;
+  z-index: 1;
+  left: 15px;
+  bottom: 12px;
+  color: #e0bd79;
+  font-size: 8px;
+  letter-spacing: .16em;
+  text-shadow: 0 1px 8px #000;
+}
+.karacsony-room-copy {
+  display: grid;
+  gap: 7px;
+  padding: 17px 18px 19px;
+}
+.karacsony-rooms .karacsony-room-copy h3 {
+  margin: 0;
+  color: #eeeae2;
+  font-family: "Space Grotesk", Arial, sans-serif;
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+.karacsony-rooms .karacsony-room-copy p {
+  margin: 0;
+  color: #99948a;
+  font-size: 10px;
+  line-height: 1.65;
+}
+.karacsony-rooms-hint {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+  color: #777064;
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.karacsony-rooms-hint span {
+  color: #bc9857;
+  font-size: 13px;
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .karacsony-rooms article.karacsony-room-card {
+    flex-basis: calc((100% - 16px) / 2);
+  }
+}
+@media (max-width: 760px) {
+  .karacsony-hero {
+    height: auto;
+    min-height: 0;
+  }
+  .karacsony-after-inner {
+    padding: 34px 19px 26px;
+  }
+  .karacsony-rooms {
+    gap: 12px;
+    margin-right: -19px;
+    padding: 3px 19px 13px 0;
+  }
+  .karacsony-rooms article.karacsony-room-card {
+    flex: 0 0 min(82vw, 340px);
+    min-height: 0;
+    padding: 0;
+    border: 1px solid rgba(255,255,255,.13);
+    background: linear-gradient(145deg, #171715, #0b0b0a);
+  }
+  .karacsony-room-image > span {
+    left: 12px;
+    bottom: 10px;
+    font-size: 7px;
+  }
+  .karacsony-room-copy {
+    gap: 5px;
+    padding: 12px 14px 14px;
+  }
+  .karacsony-rooms .karacsony-room-copy h3 { font-size: 16px; }
+  .karacsony-rooms .karacsony-room-copy p { font-size: 9px; }
+  .karacsony-rooms-hint {
+    justify-content: flex-start;
+    margin-top: 0;
+    font-size: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .karacsony-rooms article.karacsony-room-card,
+  .karacsony-room-image img {
+    transition: none;
+  }
+}
