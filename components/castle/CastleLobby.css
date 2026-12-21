@@ -3923,3 +3923,126 @@ body:has(.castle-app) {
     font-size: 9px;
   }
 }
+
+
+/* Always-visible room switcher with live occupancy counters. */
+.castle-camera-toolbar {
+  justify-content: space-between;
+  gap: 12px;
+}
+.castle-room-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 1px 5px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(215,174,112,.24) transparent;
+  overscroll-behavior-x: contain;
+}
+.castle-room-tabs::-webkit-scrollbar { height: 3px; }
+.castle-room-tabs::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(215,174,112,.24);
+}
+.castle-room-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid rgba(238,216,184,.16);
+  border-radius: 3px;
+  color: #d7c6aa;
+  background: rgba(255,255,255,.025);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: .035em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+.castle-room-tab:hover:not(:disabled) {
+  border-color: rgba(226,181,115,.48);
+  color: #ffe8c5;
+  background: rgba(226,181,115,.08);
+}
+.castle-room-tab.active,
+.castle-room-tab:disabled {
+  border-color: rgba(226,181,115,.58);
+  color: #ffe4b9;
+  background: linear-gradient(110deg, rgba(166,112,54,.2), rgba(211,167,98,.1));
+  cursor: default;
+}
+.castle-room-tab small {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1px solid rgba(238,216,184,.17);
+  border-radius: 9px;
+  color: #a99a84;
+  background: rgba(0,0,0,.2);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.castle-room-tab.active small {
+  border-color: rgba(226,181,115,.4);
+  color: #21180e;
+  background: #d8b27b;
+  font-weight: 700;
+}
+.castle-camera-quick-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+@media (max-width: 980px) {
+  .castle-camera-toolbar { gap: 8px; }
+  .castle-room-tabs { gap: 4px; }
+  .castle-room-tab {
+    min-height: 31px;
+    gap: 5px;
+    padding-inline: 8px;
+    font-size: 9px;
+  }
+  .castle-room-tab small {
+    min-width: 16px;
+    height: 16px;
+    font-size: 8px;
+  }
+  .castle-camera-quick-actions {
+    gap: 5px;
+    padding-left: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .castle-camera-toolbar { gap: 5px; }
+  .castle-room-tabs {
+    gap: 3px;
+    padding-bottom: 4px;
+  }
+  .castle-room-tab {
+    min-height: 29px;
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .castle-room-tab small {
+    min-width: 15px;
+    height: 15px;
+    padding-inline: 3px;
+    font-size: 7px;
+  }
+  .castle-camera-quick-actions {
+    gap: 4px;
+    padding-left: 6px;
+  }
+}
