@@ -11,15 +11,14 @@ import {
   Headphones,
   Crosshair,
   Maximize2,
+  Minimize2,
   AudioLines,
-  DoorClosed,
   DoorOpen,
   Info,
   MessageCircle,
   Mic,
   MicOff,
   PanelRightClose,
-  PanelRightOpen,
   Send,
   Trash2,
   UploadCloud,
@@ -788,7 +787,6 @@ export default function CastleLobby() {
   const [status, setStatus] = useState<"loading" | "connected" | "demo" | "offline">("loading");
   const [players, setPlayers] = useState<PlayerView[]>([]);
   const [localId, setLocalId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"rooms" | "people">("rooms");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
@@ -799,6 +797,7 @@ export default function CastleLobby() {
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(false);
@@ -844,6 +843,32 @@ export default function CastleLobby() {
   const dismissNotice = useCallback((id: string) => {
     setNotices((current) => current.filter((notice) => notice.id !== id));
   }, []);
+
+  useEffect(() => {
+    const syncFullscreenState = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    syncFullscreenState();
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+
+      const root = document.documentElement;
+      if (typeof root.requestFullscreen !== "function") {
+        pushNotice("A teljes képernyős módot ez a böngésző nem támogatja. Mobilon a böngésző menüjéből a kezdőképernyőhöz adva indítható alkalmazásként.", "info");
+        return;
+      }
+
+      await root.requestFullscreen({ navigationUI: "hide" });
+    } catch {
+      pushNotice("A böngésző nem engedélyezte a teljes képernyőt. Próbáld újra a teljes képernyő ikonnal.", "info");
+    }
+  }, [pushNotice]);
 
   useEffect(() => {
     const closeLayers = (event: KeyboardEvent) => {
@@ -1637,7 +1662,6 @@ export default function CastleLobby() {
 
   const sortedPlayers = useMemo(() => [...players].sort((a, b) => a.name.localeCompare(b.name, "hu")), [players]);
 
-  const focusZone = useCallback((zoneId: string) => sceneRef.current?.focusZone(zoneId), []);
   const zoomBy = useCallback((factor: number) => sceneRef.current?.zoomBy(factor), []);
   const resetView = useCallback(() => sceneRef.current?.resetView(), []);
 
@@ -1657,6 +1681,16 @@ export default function CastleLobby() {
           <span>{statusLabel}</span>
           <b>{status === "connected" ? playerCount : status === "loading" ? "…" : "HELYI"}</b>
           <time>{clock}</time>
+          <button
+            className="castle-fullscreen-toggle"
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            aria-label={isFullscreen ? "Kilépés a teljes képernyőből" : "Teljes képernyő"}
+            aria-pressed={isFullscreen}
+            title={isFullscreen ? "Kilépés a teljes képernyőből" : "Teljes képernyő"}
+          >
+            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </button>
         </div>
       </header>
 
@@ -1674,12 +1708,25 @@ export default function CastleLobby() {
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
               <span className="castle-current-location"><small>ITT VAGY JELENLEG</small>LOBBY</span>
-              <div className="castle-camera-zones">
-                {CAMERA_ZONES.map((zone) => (
-                  <button type="button" key={zone.id} onClick={() => focusZone(zone.id)}>{zone.label}</button>
+              <div className="castle-camera-zones" aria-label="További helyszínek">
+                {ROOMS.map((room) => (
+                  <button type="button" key={room.id} onClick={() => showRoomNotice(room.id)}>{room.name}</button>
                 ))}
               </div>
               <div className="castle-camera-quick-actions">
+                <button
+                  className={sidePanelOpen ? "castle-people-toggle active" : "castle-people-toggle"}
+                  type="button"
+                  onClick={() => {
+                    setChatOpen(false);
+                    setSidePanelOpen((open) => !open);
+                  }}
+                  aria-label={sidePanelOpen ? "Jelenlévők bezárása" : `Jelenlévők megnyitása, ${playerCount} fő`}
+                  aria-expanded={sidePanelOpen}
+                  title="Jelenlévők"
+                >
+                  <Users size={15} />
+                </button>
                 <button
                   className={chatOpen ? "castle-chat-toggle active" : "castle-chat-toggle"}
                   type="button"
@@ -1697,9 +1744,6 @@ export default function CastleLobby() {
                   <MessageCircle size={14} />
                   <span>CHAT</span>
                   {unreadChatCount > 0 ? <b>{unreadChatCount > 9 ? "9+" : unreadChatCount}</b> : null}
-                </button>
-                <button className="castle-locations-toggle" type="button" onClick={() => { setChatOpen(false); setTab("rooms"); setSidePanelOpen((open) => !open); }} aria-label="Helyiségek megnyitása">
-                  <PanelRightOpen size={14} /><span>HELYISÉGEK</span>
                 </button>
               </div>
             </div>
@@ -1807,59 +1851,33 @@ export default function CastleLobby() {
         </div>
 
         {sidePanelOpen ? (
-        <aside className="castle-side-panel">
-          <div className="castle-side-tabs" role="tablist" aria-label="Előcsarnok panel">
-            <button type="button" role="tab" aria-selected={tab === "rooms"} className={tab === "rooms" ? "active" : ""} onClick={() => setTab("rooms")}>SZOBÁK</button>
-            <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "active" : ""} onClick={() => setTab("people")}>EMBEREK <small>{playerCount}</small></button>
-            <button className="castle-panel-close" type="button" onClick={() => setSidePanelOpen(false)} aria-label="Helyiségek panel bezárása"><PanelRightClose size={15} /></button>
-          </div>
-
-          {tab === "rooms" ? (
-            <div className="castle-panel-content">
-              <div className="castle-panel-title"><span>HELYISÉGEK / 04</span><strong>Merre tovább?</strong></div>
-              <button className="castle-current-room" type="button" onClick={() => pushNotice("Már az előcsarnokban vagy. Kattints a szabad padlófelületre a mozgáshoz.", "info")}>
-                <span className="castle-room-number">00</span>
-                <span><strong>Előcsarnok</strong><small>Érkezés · találkozás</small></span>
-                <span className="castle-room-state open">ITT VAGY</span>
+          <aside className="castle-side-panel castle-people-panel" aria-label="Jelenlévő vendégek">
+            <div className="castle-people-panel-header">
+              <div>
+                <span>JELENLÉT / LIVE</span>
+                <strong>{playerCount} szereplő</strong>
+              </div>
+              <button className="castle-panel-close" type="button" onClick={() => setSidePanelOpen(false)} aria-label="Jelenlévők bezárása">
+                <PanelRightClose size={16} />
               </button>
-              <div className="castle-room-list">
-                {ROOMS.map((room) => (
-                  <button className="castle-room-item" type="button" key={room.id} onClick={() => showRoomNotice(room.id)}>
-                    <span className="castle-room-number">{room.marker}</span>
-                    <span><strong>{room.name}</strong><small>{room.subtitle}</small></span>
-                    <span className="castle-room-state">KÉSZÜL</span>
-                  </button>
-                ))}
-              </div>
-              <div className="castle-room-footnote"><DoorClosed size={15} /> A többi helyiség a következő építési fázisban nyílik.</div>
             </div>
-          ) : null}
-
-          {tab === "people" ? (
-            <div className="castle-panel-content">
-              <div className="castle-panel-title"><span>JELENLÉT / LIVE</span><strong>{playerCount} szereplő</strong></div>
-              {status !== "connected" ? <div className="castle-list-explainer">A bemutató szereplők nem valódi, csatlakozott vendégek.</div> : null}
-              <div className="castle-people-list">
-                {sortedPlayers.map((player) => (
-                  <div className="castle-person" key={player.id}>
-                    <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
-                    <span><strong>{player.name}{player.id === localId ? " (te)" : ""}</strong><small>{player.status}</small></span>
-                    <i className={player.id === localId ? "self" : ""} />
-                  </div>
-                ))}
-                {sortedPlayers.length === 0 ? <p className="castle-empty">Még senki sincs itt.</p> : null}
-              </div>
+            {status !== "connected" ? <div className="castle-list-explainer">A bemutató szereplők nem valódi, csatlakozott vendégek.</div> : null}
+            <div className="castle-people-list">
+              {sortedPlayers.map((player) => (
+                <div className="castle-person" key={player.id}>
+                  <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
+                  <span><strong>{player.name}{player.id === localId ? " (te)" : ""}</strong><small>{player.status}</small></span>
+                  <i className={player.id === localId ? "self" : ""} />
+                </div>
+              ))}
+              {sortedPlayers.length === 0 ? <p className="castle-empty">Még senki sincs itt.</p> : null}
             </div>
-          ) : null}
-
-remove old chat view          <div className="castle-panel-footer">
-            <div><AudioLines size={15} /><span>HANG</span><b>{audioEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
-            <div>{micEnabled ? <Mic size={15} /> : <MicOff size={15} />}<span>MIKROFON</span><b>{micEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
-          </div>
-        </aside>
-        ) : (
-          <button className="castle-panel-reopen" type="button" onClick={() => { setChatOpen(false); setSidePanelOpen(true); }} aria-label="Helyiségek megnyitása"><PanelRightOpen size={16} /><span>HELYISÉGEK</span></button>
-        )}
+            <div className="castle-panel-footer">
+              <div><AudioLines size={15} /><span>HANG</span><b>{audioEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
+              <div>{micEnabled ? <Mic size={15} /> : <MicOff size={15} />}<span>MIKROFON</span><b>{micEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
+            </div>
+          </aside>
+        ) : null}
 
         {chatOpen ? (
           <aside className="castle-chat-drawer" aria-label="Közös lobby chat">
