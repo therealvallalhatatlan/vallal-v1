@@ -8,8 +8,6 @@ import {
   Coffee,
   Camera,
   Eye,
-  Headphones,
-  Crosshair,
   Maximize2,
   Minimize2,
   AudioLines,
@@ -25,8 +23,6 @@ import {
   Users,
   Volume2,
   VolumeX,
-  ZoomIn,
-  ZoomOut,
   X,
 } from "lucide-react";
 import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-client";
