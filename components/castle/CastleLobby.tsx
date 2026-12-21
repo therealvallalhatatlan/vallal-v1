@@ -1125,6 +1125,7 @@ export default function CastleLobby() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const audioMountRef = useRef<HTMLDivElement | null>(null);
   const ambienceAudioRef = useRef<Record<string, HTMLAudioElement>>({});
+  const arrivalAudioRef = useRef<HTMLAudioElement | null>(null);
   const avatarFileRef = useRef<HTMLInputElement | null>(null);
   const sceneRef = useRef<ScenePort | null>(null);
   const gameRef = useRef<any>(null);
@@ -1169,6 +1170,8 @@ export default function CastleLobby() {
   const [audioSetupDismissed, setAudioSetupDismissed] = useState(false);
   const [ambienceVolume, setAmbienceVolume] = useState(0.55);
   const [voiceVolume, setVoiceVolume] = useState(1);
+  const audioEnabledRef = useRef(false);
+  const roomReadyForArrivalsRef = useRef(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const noticeSequenceRef = useRef(0);
@@ -1179,6 +1182,7 @@ export default function CastleLobby() {
   playersRef.current = players;
   localIdRef.current = localId;
   currentRoomRef.current = currentRoom;
+  audioEnabledRef.current = audioEnabled;
   chatOpenRef.current = chatOpen && communicationTab === "chat";
   communicationPanelOpenRef.current = chatOpen;
   communicationTabRef.current = communicationTab;
@@ -1358,6 +1362,20 @@ export default function CastleLobby() {
 
 
   useEffect(() => {
+    const arrivalAudio = new Audio("/audio/door.mp3");
+    arrivalAudio.preload = "auto";
+    arrivalAudio.volume = 0.62;
+    arrivalAudioRef.current = arrivalAudio;
+
+    return () => {
+      arrivalAudio.pause();
+      arrivalAudio.removeAttribute("src");
+      arrivalAudio.load();
+      arrivalAudioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     const audioElements: Record<string, HTMLAudioElement> = {};
     for (const zone of SOUND_ZONES) {
       const audio = new Audio(zone.src);
@@ -1419,6 +1437,18 @@ export default function CastleLobby() {
     setAudioEnabled(nextEnabled);
 
     if (nextEnabled) {
+      const arrivalAudio = arrivalAudioRef.current;
+      if (arrivalAudio) {
+        arrivalAudio.volume = 0;
+        void arrivalAudio.play().then(() => {
+          arrivalAudio.pause();
+          arrivalAudio.currentTime = 0;
+          arrivalAudio.volume = 0.62;
+        }).catch(() => {
+          arrivalAudio.volume = 0.62;
+        });
+      }
+
       const localPlayer = players.find((player) => player.id === localId) || localPlayerRef.current;
       for (const zone of SOUND_ZONES) {
         const audio = ambienceAudioRef.current[zone.id];
@@ -1547,6 +1577,7 @@ export default function CastleLobby() {
 
   useEffect(() => {
     if (!nickname || nameModal) return;
+    roomReadyForArrivalsRef.current = false;
     let cancelled = false;
     let activeRoom: LiveKitRoom | null = null;
 
@@ -1748,6 +1779,15 @@ export default function CastleLobby() {
         liveRoom.on(RoomEvent.ParticipantConnected, (participant: any) => {
           const id = String(participant.identity || "");
           if (!id) return;
+
+          if (roomReadyForArrivalsRef.current && audioEnabledRef.current) {
+            const arrivalAudio = arrivalAudioRef.current;
+            if (arrivalAudio) {
+              arrivalAudio.currentTime = 0;
+              void arrivalAudio.play().catch(() => undefined);
+            }
+          }
+
           upsertPlayer(id, normalisePlayer(id, {
             name: participant.name || "vendég",
             x: 0.5,
@@ -1764,6 +1804,7 @@ export default function CastleLobby() {
         });
 
         liveRoom.on(RoomEvent.Disconnected, () => {
+          roomReadyForArrivalsRef.current = false;
           if (cancelled) return;
           if (roomRef.current === liveRoom) roomRef.current = null;
           setStatus("offline");
@@ -1797,6 +1838,7 @@ export default function CastleLobby() {
           }));
         }
 
+        roomReadyForArrivalsRef.current = true;
         publishPresence();
         publish({ type: "sync_request" });
       } catch (error) {
@@ -1829,6 +1871,7 @@ export default function CastleLobby() {
 
     return () => {
       cancelled = true;
+      roomReadyForArrivalsRef.current = false;
       if (activeRoom) activeRoom.disconnect();
       if (roomRef.current === activeRoom) roomRef.current = null;
       localPlayerRef.current = null;
