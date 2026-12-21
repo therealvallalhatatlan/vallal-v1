@@ -29,6 +29,7 @@ function CastleFundPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [expanded, setExpanded] = useState(!compact);
 
   const refresh = useCallback(async () => {
     try {
@@ -97,6 +98,32 @@ function CastleFundPanel({
 
   const pct = Math.max(0, Math.min(100, fund?.progress ?? 0));
 
+  if (compact && !expanded) {
+    return (
+      <section className="w-[min(290px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-black/85 p-3 text-white shadow-2xl backdrop-blur-xl">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[9px] font-semibold tracking-[0.2em] text-white/45">KÖZÖS KASSZA</div>
+            <div className="mt-1 truncate text-sm font-semibold tabular-nums">
+              {money(fund?.raisedHuf ?? 0)} / 45 000 Ft
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-expanded={false}
+            className="shrink-0 rounded-full border border-white/20 px-3 py-1.5 text-[11px] text-white/80 hover:bg-white/10"
+          >
+            Támogatás
+          </button>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: pct + "%" }} />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={compact
       ? "w-[min(340px,calc(100vw-24px))] rounded-2xl border border-white/15 bg-black/85 p-4 text-white shadow-2xl backdrop-blur-xl"
@@ -109,9 +136,21 @@ function CastleFundPanel({
             {fund?.targetReached ? "A kastélycél teljesült" : "A kastély fenntartása"}
           </h2>
         </div>
-        <div className="text-right">
-          <div className="text-xl font-semibold tabular-nums">{money(fund?.raisedHuf ?? 0)} Ft</div>
-          <div className="text-[10px] uppercase tracking-wider text-white/45">ellenőrzött nettó</div>
+        <div className="flex items-start gap-2 text-right">
+          <div>
+            <div className="text-xl font-semibold tabular-nums">{money(fund?.raisedHuf ?? 0)} Ft</div>
+            <div className="text-[10px] uppercase tracking-wider text-white/45">ellenőrzött nettó</div>
+          </div>
+          {compact && (
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              aria-label="Közös kassza összecsukása"
+              className="rounded-full border border-white/15 px-2 py-1 text-[10px] text-white/60 hover:text-white"
+            >
+              Bezárás
+            </button>
+          )}
         </div>
       </div>
 
