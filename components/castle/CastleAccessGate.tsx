@@ -163,12 +163,10 @@ function CastleFundPanel({
       </div>
 
       <p className={compact ? "mt-3 text-xs leading-relaxed text-white/65" : "mt-4 text-sm leading-relaxed text-white/65"}>
-        Nem tudjuk előre, hányan leszünk a kastélyban, és mekkora terhelést kap majd a rendszer. A szerver bármikor túlterhelődhet vagy leállhat. A fenntartható működéshez nagyjából 45 000 Ft támogatást kell összegyűjtenünk.
+        Nem tudjuk előre, hányan leszünk, és mekkora terhelést kap majd a rendszer. A szerver bármikor túlterhelődhet vagy leállhat. A fenntartható működéshez nagyjából 45 000 Ft támogatást kell összegyűjtenünk.
       </p>
       <p className={compact ? "mt-2 text-xs leading-relaxed text-white/65" : "mt-3 text-sm leading-relaxed text-white/65"}>
-        {fund?.targetReached
-          ? "A további támogatások a következő könyvek kiadását és a Vállalhatatlan III. évadának megírását segítik."
-          : "A cél teljesülése után minden további támogatás a következő könyvek kiadását és a Vállalhatatlan III. évadának megírását segíti."}
+        A cél teljesülése után minden további támogatás a következő könyvek kiadását és a Vállalhatatlan III. évadának megírását segíti.
       </p>
 
       {signedIn && (
