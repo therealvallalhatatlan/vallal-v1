@@ -55,7 +55,7 @@ type LobbyNotice = {
   message: string;
 };
 
-type RoomKey = "foyer" | "living-room" | "kitchen" | "ballroom" | "attic";
+type RoomKey = "foyer" | "living-room" | "kitchen" | "ballroom" | "attic" | "roof-terrace";
 
 type ScenePort = {
   syncPlayers: (players: PlayerView[], localId: string | null) => void;
@@ -83,7 +83,7 @@ const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] =
 ];
 
 function isRoomKey(value: unknown): value is RoomKey {
-  return value === "foyer" || value === "living-room" || value === "kitchen" || value === "ballroom" || value === "attic";
+  return value === "foyer" || value === "living-room" || value === "kitchen" || value === "ballroom" || value === "attic" || value === "roof-terrace";
 }
 
 type SoundZone = {
@@ -212,6 +212,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     background: any;
     currentRoom: RoomKey = "foyer";
     roomLabels: any[] = [];
+    snowflakes: { object: any; speed: number; drift: number; phase: number }[] = [];
+    secretTransitionActive = false;
     playerObjects = new Map<string, any>();
     currentLocalId: string | null = null;
     currentPlayers: PlayerView[] = [];
@@ -235,6 +237,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.load.image("castle-living-room-background", "/img/nappali.png");
       this.load.image("castle-kitchen-background", "/img/konyha.png");
       this.load.image("castle-attic-background", "/img/padlas.png");
+      this.load.image("castle-roof-terrace-background", "/img/teto-terasz.svg");
     }
 
     create() {
@@ -525,7 +528,11 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     setRoom(roomKey: RoomKey) {
       if (this.currentRoom === roomKey) return;
       this.currentRoom = roomKey;
-      const textureKey = roomKey === "ballroom"
+      this.secretTransitionActive = false;
+      this.clearSnowfall();
+      const textureKey = roomKey === "roof-terrace"
+        ? "castle-roof-terrace-background"
+        : roomKey === "ballroom"
         ? "castle-ballroom-background"
         : roomKey === "living-room"
           ? "castle-living-room-background"
@@ -546,6 +553,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         this.art.clear();
 
         if (roomKey === "foyer") this.drawFoyer();
+        if (roomKey === "attic") this.drawAtticSwitch();
+        if (roomKey === "roof-terrace") this.createSnowfall();
 
         this.focusX = 500;
         this.focusY = 310;
@@ -629,6 +638,132 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         padding: { x: 5, y: 3 },
       }).setOrigin(0.5);
       this.world.add(plaque);
+    }
+
+    drawAtticSwitch() {
+      const g = this.art;
+      // A tiny status screen is mounted on the HPS support beam.
+      g.fillStyle(0xd8a765, 0.12);
+      g.fillCircle(560, 238, 34);
+      g.fillStyle(0x141a1b, 0.98);
+      g.fillRect(539, 220, 42, 31);
+      g.lineStyle(2, 0x9d8b6c, 0.92);
+      g.strokeRect(539, 220, 42, 31);
+      g.fillStyle(0x8dd3c5, 0.92);
+      g.fillRect(544, 225, 32, 18);
+      g.fillStyle(0x223b3b, 0.9);
+      g.fillRect(547, 228, 26, 12);
+      g.fillStyle(0xe4b66f, 0.95);
+      g.fillCircle(575, 246, 2.5);
+
+      const display = this.add.text(560, 234, "HPS", {
+        fontFamily: "monospace",
+        fontSize: "9px",
+        fontStyle: "bold",
+        color: "#bfe5d6",
+        letterSpacing: 1,
+      }).setOrigin(0.5);
+      this.world.add(display);
+      this.roomLabels.push(display);
+
+      const caption = this.add.text(560, 260, "LIGHTS", {
+        fontFamily: "monospace",
+        fontSize: "7px",
+        color: "#e9c88f",
+        letterSpacing: 1.4,
+        backgroundColor: "#111512",
+        padding: { x: 4, y: 2 },
+      }).setOrigin(0.5);
+      this.world.add(caption);
+      this.roomLabels.push(caption);
+    }
+
+    openSecretPassage() {
+      if (this.secretTransitionActive) return;
+      this.secretTransitionActive = true;
+
+      const switchGlow = this.add.ellipse(560, 238, 92, 64, 0xe7b96f, 0.24);
+      this.world.add(switchGlow);
+      const blackout = this.add.rectangle(500, 310, 1000, 620, 0x04090d, 0);
+      this.world.add(blackout);
+      const roundWindow = this.add.ellipse(812, 184, 34, 34, 0x07121b, 0.98)
+        .setStrokeStyle(7, 0x9ec8d8, 0.9);
+      this.world.add(roundWindow);
+
+      this.tweens.add({
+        targets: switchGlow,
+        alpha: 0.78,
+        scaleX: 1.18,
+        scaleY: 1.18,
+        duration: 320,
+        yoyo: true,
+        ease: "Sine.easeInOut",
+      });
+      this.tweens.add({
+        targets: blackout,
+        alpha: 0.66,
+        delay: 250,
+        duration: 720,
+        ease: "Sine.easeInOut",
+      });
+      this.tweens.add({
+        targets: roundWindow,
+        scaleX: 5.1,
+        scaleY: 5.1,
+        alpha: 1,
+        delay: 520,
+        duration: 850,
+        ease: "Cubic.easeOut",
+      });
+
+      this.time.delayedCall(1580, () => {
+        switchGlow.destroy();
+        blackout.destroy();
+        roundWindow.destroy();
+        onDoor("roof-terrace");
+      });
+    }
+
+    clearSnowfall() {
+      this.snowflakes.forEach((flake) => flake.object.destroy());
+      this.snowflakes = [];
+    }
+
+    createSnowfall() {
+      this.clearSnowfall();
+      for (let index = 0; index < 115; index += 1) {
+        const radius = 0.8 + Math.random() * 2.1;
+        const flake = this.add.circle(
+          Math.random() * 1000,
+          Math.random() * 620,
+          radius,
+          0xf1f6fa,
+          0.36 + Math.random() * 0.52,
+        );
+        this.world.add(flake);
+        this.snowflakes.push({
+          object: flake,
+          speed: 22 + Math.random() * 58,
+          drift: -9 + Math.random() * 18,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    update(_time: number, delta: number) {
+      if (this.currentRoom !== "roof-terrace" || this.snowflakes.length === 0) return;
+      const frame = Math.min(delta, 60) / 1000;
+      this.snowflakes.forEach((flake) => {
+        flake.phase += frame * 0.7;
+        flake.object.x += (flake.drift + Math.sin(flake.phase) * 5) * frame;
+        flake.object.y += flake.speed * frame;
+        if (flake.object.y > 632) {
+          flake.object.y = -8 - Math.random() * 35;
+          flake.object.x = Math.random() * 1000;
+        }
+        if (flake.object.x < -10) flake.object.x = 1010;
+        if (flake.object.x > 1010) flake.object.x = -10;
+      });
     }
 
     createAvatar(player: PlayerView, isLocal: boolean) {
@@ -830,6 +965,15 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const y = worldPoint.y;
       if (x < 0 || x > 1000 || y < 0 || y > 620) return;
 
+      if (this.currentRoom === "attic" && x > 528 && x < 592 && y > 208 && y < 273) {
+        this.openSecretPassage();
+        return;
+      }
+      if (this.currentRoom === "roof-terrace" && x > 75 && x < 300 && y > 438 && y < 595) {
+        onDoor("attic");
+        return;
+      }
+
       if (this.currentRoom === "foyer") {
         if (y > 170 && y < 340 && x < 220) { onDoor("living-room"); return; }
         if (y > 170 && y < 340 && x > 780) { onDoor("kitchen"); return; }
@@ -951,6 +1095,7 @@ export default function CastleLobby() {
       "living-room": 0,
       kitchen: 0,
       attic: 0,
+      "roof-terrace": 0,
     };
     players.forEach((player) => {
       counts[player.room || "foyer"] += 1;
@@ -965,7 +1110,9 @@ export default function CastleLobby() {
         ? "Konyha"
         : currentRoom === "attic"
           ? "Padlás"
-          : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
+          : currentRoom === "roof-terrace"
+            ? "Tetőterasz"
+            : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
 
   const pushNotice = useCallback((message: string, kind: LobbyNotice["kind"] = "info") => {
     const id = String(Date.now()) + "-" + String(++noticeSequenceRef.current);
@@ -983,12 +1130,8 @@ export default function CastleLobby() {
   }, []);
 
   const changeRoom = useCallback((roomKey: RoomKey) => {
-    const targetRoom = ROOMS.find((room) => room.id === roomKey);
-    if (!targetRoom) return;
-    if (roomKey !== "foyer" && roomKey !== "ballroom" && roomKey !== "living-room" && roomKey !== "kitchen" && roomKey !== "attic") {
-      pushNotice(targetRoom.name + " még nem nyitott. Egyelőre az öt elkészült helyiség járható be.", "info");
-      return;
-    }
+    const targetRoom = ROOMS.find((room) => room.id === roomKey) || (roomKey === "roof-terrace" ? { name: "Tetőterasz" } : null);
+    if (!targetRoom || !isRoomKey(roomKey)) return;
 
     const currentPlayer = localPlayerRef.current;
     if (currentRoomRef.current === roomKey || currentPlayer?.room === roomKey) {
@@ -1003,7 +1146,9 @@ export default function CastleLobby() {
           ? { x: 0.5, y: 0.58 }
           : roomKey === "attic"
             ? { x: 0.5, y: 0.58 }
-            : { x: 0.5, y: 0.52 };
+            : roomKey === "roof-terrace"
+              ? { x: 0.5, y: 0.58 }
+              : { x: 0.5, y: 0.52 };
     if (currentPlayer) {
       const updatedPlayer = { ...currentPlayer, room: roomKey, ...spawn };
       localPlayerRef.current = updatedPlayer;
@@ -1946,7 +2091,7 @@ export default function CastleLobby() {
             <small>ONLINE / NODE 07</small>
           </span>
         </a>
-        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</strong></div>
+        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : currentRoom === "attic" ? "PADLÁS" : "TETŐTERASZ"}</strong></div>
         <div className="castle-top-meta">
           <span className={"castle-connection-dot " + status} />
           <span>{statusLabel}</span>
@@ -1968,19 +2113,19 @@ export default function CastleLobby() {
       <section className="castle-workspace">
         <div className="castle-stage-column">
           <div className="castle-stage-heading">
-            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : currentRoom === "living-room" ? "03 / LAKÓTÉR" : currentRoom === "kitchen" ? "04 / KONYHA" : "05 / PADLÁS"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : currentRoom === "living-room" ? "A Nappali" : currentRoom === "kitchen" ? "A Konyha" : "A Padlás"}</h1></div>
-            <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> Kattints a padlóra a mozgáshoz</div>
+            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : currentRoom === "living-room" ? "03 / LAKÓTÉR" : currentRoom === "kitchen" ? "04 / KONYHA" : currentRoom === "attic" ? "05 / PADLÁS" : "06 / TETŐTERASZ"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : currentRoom === "living-room" ? "A Nappali" : currentRoom === "kitchen" ? "A Konyha" : currentRoom === "attic" ? "A Padlás" : "A tetőterasz"}</h1></div>
+            <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> {currentRoom === "roof-terrace" ? "Kattints a kör alakú kijáratra a visszatéréshez" : currentRoom === "attic" ? "Kattints a kis HPS-képernyőre a kijárathoz" : "Kattints a padlóra a mozgáshoz"}</div>
           </div>
           <div className="castle-game-frame">
-            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : currentRoom === "living-room" ? "LOUNGE_003" : currentRoom === "kitchen" ? "KITCHEN_004" : "ATTIC_005"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
-            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "ballroom" ? "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "living-room" ? "Bohém kastély nappali. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "kitchen" ? "A kastély közös konyhája, teraszajtókkal és havas kerttel." : "Vállalhatatlan padlása, kör alakú ablakkal és bohém tetőtéri kuckóval."} />
+            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : currentRoom === "living-room" ? "LOUNGE_003" : currentRoom === "kitchen" ? "KITCHEN_004" : currentRoom === "attic" ? "ATTIC_005" : "ROOF_006"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
+            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "ballroom" ? "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "living-room" ? "Bohém kastély nappali. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "kitchen" ? "A kastély közös konyhája, teraszajtókkal és havas kerttel." : currentRoom === "attic" ? "Vállalhatatlan padlása, kör alakú ablakkal és bohém tetőtéri kuckóval." : "Havas tetőterasz, kilátással az éjszakai városra és folyamatos hóeséssel."} />
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
               <div className="castle-current-location" aria-label="Jelenlegi helyiség">
                 <small>ITT VAGY</small>
-                <strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</strong>
+                <strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : currentRoom === "attic" ? "PADLÁS" : "TETŐTERASZ"}</strong>
               </div>
               <nav className="castle-room-tabs" aria-label="Helyiségek">
                 {ROOMS.map((room) => (
@@ -2149,7 +2294,7 @@ export default function CastleLobby() {
 
             {communicationTab === "chat" ? (
               <>
-                <div className="castle-communication-context">KÖZÖS CSATORNA <span>·</span> {currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</div>
+                <div className="castle-communication-context">KÖZÖS CSATORNA <span>·</span> {currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : currentRoom === "attic" ? "PADLÁS" : "TETŐTERASZ"}</div>
                 <div className="castle-chat-thread" aria-live="polite" aria-relevant="additions">
                   {messages.length === 0 ? (
                     <div className="castle-chat-empty">
@@ -2240,7 +2385,7 @@ export default function CastleLobby() {
                           <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
                           <span>
                             <strong>{player.name}</strong>
-                            <small>{ROOMS.find((room) => room.id === player.room)?.name || "Kastély"} · {player.status}</small>
+                            <small>{ROOMS.find((room) => room.id === player.room)?.name || (player.room === "roof-terrace" ? "Tetőterasz" : "Kastély")} · {player.status}</small>
                           </span>
                           {unreadDirectByUser[player.id] ? <b className="castle-person-unread">{unreadDirectByUser[player.id] > 9 ? "9+" : unreadDirectByUser[player.id]}</b> : null}
                           <i />
