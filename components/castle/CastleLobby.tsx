@@ -808,6 +808,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         if (y > 170 && y < 340 && x > 780) { onDoor("kitchen"); return; }
         if (y > 500 && x > 390 && x < 620) { onDoor("ballroom"); return; }
         if (y < 150 && x > 390 && x < 610) { onDoor("attic"); return; }
+      }
       if (y < 300 || x < 45 || x > 955 || y > 595) return;
       const targetX = Math.min(0.91, Math.max(0.09, x / 1000));
       const targetY = Math.min(0.92, Math.max(0.48, y / 620));
