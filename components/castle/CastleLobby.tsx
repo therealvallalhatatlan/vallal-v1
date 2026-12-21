@@ -1431,7 +1431,7 @@ export default function CastleLobby() {
             avatarSeed: 0,
             avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
             status: "Csak figyelek",
-            room: "foyer",
+            room: currentRoomRef.current,
           };
           localPlayerRef.current = localPlayer;
           setPlayers([localPlayer]);
@@ -1788,7 +1788,7 @@ export default function CastleLobby() {
             <small>ONLINE / NODE 07</small>
           </span>
         </a>
-        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>ELŐCSARNOK</strong></div>
+        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : "BÁLTEREM"}</strong></div>
         <div className="castle-top-meta">
           <span className={"castle-connection-dot " + status} />
           <span>{statusLabel}</span>
