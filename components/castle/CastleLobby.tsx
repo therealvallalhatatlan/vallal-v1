@@ -18,7 +18,6 @@ import {
   MessageCircle,
   Mic,
   MicOff,
-  PanelRightClose,
   Send,
   Trash2,
   UploadCloud,
