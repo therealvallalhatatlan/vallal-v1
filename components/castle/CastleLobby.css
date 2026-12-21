@@ -3702,8 +3702,18 @@ body:has(.castle-app) {
 
 /* Compact room selector replacing the row of individual room shortcuts. */
 .castle-camera-toolbar {
-  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 11px;
+}
+.castle-current-location,
+.castle-rooms-menu-anchor {
+  flex: 0 0 auto;
+}
+.castle-camera-quick-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 .castle-current-location {
   min-width: 0;
