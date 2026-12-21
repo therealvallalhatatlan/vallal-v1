@@ -124,7 +124,7 @@ export default function CastleSupportHUD() {
         aria-controls="castle-support-panel"
         aria-label="Közös kassza és támogatás"
       >
-        <span className="castle-support-toggle-label">KÖZÖS KASSZA</span>
+        <span className="castle-support-toggle-label"><i className="castle-support-alert-dot" aria-hidden="true" />KÖZÖS KASSZA</span>
         <span className="castle-support-toggle-value">
           {money(fund?.raisedHuf ?? 0)} <i>/</i> 45 000 Ft
         </span>
@@ -161,12 +161,10 @@ export default function CastleSupportHUD() {
           </div>
 
           <p>
-            Nem tudjuk előre, hányan leszünk a kastélyban, és mekkora terhelést kap majd a rendszer. A szerver bármikor túlterhelődhet vagy leállhat. A fenntartható működéshez nagyjából 45 000 Ft támogatást kell összegyűjtenünk.
+            Nem tudjuk előre, hányan leszünk, és mekkora terhelést kap majd a rendszer. A szerver bármikor túlterhelődhet vagy leállhat. A fenntartható működéshez nagyjából 45 000 Ft támogatást kell összegyűjtenünk.
           </p>
           <p>
-            {fund?.targetReached
-              ? "A további támogatások a következő könyvek kiadását és a Vállalhatatlan III. évadának megírását segítik."
-              : "A cél teljesülése után minden további támogatás a következő könyvek kiadását és a Vállalhatatlan III. évadának megírását segíti."}
+            A cél teljesülése után minden további támogatás a következő könyvek kiadását és a Vállalhatatlan III. évadának megírását segíti.
           </p>
 
           <div className="castle-support-form">
@@ -187,7 +185,7 @@ export default function CastleSupportHUD() {
               </button>
             </div>
             <div className="castle-support-presets">
-              {[500, 1000, 2500, 5000].map((value) => (
+              {[1000, 2500, 5000, 10000].map((value) => (
                 <button key={value} type="button" onClick={() => setAmount(String(value))}>
                   {money(value)} FT
                 </button>
