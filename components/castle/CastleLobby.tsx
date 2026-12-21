@@ -1126,6 +1126,7 @@ export default function CastleLobby() {
   const audioMountRef = useRef<HTMLDivElement | null>(null);
   const ambienceAudioRef = useRef<Record<string, HTMLAudioElement>>({});
   const arrivalAudioRef = useRef<HTMLAudioElement | null>(null);
+  const roomChangeAudioRef = useRef<HTMLAudioElement | null>(null);
   const avatarFileRef = useRef<HTMLInputElement | null>(null);
   const sceneRef = useRef<ScenePort | null>(null);
   const gameRef = useRef<any>(null);
@@ -1274,6 +1275,14 @@ export default function CastleLobby() {
       return;
     }
 
+    if (audioEnabledRef.current) {
+      const roomChangeAudio = roomChangeAudioRef.current;
+      if (roomChangeAudio) {
+        roomChangeAudio.currentTime = 0;
+        void roomChangeAudio.play().catch(() => undefined);
+      }
+    }
+
     const spawn = roomKey === "ballroom"
       ? { x: 0.5, y: 0.56 }
       : roomKey === "living-room"
@@ -1367,11 +1376,20 @@ export default function CastleLobby() {
     arrivalAudio.volume = 0.62;
     arrivalAudioRef.current = arrivalAudio;
 
+    const roomChangeAudio = new Audio("/audio/whup.mp3");
+    roomChangeAudio.preload = "auto";
+    roomChangeAudio.volume = 0.7;
+    roomChangeAudioRef.current = roomChangeAudio;
+
     return () => {
       arrivalAudio.pause();
       arrivalAudio.removeAttribute("src");
       arrivalAudio.load();
       arrivalAudioRef.current = null;
+      roomChangeAudio.pause();
+      roomChangeAudio.removeAttribute("src");
+      roomChangeAudio.load();
+      roomChangeAudioRef.current = null;
     };
   }, []);
 
@@ -1446,6 +1464,18 @@ export default function CastleLobby() {
           arrivalAudio.volume = 0.62;
         }).catch(() => {
           arrivalAudio.volume = 0.62;
+        });
+      }
+
+      const roomChangeAudio = roomChangeAudioRef.current;
+      if (roomChangeAudio) {
+        roomChangeAudio.volume = 0;
+        void roomChangeAudio.play().then(() => {
+          roomChangeAudio.pause();
+          roomChangeAudio.currentTime = 0;
+          roomChangeAudio.volume = 0.7;
+        }).catch(() => {
+          roomChangeAudio.volume = 0.7;
         });
       }
 
