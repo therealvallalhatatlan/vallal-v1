@@ -4499,12 +4499,21 @@ body:has(.castle-app) {
   height: 6px;
   border-radius: 50%;
   background: #e2463d;
-  box-shadow: 0 0 0 2px rgba(226,70,61,.12), 0 0 8px rgba(226,70,61,.55);
-  animation: castle-support-alert-pulse 1.3s ease-in-out infinite;
+  transform-origin: center;
+  box-shadow: 0 0 0 2px rgba(226,70,61,.16), 0 0 9px rgba(226,70,61,.72);
+  animation: castle-support-alert-pulse 1s ease-in-out infinite;
 }
 @keyframes castle-support-alert-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 2px rgba(226,70,61,.12), 0 0 8px rgba(226,70,61,.55); }
-  50% { opacity: .35; box-shadow: 0 0 0 4px rgba(226,70,61,.04), 0 0 2px rgba(226,70,61,.2); }
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 2px rgba(226,70,61,.16), 0 0 9px rgba(226,70,61,.72);
+  }
+  50% {
+    opacity: .62;
+    transform: scale(.72);
+    box-shadow: 0 0 0 5px rgba(226,70,61,.035), 0 0 2px rgba(226,70,61,.24);
+  }
 }
 .castle-support-toggle-value {
   color: #f0e5d3;
