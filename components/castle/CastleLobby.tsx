@@ -229,31 +229,38 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const backgroundScale = Math.max(1000 / this.background.width, 620 / this.background.height);
       this.background.setScale(backgroundScale);
 
-      // Slowly breathe the background's saturation, leaving the avatars and HUD untouched.
+      // Apply one restrained saturation grade to every room background.
+      // The same background object is reused when the room texture changes.
       try {
         const reduceMotion = typeof window !== "undefined"
           && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        if (!reduceMotion && typeof this.background.enableFilters === "function") {
+        if (typeof this.background.enableFilters === "function") {
           this.background.enableFilters();
           const saturationFilter = this.background.filters?.internal?.addColorMatrix?.();
           const colorMatrix = saturationFilter?.colorMatrix;
 
           if (colorMatrix) {
-            const saturationState = { value: -0.2 };
+            // Keep the average saturation around 80% of the original.
+            const saturationState = { value: -0.3 };
             colorMatrix.saturate(saturationState.value);
-            this.tweens.add({
-              targets: saturationState,
-              value: 0.28,
-              duration: 18000,
-              ease: "Sine.easeInOut",
-              yoyo: true,
-              repeat: -1,
-              onUpdate: () => colorMatrix.saturate(saturationState.value),
-            });
+
+            // A very narrow, slow pulse remains for users who allow motion.
+            // Reduced-motion users get the same calmer color grade, without animation.
+            if (!reduceMotion) {
+              this.tweens.add({
+                targets: saturationState,
+                value: -0.22,
+                duration: 22000,
+                ease: "Sine.easeInOut",
+                yoyo: true,
+                repeat: -1,
+                onUpdate: () => colorMatrix.saturate(saturationState.value),
+              });
+            }
           }
         }
       } catch (error) {
-        console.warn("[castle] Background saturation animation unavailable", error);
+        console.warn("[castle] Background saturation filter unavailable", error);
       }
 
       this.world.add(this.background);
