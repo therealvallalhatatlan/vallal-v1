@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import CastleLobby from "@/components/castle/CastleLobby";
+import CastleAccessGate from "@/components/castle/CastleAccessGate";
 
 export const metadata: Metadata = {
   title: "A Kastély előcsarnoka | Vállalhatatlan",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function CastleLobbyPage() {
-  return <CastleLobby />;
+  return <CastleAccessGate />;
 }
