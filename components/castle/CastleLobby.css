@@ -4107,6 +4107,11 @@ body:has(.castle-app) {
   color: #ffe8c5;
   background: rgba(71,49,27,.94);
 }
+.castle-communication-fab.active {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.92);
+}
 .castle-communication-fab > b {
   position: absolute;
   top: -3px;
