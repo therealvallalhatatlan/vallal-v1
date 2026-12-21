@@ -850,9 +850,17 @@ export default function CastleLobby() {
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [communicationTab, setCommunicationTab] = useState<"chat" | "people">("chat");
+  const [activeConversation, setActiveConversation] = useState<{ id: string; name: string } | null>(null);
+  const [directText, setDirectText] = useState("");
+  const [directMessagesByUser, setDirectMessagesByUser] = useState<Record<string, ChatMessage[]>>({});
+  const [unreadDirectByUser, setUnreadDirectByUser] = useState<Record<string, number>>({});
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const chatMessagesEndRef = useRef<HTMLDivElement | null>(null);
+  const directMessagesEndRef = useRef<HTMLDivElement | null>(null);
   const chatOpenRef = useRef(false);
+  const communicationPanelOpenRef = useRef(false);
+  const communicationTabRef = useRef<"chat" | "people">("chat");
+  const activeConversationIdRef = useRef<string | null>(null);
   const [presenceStatus, setPresenceStatus] = useState<PresenceStatus>("Csak figyelek");
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [arrivalMessage, setArrivalMessage] = useState<string | null>(null);
@@ -876,6 +884,9 @@ export default function CastleLobby() {
   localIdRef.current = localId;
   currentRoomRef.current = currentRoom;
   chatOpenRef.current = chatOpen && communicationTab === "chat";
+  communicationPanelOpenRef.current = chatOpen;
+  communicationTabRef.current = communicationTab;
+  activeConversationIdRef.current = activeConversation?.id || null;
 
   useEffect(() => {
     if (!chatOpen || communicationTab !== "chat") return;
@@ -887,6 +898,20 @@ export default function CastleLobby() {
   }, [chatOpen, communicationTab, messages]);
 
   useEffect(() => {
+    if (!chatOpen || communicationTab !== "people" || !activeConversation) return;
+    setUnreadDirectByUser((current) => {
+      if (!current[activeConversation.id]) return current;
+      const next = { ...current };
+      delete next[activeConversation.id];
+      return next;
+    });
+    directMessagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
+  }, [chatOpen, communicationTab, activeConversation, directMessagesByUser]);
+
+  useEffect(() => {
     if (!arrivalMessage) return;
     const timer = window.setTimeout(() => setArrivalMessage(null), 4200);
     return () => window.clearTimeout(timer);
@@ -894,6 +919,11 @@ export default function CastleLobby() {
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
+  const directUnreadCount = useMemo(
+    () => Object.values(unreadDirectByUser).reduce((total, count) => total + count, 0),
+    [unreadDirectByUser],
+  );
+  const unreadTotalCount = unreadChatCount + directUnreadCount;
   const roomCounts = useMemo(() => {
     const counts: Record<RoomKey, number> = {
       foyer: 0,
@@ -1364,6 +1394,37 @@ export default function CastleLobby() {
             setPlayers((current) => current.map((player) => player.id === senderId ? { ...player, status: message.status } : player));
             return;
           }
+          if (message?.type === "direct_message") {
+            const recipientId = String(message.to || "");
+            if (!recipientId || recipientId !== localIdRef.current || senderId === recipientId) return;
+            const cleanText = typeof message.text === "string"
+              ? message.text.replace(/[\x00-\x1F<>]/g, "").trim().slice(0, 180)
+              : "";
+            if (!cleanText) return;
+            const sender = playersRef.current.find((player) => player.id === senderId);
+            const incoming: ChatMessage = {
+              id: String(message.id || (senderId + "-" + Date.now())),
+              senderId,
+              name: String(sender?.name || participant.name || "vendég").slice(0, 22),
+              text: cleanText,
+              at: Number(message.at) || Date.now(),
+            };
+            setDirectMessagesByUser((current) => ({
+              ...current,
+              [senderId]: [...(current[senderId] || []), incoming].slice(-80),
+            }));
+            const conversationVisible =
+              communicationPanelOpenRef.current &&
+              communicationTabRef.current === "people" &&
+              activeConversationIdRef.current === senderId;
+            if (!conversationVisible) {
+              setUnreadDirectByUser((current) => ({
+                ...current,
+                [senderId]: Math.min(99, (current[senderId] || 0) + 1),
+              }));
+            }
+            return;
+          }
           if (message?.type === "chat" && typeof message.text === "string") {
             const cleanText = message.text.replace(/[\x00-\x1F<>]/g, "").trim().slice(0, 180);
             if (!cleanText) return;
@@ -1672,6 +1733,52 @@ export default function CastleLobby() {
     setChatText("");
   }, [chatText, nickname, status]);
 
+  const sendDirectMessage = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const clean = directText.trim().replace(/[\x00-\x1F<>]/g, "").slice(0, 180);
+    const recipientId = activeConversation?.id || "";
+    const activeRoom = roomRef.current as LiveKitRoom | null;
+    if (!clean || !recipientId || status !== "connected" || !activeRoom) return;
+
+    const recipient = activeRoom.remoteParticipants.get(recipientId);
+    if (!recipient) {
+      pushNotice("Ez a vendég már nincs online. Válassz valakit a jelenlévők közül.", "info");
+      return;
+    }
+
+    const at = Date.now();
+    const id = "dm-" + String(localIdRef.current || "guest") + "-" + recipientId + "-" + at;
+    const packet = new TextEncoder().encode(JSON.stringify({
+      type: "direct_message",
+      id,
+      to: recipientId,
+      text: clean,
+      at,
+    }));
+
+    try {
+      await activeRoom.localParticipant.publishData(
+        packet,
+        DataPacket_Kind.RELIABLE,
+        [recipientId],
+      );
+      setDirectMessagesByUser((current) => ({
+        ...current,
+        [recipientId]: [...(current[recipientId] || []), {
+          id,
+          senderId: localIdRef.current || "guest",
+          name: nickname || "vendég",
+          text: clean,
+          at,
+        }].slice(-80),
+      }));
+      setDirectText("");
+    } catch (error) {
+      console.warn("[castle] Could not deliver private message.", error);
+      pushNotice("A privát üzenetet most nem sikerült elküldeni. Próbáld újra.", "error");
+    }
+  }, [activeConversation, directText, nickname, status, pushNotice]);
+
   const updatePresence = useCallback((value: PresenceStatus) => {
     setPresenceStatus(value);
     const playerId = localIdRef.current;
@@ -1795,6 +1902,14 @@ export default function CastleLobby() {
   }, [nickname]);
 
   const sortedPlayers = useMemo(() => [...players].sort((a, b) => a.name.localeCompare(b.name, "hu")), [players]);
+  const activeConversationPlayer = activeConversation
+    ? players.find((player) => player.id === activeConversation.id) || null
+    : null;
+  const activeConversationName = activeConversationPlayer?.name || activeConversation?.name || "";
+  const activeConversationAvatar = activeConversationPlayer?.avatarUrl;
+  const activeConversationOnline = Boolean(
+    activeConversation && (roomRef.current as LiveKitRoom | null)?.remoteParticipants.get(activeConversation.id),
+  );
 
   const zoomBy = useCallback((factor: number) => sceneRef.current?.zoomBy(factor), []);
   const resetView = useCallback(() => sceneRef.current?.resetView(), []);
@@ -1977,11 +2092,11 @@ export default function CastleLobby() {
           type="button"
           onClick={() => setChatOpen((open) => !open)}
           aria-expanded={chatOpen}
-          aria-label={unreadChatCount > 0 ? `Üzenetek, ${unreadChatCount} olvasatlan` : "Chat és jelenlévők megnyitása"}
+          aria-label={unreadTotalCount > 0 ? `Üzenetek, ${unreadTotalCount} olvasatlan` : "Chat és jelenlévők megnyitása"}
           title="Chat és jelenlévők"
         >
           <MessageCircle size={21} />
-          {unreadChatCount > 0 ? <b>{unreadChatCount > 9 ? "9+" : unreadChatCount}</b> : null}
+          {unreadTotalCount > 0 ? <b>{unreadTotalCount > 9 ? "9+" : unreadTotalCount}</b> : null}
         </button>
 
         {chatOpen ? (
@@ -1989,8 +2104,12 @@ export default function CastleLobby() {
             <div className="castle-chat-drawer-header">
               <div>
                 <small>VÁLLALHATATLAN / NETWORK</small>
-                <strong>{communicationTab === "chat" ? "Közös chat" : "Jelenlévők"}</strong>
-                <span>{communicationTab === "chat" ? `${roomCounts[currentRoom]} fő ebben a szobában · ${playerCount} a kastélyban` : `${roomCounts[currentRoom]} fő itt · ${playerCount} összesen`}</span>
+                <strong>{communicationTab === "chat" ? "Közös chat" : activeConversation ? activeConversationName : "Jelenlévők"}</strong>
+                <span>{communicationTab === "chat"
+                  ? `${roomCounts[currentRoom]} fő ebben a szobában · ${playerCount} a kastélyban`
+                  : activeConversation
+                    ? "PRIVÁT BESZÉLGETÉS · CSAK KETTEN LÁTJÁTOK"
+                    : `${playerCount} vendég a kastélyban`}</span>
               </div>
               <button type="button" onClick={() => setChatOpen(false)} aria-label="Kommunikáció bezárása"><X size={17} /></button>
             </div>
@@ -2002,6 +2121,7 @@ export default function CastleLobby() {
               </button>
               <button type="button" role="tab" aria-selected={communicationTab === "people"} className={communicationTab === "people" ? "active" : ""} onClick={() => setCommunicationTab("people")}>
                 <Users size={15} /><span>Jelenlévők</span><small>{playerCount}</small>
+                {directUnreadCount > 0 ? <b>{directUnreadCount > 9 ? "9+" : directUnreadCount}</b> : null}
               </button>
             </div>
 
@@ -2043,19 +2163,84 @@ export default function CastleLobby() {
               </>
             ) : (
               <>
-                <div className="castle-communication-context">JELENLÉT / {currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</div>
-                {status !== "connected" ? <div className="castle-list-explainer">A bemutató szereplők nem valódi, csatlakozott vendégek.</div> : null}
-                <div className="castle-people-list castle-communication-people">
-                  {sortedPlayers.filter((player) => player.room === currentRoom).map((player) => (
-                    <div className="castle-person" key={player.id} data-user-id={player.id}>
-                      <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
-                      <span><strong>{player.name}{player.id === localId ? " (te)" : ""}</strong><small>{player.status}</small></span>
-                      <i className={player.id === localId ? "self" : ""} />
+                {activeConversation ? (
+                  <>
+                    <div className="castle-communication-context castle-dm-context">
+                      <button type="button" onClick={() => { setActiveConversation(null); setDirectText(""); }} aria-label="Vissza a jelenlévőkhöz">
+                        <ArrowLeft size={14} /> <span>JELENLÉVŐK</span>
+                      </button>
+                      <span>PRIVÁT / CSAK KETTEN LÁTJÁTOK</span>
                     </div>
-                  ))}
-                  {roomCounts[currentRoom] === 0 ? <p className="castle-empty">Ebben a helyiségben most nincs senki.</p> : null}
-                </div>
-                <div className="castle-chat-drawer-footnote">A HELYISÉGBEN TARTÓZKODÓK <span>·</span> PRIVÁT ÜZENETEK KÉSŐBB</div>
+                    {!activeConversationOnline ? (
+                      <div className="castle-dm-offline">A vendég már nincs kapcsolatban. Új üzenetet csak akkor küldhetsz, ha visszatér.</div>
+                    ) : null}
+                    <div className="castle-chat-thread castle-direct-thread" aria-live="polite" aria-relevant="additions">
+                      {(directMessagesByUser[activeConversation.id] || []).length === 0 ? (
+                        <div className="castle-chat-empty">
+                          <MessageCircle size={25} />
+                          <strong>Még nincs üzenet.</strong>
+                          <span>Ez a beszélgetés csak kettőtök között látható.</span>
+                        </div>
+                      ) : (directMessagesByUser[activeConversation.id] || []).map((message) => {
+                        const ownMessage = message.senderId === localId;
+                        return (
+                          <div className={ownMessage ? "castle-chat-entry own" : "castle-chat-entry"} key={message.id}>
+                            <span className="castle-chat-entry-avatar">
+                              {!ownMessage && activeConversationAvatar
+                                ? <img src={activeConversationAvatar} alt="" />
+                                : (message.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}
+                            </span>
+                            <div className="castle-chat-entry-body">
+                              <div className="castle-chat-entry-meta">
+                                <strong>{ownMessage ? "Te" : activeConversationName}</strong>
+                                <time>{timeLabel(message.at)}</time>
+                              </div>
+                              <p>{message.text}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div ref={directMessagesEndRef} />
+                    </div>
+                    <form className="castle-chat-composer" onSubmit={sendDirectMessage}>
+                      <input value={directText} onChange={(event) => setDirectText(event.target.value)} placeholder={activeConversationOnline ? "Privát üzenet..." : "A vendég offline"} maxLength={180} disabled={status !== "connected" || !activeConversationOnline} autoComplete="off" aria-label={"Privát üzenet " + activeConversationName + " részére"} />
+                      <button type="submit" disabled={status !== "connected" || !activeConversationOnline || !directText.trim()} aria-label="Privát üzenet küldése"><Send size={17} /></button>
+                    </form>
+                    <div className="castle-chat-drawer-footnote">KÖZVETLEN KAPCSOLAT <span>·</span> CSAK A KÉT BESZÉLGETŐPARTNER KAPJA MEG</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="castle-communication-context">JELENLÉT / AZ ÖSSZES HELYISÉGBEN</div>
+                    {status !== "connected" ? <div className="castle-list-explainer">A privát üzenetküldéshez élő kastélykapcsolat szükséges.</div> : null}
+                    <div className="castle-people-list castle-communication-people">
+                      {sortedPlayers.filter((player) => player.id !== localId).map((player) => (
+                        <div className="castle-person castle-person-direct" key={player.id} data-user-id={player.id}>
+                          <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
+                          <span>
+                            <strong>{player.name}</strong>
+                            <small>{ROOMS.find((room) => room.id === player.room)?.name || "Kastély"} · {player.status}</small>
+                          </span>
+                          {unreadDirectByUser[player.id] ? <b className="castle-person-unread">{unreadDirectByUser[player.id] > 9 ? "9+" : unreadDirectByUser[player.id]}</b> : null}
+                          <i />
+                          <button type="button" className="castle-person-message" onClick={() => {
+                            setActiveConversation({ id: player.id, name: player.name });
+                            setDirectText("");
+                            setUnreadDirectByUser((current) => {
+                              if (!current[player.id]) return current;
+                              const next = { ...current };
+                              delete next[player.id];
+                              return next;
+                            });
+                          }} aria-label={"Privát üzenet küldése: " + player.name} title={"Privát üzenet: " + player.name}>
+                            <MessageCircle size={15} />
+                          </button>
+                        </div>
+                      ))}
+                      {sortedPlayers.every((player) => player.id === localId) ? <p className="castle-empty">Most nincs másik vendég a kastélyban.</p> : null}
+                    </div>
+                    <div className="castle-chat-drawer-footnote">VÁLASSZ KI EGY VENDÉGET <span>·</span> PRIVÁT BESZÉLGETÉS INDÍTÁSÁHOZ</div>
+                  </>
+                )}
               </>
             )}
           </aside>
