@@ -29,6 +29,7 @@ import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-
 import { createClient } from "@/lib/browser";
 // Animal head artwork is rendered as inline SVG so every ear style stays crisp at every zoom level.
 import "./CastleLobby.css";
+import CastleSupportHUD from "./CastleSupportHUD";
 
 type PresenceStatus = "Beszélgetnék" | "Csak figyelek" | "Távol vagyok";
 type PlayerView = {
@@ -1160,7 +1161,6 @@ export default function CastleLobby() {
   const [presenceStatus, setPresenceStatus] = useState<PresenceStatus>("Csak figyelek");
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [arrivalMessage, setArrivalMessage] = useState<string | null>(null);
-  const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
@@ -1463,10 +1463,6 @@ export default function CastleLobby() {
     setNicknameInput(initial);
     setAvatarUrl(getLocalAvatarUrl());
     setNameModal(!saved);
-    const updateClock = () => setClock(new Intl.DateTimeFormat("hu-HU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" }).format(new Date()));
-    updateClock();
-    const timer = window.setInterval(updateClock, 30000);
-    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -2238,7 +2234,7 @@ export default function CastleLobby() {
           <span className={"castle-connection-dot " + status} />
           <span>{statusLabel}</span>
           <b>{status === "connected" ? playerCount : status === "loading" ? "…" : "HELYI"}</b>
-          <time>{clock}</time>
+          <CastleSupportHUD />
           <button
             className="castle-fullscreen-toggle"
             type="button"
