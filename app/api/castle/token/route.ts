@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AccessToken, TrackSource } from "livekit-server-sdk";
 import { NextRequest, NextResponse } from "next/server";
+import { getUserFromToken, parseBearerToken } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,12 @@ function isRateLimited(ip: string): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  const bearer = parseBearerToken(request.headers);
+  const user = bearer ? await getUserFromToken(bearer) : null;
+  if (!user) {
+    return NextResponse.json({ error: "A kastélyba való belépéshez jelentkezz be." }, { status: 401 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();
