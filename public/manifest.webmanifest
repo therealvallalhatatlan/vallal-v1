@@ -6,7 +6,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "categories": ["books", "education", "news"],
   "shortcuts": [
     {
@@ -24,8 +24,8 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" }]
     }
   ],
-  "background_color": "#a3e635",
-  "theme_color": "#a3e635",
+  "background_color": "#100d0b",
+  "theme_color": "#100d0b",
   "icons": [
     {
       "src": "/icons/icon-192.png",
