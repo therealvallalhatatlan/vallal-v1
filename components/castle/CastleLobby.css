@@ -4778,3 +4778,15 @@ body:has(.castle-app) {
     padding-left: 5px;
   }
 }
+
+
+/* Keep sign-out visible below profile editing, with a restrained exit color. */
+.castle-profile-menu > .castle-profile-menu-logout {
+  margin-top: 5px;
+  border-top: 1px solid rgba(255,255,255,.1);
+  color: #d29a8d;
+}
+.castle-profile-menu > .castle-profile-menu-logout:hover {
+  color: #ffe1d9;
+  background: rgba(174,68,57,.13);
+}
