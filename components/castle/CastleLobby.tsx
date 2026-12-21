@@ -44,6 +44,7 @@ type PlayerView = {
   avatarSeed: number;
   avatarUrl?: string;
   status: string;
+  room: RoomKey;
 };
 
 type ChatMessage = {
@@ -60,13 +61,14 @@ type LobbyNotice = {
   message: string;
 };
 
-type RoomKey = "living-room" | "kitchen" | "ballroom" | "attic";
+type RoomKey = "foyer" | "living-room" | "kitchen" | "ballroom" | "attic";
 
 type ScenePort = {
   syncPlayers: (players: PlayerView[], localId: string | null) => void;
   moveTo: (x: number, y: number) => void;
   zoomBy: (factor: number) => void;
   resetView: () => void;
+  setRoom: (roomKey: RoomKey) => void;
   destroy: () => void;
 };
 
@@ -79,11 +81,16 @@ declare global {
 const PHASER_CDN = "https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js";
 
 const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] = [
-  { id: "living-room", name: "Nappali", subtitle: "Kanapék · beszélgetés", marker: "01" },
-  { id: "kitchen", name: "Konyha", subtitle: "Kötetlen találkozások", marker: "02" },
-  { id: "ballroom", name: "Bálterem", subtitle: "Zene · tánc · rádió", marker: "03" },
+  { id: "foyer", name: "Lobby", subtitle: "Közös előcsarnok", marker: "00" },
+  { id: "ballroom", name: "Bálterem", subtitle: "Üvegház · zene · tánc", marker: "01" },
+  { id: "living-room", name: "Nappali", subtitle: "Kanapék · beszélgetés", marker: "02" },
+  { id: "kitchen", name: "Konyha", subtitle: "Kötetlen találkozások", marker: "03" },
   { id: "attic", name: "Padlás", subtitle: "Kisebb kör · csendesebb", marker: "04" },
 ];
+
+function isRoomKey(value: unknown): value is RoomKey {
+  return value === "foyer" || value === "living-room" || value === "kitchen" || value === "ballroom" || value === "attic";
+}
 
 type SoundZone = {
   id: string;
@@ -189,6 +196,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     world: any;
     art: any;
     background: any;
+    currentRoom: RoomKey = "foyer";
+    roomLabels: any[] = [];
     playerObjects = new Map<string, any>();
     currentLocalId: string | null = null;
     currentPlayers: PlayerView[] = [];
@@ -208,6 +217,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
     preload() {
       this.load.image("castle-foyer-background", "/img/lobby-bg-6.png");
+      this.load.image("castle-ballroom-background", "/img/balterem.png");
     }
 
     create() {
@@ -488,6 +498,58 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       }
     }
 
+    setRoom(roomKey: RoomKey) {
+      if (this.currentRoom === roomKey) return;
+      this.currentRoom = roomKey;
+      const textureKey = roomKey === "ballroom" ? "castle-ballroom-background" : "castle-foyer-background";
+
+      const applyRoom = () => {
+        this.background.setTexture(textureKey);
+        const backgroundScale = Math.max(1000 / this.background.width, 620 / this.background.height);
+        this.background.setScale(backgroundScale);
+        this.background.setAlpha(0);
+
+        this.roomLabels.forEach((label) => label.destroy());
+        this.roomLabels = [];
+        this.art.clear();
+
+        if (roomKey === "ballroom") this.drawBallroom();
+        else this.drawFoyer();
+
+        this.focusX = 500;
+        this.focusY = 310;
+        this.viewZoom = DEFAULT_LOBBY_ZOOM;
+        this.applyView(560);
+        this.tweens.add({
+          targets: this.background,
+          alpha: 1,
+          duration: 520,
+          ease: "Sine.easeInOut",
+        });
+        this.syncPlayers(this.currentPlayers, this.currentLocalId);
+      };
+
+      this.tweens.add({
+        targets: this.background,
+        alpha: 0,
+        duration: 220,
+        ease: "Sine.easeIn",
+        onComplete: applyRoom,
+      });
+    }
+
+    drawBallroom() {
+      const g = this.art;
+      g.clear();
+      g.fillStyle(0x17100b, 0.28);
+      g.fillEllipse(500, 575, 190, 48);
+      g.lineStyle(2, 0xe7bd7b, 0.58);
+      g.strokeEllipse(500, 575, 164, 34);
+      g.fillStyle(0xe7bd7b, 0.72);
+      g.fillCircle(500, 575, 3);
+      this.addLabel(500, 575, "VISSZA A LOBBYBA", 0xffe6c6);
+    }
+
     drawFoyer() {
       const g = this.art;
       g.clear();
@@ -520,6 +582,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         padding: { x: 5, y: 3 },
       }).setOrigin(0.5, 0.5);
       this.world.add(label);
+      this.roomLabels.push(label);
     }
 
     drawDoor(x: number, y: number, width: number, height: number, title: string, number: string) {
@@ -686,14 +749,15 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     syncPlayers(players: PlayerView[], localId: string | null) {
       this.currentPlayers = players;
       this.currentLocalId = localId;
-      const activeIds = new Set(players.map((player) => player.id));
+      const visiblePlayers = players.filter((player) => (player.room || "foyer") === this.currentRoom);
+      const activeIds = new Set(visiblePlayers.map((player) => player.id));
       for (const [id, object] of this.playerObjects.entries()) {
         if (!activeIds.has(id)) {
           object.destroy(true);
           this.playerObjects.delete(id);
         }
       }
-      players.forEach((player, index) => {
+      visiblePlayers.forEach((player, index) => {
         let object = this.playerObjects.get(player.id);
         const isNewArrival = !object;
         if (!object) {
@@ -747,20 +811,13 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const y = worldPoint.y;
       if (x < 0 || x > 1000 || y < 0 || y > 620) return;
 
-      if (y > 170 && y < 340 && x < 220) {
-        onDoor("living-room");
-        return;
-      }
-      if (y > 170 && y < 340 && x > 780) {
-        onDoor("kitchen");
-        return;
-      }
-      if (y > 500 && x > 390 && x < 620) {
-        onDoor("ballroom");
-        return;
-      }
-      if (y < 150 && x > 390 && x < 610) {
-        onDoor("attic");
+      if (this.currentRoom === "foyer") {
+        if (y > 170 && y < 340 && x < 220) { onDoor("living-room"); return; }
+        if (y > 170 && y < 340 && x > 780) { onDoor("kitchen"); return; }
+        if (y > 500 && x > 390 && x < 620) { onDoor("ballroom"); return; }
+        if (y < 150 && x > 390 && x < 610) { onDoor("attic"); return; }
+      } else if (this.currentRoom === "ballroom" && y > 535 && x > 380 && x < 620) {
+        onDoor("foyer");
         return;
       }
 
@@ -792,6 +849,7 @@ export default function CastleLobby() {
   const [status, setStatus] = useState<"loading" | "connected" | "demo" | "offline">("loading");
   const [players, setPlayers] = useState<PlayerView[]>([]);
   const [localId, setLocalId] = useState<string | null>(null);
+  const [currentRoom, setCurrentRoom] = useState<RoomKey>("foyer");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
@@ -834,7 +892,7 @@ export default function CastleLobby() {
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
-  const soundZoneLabel = getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
+  const soundZoneLabel = currentRoom === "ballroom" ? "Bálterem" : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
 
   const pushNotice = useCallback((message: string, kind: LobbyNotice["kind"] = "info") => {
     const id = String(Date.now()) + "-" + String(++noticeSequenceRef.current);
@@ -850,6 +908,44 @@ export default function CastleLobby() {
   const dismissNotice = useCallback((id: string) => {
     setNotices((current) => current.filter((notice) => notice.id !== id));
   }, []);
+
+  const changeRoom = useCallback((roomKey: RoomKey) => {
+    const targetRoom = ROOMS.find((room) => room.id === roomKey);
+    if (!targetRoom) return;
+    if (roomKey !== "foyer" && roomKey !== "ballroom") {
+      pushNotice(targetRoom.name + " még nem nyitott. Egyelőre csak a Lobby és a Bálterem járható be.", "info");
+      setRoomsMenuOpen(false);
+      return;
+    }
+
+    const currentPlayer = localPlayerRef.current;
+    if (currentRoom === roomKey || currentPlayer?.room === roomKey) {
+      setRoomsMenuOpen(false);
+      return;
+    }
+
+    const spawn = roomKey === "ballroom" ? { x: 0.5, y: 0.56 } : { x: 0.5, y: 0.52 };
+    if (currentPlayer) {
+      const updatedPlayer = { ...currentPlayer, room: roomKey, ...spawn };
+      localPlayerRef.current = updatedPlayer;
+      setPlayers((current) => current.map((player) => player.id === updatedPlayer.id ? updatedPlayer : player));
+
+      const activeRoom = roomRef.current as LiveKitRoom | null;
+      if (activeRoom) {
+        const { id: _id, ...presencePlayer } = updatedPlayer;
+        const packet = new TextEncoder().encode(JSON.stringify({ type: "presence", player: presencePlayer }));
+        void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+          console.warn("[castle] Could not publish room change.", error);
+        });
+      }
+    }
+
+    setCurrentRoom(roomKey);
+    sceneRef.current?.setRoom(roomKey);
+    setRoomsMenuOpen(false);
+    setSidePanelOpen(false);
+    pushNotice("Megérkeztél: " + targetRoom.name + ".", "success");
+  }, [currentRoom, pushNotice]);
 
   useEffect(() => {
     const syncFullscreenState = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -939,7 +1035,7 @@ export default function CastleLobby() {
     if (liveRoom && localPlayer) {
       for (const participant of liveRoom.participants.values()) {
         const remotePlayer = players.find((player) => player.id === participant.identity);
-        const distance = remotePlayer ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
+        const distance = remotePlayer && localPlayer && remotePlayer.room === localPlayer.room ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
         const proximity = distance < VOICE_AUDIBLE_DISTANCE
           ? Math.pow(1 - distance / VOICE_AUDIBLE_DISTANCE, 0.8)
           : 0;
@@ -952,7 +1048,7 @@ export default function CastleLobby() {
       const audio = ambienceAudioRef.current[zone.id];
       if (!audio) continue;
 
-      const distance = localPlayer
+      const distance = localPlayer?.room === "foyer"
         ? Math.hypot(localPlayer.x * 1000 - zone.x, localPlayer.y * 620 - zone.y)
         : Infinity;
       const proximity = distance < zone.radius ? Math.pow(1 - distance / zone.radius, 1.15) : 0;
@@ -977,7 +1073,7 @@ export default function CastleLobby() {
         const audio = ambienceAudioRef.current[zone.id];
         if (!audio) continue;
 
-        const distance = localPlayer
+        const distance = localPlayer?.room === "foyer"
           ? Math.hypot(localPlayer.x * 1000 - zone.x, localPlayer.y * 620 - zone.y)
           : Infinity;
         const proximity = distance < zone.radius ? Math.pow(1 - distance / zone.radius, 1.15) : 0;
@@ -1039,21 +1135,21 @@ export default function CastleLobby() {
           },
           (x, y) => {
             const playerId = localIdRef.current;
+            const roomKey = localPlayerRef.current?.room || "foyer";
             if (localPlayerRef.current && localPlayerRef.current.id === playerId) {
-              localPlayerRef.current = { ...localPlayerRef.current, x, y };
+              localPlayerRef.current = { ...localPlayerRef.current, x, y, room: roomKey };
             }
-            setPlayers((current) => current.map((player) => player.id === playerId ? { ...player, x, y } : player));
+            setPlayers((current) => current.map((player) => player.id === playerId ? { ...player, x, y, room: roomKey } : player));
             const activeRoom = roomRef.current;
             if (activeRoom && playerId) {
-              const packet = new TextEncoder().encode(JSON.stringify({ type: "move", x, y }));
+              const packet = new TextEncoder().encode(JSON.stringify({ type: "move", x, y, room: roomKey }));
               void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.LOSSY).catch((error: unknown) => {
                 console.warn("[castle] Could not publish movement.", error);
               });
             }
           },
           (roomKey) => {
-            const room = ROOMS.find((item) => item.id === roomKey);
-            pushNotice((room?.name || "A helyiség") + " ajtaja még zárva van. A szobák a következő fejlesztési körben nyílnak.", "info");
+            changeRoom(roomKey);
           },
         );
 
@@ -1093,12 +1189,12 @@ export default function CastleLobby() {
         sceneRef.current = null;
       }
     };
-  }, []);
+  }, [changeRoom]);
 
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.syncPlayers(players, localId);
-  }, [players, localId]);
+  }, [players, localId, currentRoom]);
 
   useEffect(() => {
     if (!nickname || nameModal) return;
@@ -1124,6 +1220,7 @@ export default function CastleLobby() {
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
         avatarUrl: isSafeAvatarUrl(raw?.avatarUrl) ? raw.avatarUrl : undefined,
         status,
+        room: isRoomKey(raw?.room) ? raw.room : "foyer",
       };
     }
 
@@ -1151,8 +1248,8 @@ export default function CastleLobby() {
           y: 0.5,
           avatarSeed: Math.floor(Math.random() * 5),
           avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
-
           status: "Csak figyelek",
+          room: "foyer",
         };
 
         const publish = (message: Record<string, unknown>, kind = DataPacket_Kind.RELIABLE) => {
@@ -1167,7 +1264,7 @@ export default function CastleLobby() {
           publish({
             type: "presence",
             player: current
-              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, status: current.status }
+              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, status: current.status, room: current.room }
               : localPlayer,
           });
         };
@@ -1189,7 +1286,7 @@ export default function CastleLobby() {
           void element.play().catch(() => undefined);
           const localPlayer = localPlayerRef.current;
           const remotePlayer = playersRef.current.find((player) => player.id === participant.identity);
-          const distance = localPlayer && remotePlayer ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
+          const distance = localPlayer && remotePlayer && localPlayer.room === remotePlayer.room ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
           const proximity = distance < VOICE_AUDIBLE_DISTANCE
             ? Math.pow(1 - distance / VOICE_AUDIBLE_DISTANCE, 0.8)
             : 0;
@@ -1229,7 +1326,12 @@ export default function CastleLobby() {
             const y = Number(message.y);
             if (!Number.isFinite(x) || !Number.isFinite(y)) return;
             setPlayers((current) => current.map((player) => player.id === senderId
-              ? { ...player, x: Math.min(0.91, Math.max(0.09, x)), y: Math.min(0.92, Math.max(0.48, y)) }
+              ? {
+                  ...player,
+                  x: Math.min(0.91, Math.max(0.09, x)),
+                  y: Math.min(0.92, Math.max(0.48, y)),
+                  room: isRoomKey(message.room) ? message.room : player.room,
+                }
               : player));
             return;
           }
@@ -1324,8 +1426,8 @@ export default function CastleLobby() {
             y: 0.5,
             avatarSeed: 0,
             avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
-
             status: "Csak figyelek",
+            room: "foyer",
           };
           localPlayerRef.current = localPlayer;
           setPlayers([localPlayer]);
@@ -1667,11 +1769,6 @@ export default function CastleLobby() {
     setNameModal(true);
   }, [nickname]);
 
-  const showRoomNotice = useCallback((roomKey: RoomKey) => {
-    const room = ROOMS.find((item) => item.id === roomKey);
-    pushNotice((room?.name || "A helyiség") + " még nem nyitott. Egyelőre az előcsarnokban találkozhattok.", "info");
-  }, [pushNotice]);
-
   const sortedPlayers = useMemo(() => [...players].sort((a, b) => a.name.localeCompare(b.name, "hu")), [players]);
 
   const zoomBy = useCallback((factor: number) => sceneRef.current?.zoomBy(factor), []);
@@ -1709,17 +1806,17 @@ export default function CastleLobby() {
       <section className="castle-workspace">
         <div className="castle-stage-column">
           <div className="castle-stage-heading">
-            <div><span>01 / KÖZÖS TÉR</span><h1>Az előcsarnok</h1></div>
+            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : "02 / ÜVEGHÁZ"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : "A Bálterem"}</h1></div>
             <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> Kattints a padlóra a mozgáshoz</div>
           </div>
           <div className="castle-game-frame">
-            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / FOYER_001</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
-            <div ref={mountRef} className="castle-phaser-mount" aria-label="Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." />
+            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : "BALLROOM_002"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
+            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás."} />
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>LOBBY</strong></span>
+              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>{currentRoom === "foyer" ? "LOBBY" : "BÁLTEREM"}</strong></span>
               <div className="castle-rooms-menu-anchor" ref={roomsMenuRef}>
                 <button
                   className={roomsMenuOpen ? "castle-rooms-toggle active" : "castle-rooms-toggle"}
@@ -1740,8 +1837,7 @@ export default function CastleLobby() {
                         role="menuitem"
                         key={room.id}
                         onClick={() => {
-                          showRoomNotice(room.id);
-                          setRoomsMenuOpen(false);
+                          changeRoom(room.id);
                         }}
                       >
                         <span>{room.name}</span>
