@@ -205,7 +205,7 @@ function findLiveKitRecipient(room: LiveKitRoom | null, identity: string) {
   return null;
 }
 
-function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMove: (x: number, y: number) => void, onDoor: (room: RoomKey) => void) {
+function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMove: (x: number, y: number) => void, onDoor: (room: RoomKey) => void, onPassageOpened: (opened: boolean) => void) {
   return class FoyerScene extends PhaserRuntime.Scene {
     world: any;
     art: any;
@@ -214,6 +214,11 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     roomLabels: any[] = [];
     snowflakes: { object: any; speed: number; drift: number; phase: number }[] = [];
     secretTransitionActive = false;
+    secretPassageTimer: any = null;
+    atticPassageUnlocked = false;
+    atticLightsOverlay: any = null;
+    atticDisplayText: any = null;
+    atticCaptionText: any = null;
     playerObjects = new Map<string, any>();
     currentLocalId: string | null = null;
     currentPlayers: PlayerView[] = [];
@@ -528,6 +533,10 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     setRoom(roomKey: RoomKey) {
       if (this.currentRoom === roomKey) return;
       this.currentRoom = roomKey;
+      if (this.secretPassageTimer) {
+        this.secretPassageTimer.remove(false);
+        this.secretPassageTimer = null;
+      }
       this.secretTransitionActive = false;
       this.clearSnowfall();
       const textureKey = roomKey === "roof-terrace"
@@ -548,12 +557,21 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         this.background.setScale(backgroundScale);
         this.background.setAlpha(0);
 
+        if (this.atticLightsOverlay) {
+          this.atticLightsOverlay.destroy();
+          this.atticLightsOverlay = null;
+        }
         this.roomLabels.forEach((label) => label.destroy());
         this.roomLabels = [];
+        this.atticDisplayText = null;
+        this.atticCaptionText = null;
         this.art.clear();
 
         if (roomKey === "foyer") this.drawFoyer();
-        if (roomKey === "attic") this.drawAtticSwitch();
+        if (roomKey === "attic") {
+          this.drawAtticSwitch();
+          if (this.atticPassageUnlocked) this.createAtticLightsOverlay(0.44);
+        }
         if (roomKey === "roof-terrace") this.createSnowfall();
 
         this.focusX = 500;
@@ -642,31 +660,34 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
     drawAtticSwitch() {
       const g = this.art;
-      // A tiny status screen is mounted on the HPS support beam.
+      const isOff = this.atticPassageUnlocked;
+
+      // The control screen is mounted directly onto the HPS support beam.
       g.fillStyle(0xd8a765, 0.12);
       g.fillCircle(560, 238, 34);
       g.fillStyle(0x141a1b, 0.98);
       g.fillRect(539, 220, 42, 31);
       g.lineStyle(2, 0x9d8b6c, 0.92);
       g.strokeRect(539, 220, 42, 31);
-      g.fillStyle(0x8dd3c5, 0.92);
+      g.fillStyle(isOff ? 0x343b3c : 0x8dd3c5, 0.92);
       g.fillRect(544, 225, 32, 18);
-      g.fillStyle(0x223b3b, 0.9);
+      g.fillStyle(isOff ? 0x15191a : 0x223b3b, 0.9);
       g.fillRect(547, 228, 26, 12);
-      g.fillStyle(0xe4b66f, 0.95);
+      g.fillStyle(isOff ? 0xc97958 : 0xe4b66f, 0.95);
       g.fillCircle(575, 246, 2.5);
 
-      const display = this.add.text(560, 234, "HPS", {
+      const display = this.add.text(560, 234, isOff ? "OFF" : "HPS", {
         fontFamily: "monospace",
         fontSize: "9px",
         fontStyle: "bold",
-        color: "#bfe5d6",
+        color: isOff ? "#e9c88f" : "#bfe5d6",
         letterSpacing: 1,
       }).setOrigin(0.5);
+      this.atticDisplayText = display;
       this.world.add(display);
       this.roomLabels.push(display);
 
-      const caption = this.add.text(560, 260, "LIGHTS", {
+      const caption = this.add.text(560, 260, isOff ? "EXIT" : "LIGHTS", {
         fontFamily: "monospace",
         fontSize: "7px",
         color: "#e9c88f",
@@ -674,53 +695,152 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         backgroundColor: "#111512",
         padding: { x: 4, y: 2 },
       }).setOrigin(0.5);
+      this.atticCaptionText = caption;
       this.world.add(caption);
       this.roomLabels.push(caption);
+
+      if (isOff) this.drawOpenWindow();
+    }
+
+    drawOpenWindow() {
+      const glow = this.add.ellipse(812, 184, 112, 112, 0x9bcfe6, 0.18);
+      const rim = this.add.ellipse(812, 184, 72, 72, 0x15242d, 0.96)
+        .setStrokeStyle(7, 0xb9d5e0, 0.95);
+      const opening = this.add.ellipse(812, 184, 50, 50, 0x02080e, 1)
+        .setStrokeStyle(2, 0x68899a, 0.82);
+      const exitLabel = this.add.text(812, 232, "KILÉPÉS", {
+        fontFamily: "monospace",
+        fontSize: "8px",
+        fontStyle: "bold",
+        color: "#d8edf5",
+        letterSpacing: 1.6,
+        backgroundColor: "#0a141b",
+        padding: { x: 5, y: 3 },
+      }).setOrigin(0.5);
+
+      [glow, rim, opening, exitLabel].forEach((object) => {
+        this.world.add(object);
+        this.roomLabels.push(object);
+      });
+    }
+
+    createAtticLightsOverlay(targetAlpha: number, duration = 0) {
+      if (this.atticLightsOverlay) this.atticLightsOverlay.destroy();
+      const overlay = this.add.rectangle(
+        500,
+        310,
+        1000,
+        620,
+        0x03090d,
+        duration > 0 ? 0 : targetAlpha,
+      );
+      // Keep avatars and the interactive switch above the darkened room artwork.
+      this.world.addAt(overlay, 2);
+      this.atticLightsOverlay = overlay;
+
+      if (duration > 0) {
+        this.tweens.add({
+          targets: overlay,
+          alpha: targetAlpha,
+          delay: 180,
+          duration,
+          ease: "Sine.easeInOut",
+        });
+      }
+      return overlay;
     }
 
     openSecretPassage() {
-      if (this.secretTransitionActive) return;
+      if (this.secretTransitionActive || this.atticPassageUnlocked) return;
       this.secretTransitionActive = true;
+      this.createAtticLightsOverlay(0.44, 820);
 
       const switchGlow = this.add.ellipse(560, 238, 92, 64, 0xe7b96f, 0.24);
       this.world.add(switchGlow);
-      const blackout = this.add.rectangle(500, 310, 1000, 620, 0x04090d, 0);
-      this.world.add(blackout);
-      const roundWindow = this.add.ellipse(812, 184, 34, 34, 0x07121b, 0.98)
-        .setStrokeStyle(7, 0x9ec8d8, 0.9);
-      this.world.add(roundWindow);
+      this.roomLabels.push(switchGlow);
+
+      // The round window is already part of the attic artwork. These layers
+      // turn it into an open, illuminated exit after the HPS lights go dark.
+      const windowGlow = this.add.ellipse(812, 184, 112, 112, 0x9bcfe6, 0)
+        .setScale(0.16);
+      const windowRim = this.add.ellipse(812, 184, 72, 72, 0x15242d, 0)
+        .setStrokeStyle(7, 0xb9d5e0, 0.95)
+        .setScale(0.2);
+      const windowOpening = this.add.ellipse(812, 184, 50, 50, 0x02080e, 0)
+        .setStrokeStyle(2, 0x68899a, 0.82)
+        .setScale(0.2);
+      const hatch = this.add.ellipse(812, 184, 62, 62, 0x41494b, 0.96)
+        .setStrokeStyle(5, 0xb8ae9a, 0.95);
+      const exitLabel = this.add.text(812, 232, "KILÉPÉS", {
+        fontFamily: "monospace",
+        fontSize: "8px",
+        fontStyle: "bold",
+        color: "#d8edf5",
+        letterSpacing: 1.6,
+        backgroundColor: "#0a141b",
+        padding: { x: 5, y: 3 },
+      }).setOrigin(0.5).setAlpha(0);
+
+      [windowGlow, windowRim, windowOpening, hatch, exitLabel].forEach((object) => {
+        this.world.add(object);
+        this.roomLabels.push(object);
+      });
 
       this.tweens.add({
         targets: switchGlow,
-        alpha: 0.78,
+        alpha: 0.8,
         scaleX: 1.18,
         scaleY: 1.18,
-        duration: 320,
+        duration: 340,
         yoyo: true,
         ease: "Sine.easeInOut",
       });
       this.tweens.add({
-        targets: blackout,
-        alpha: 0.66,
-        delay: 250,
-        duration: 720,
-        ease: "Sine.easeInOut",
-      });
-      this.tweens.add({
-        targets: roundWindow,
-        scaleX: 5.1,
-        scaleY: 5.1,
-        alpha: 1,
-        delay: 520,
+        targets: windowGlow,
+        alpha: 0.24,
+        scaleX: 1.28,
+        scaleY: 1.28,
+        delay: 380,
         duration: 850,
         ease: "Cubic.easeOut",
       });
+      this.tweens.add({
+        targets: [windowRim, windowOpening],
+        alpha: 1,
+        scaleX: 1,
+        scaleY: 1,
+        delay: 460,
+        duration: 780,
+        ease: "Cubic.easeOut",
+      });
+      this.tweens.add({
+        targets: hatch,
+        x: 858,
+        y: 146,
+        angle: 128,
+        alpha: 0.04,
+        delay: 520,
+        duration: 850,
+        ease: "Cubic.easeIn",
+      });
+      this.tweens.add({
+        targets: exitLabel,
+        alpha: 1,
+        delay: 900,
+        duration: 420,
+        ease: "Sine.easeOut",
+      });
 
-      this.time.delayedCall(1580, () => {
+      this.secretPassageTimer = this.time.delayedCall(1600, () => {
+        this.roomLabels = this.roomLabels.filter((object) => object !== switchGlow);
         switchGlow.destroy();
-        blackout.destroy();
-        roundWindow.destroy();
-        onDoor("roof-terrace");
+        this.atticPassageUnlocked = true;
+        this.secretTransitionActive = false;
+        this.atticDisplayText?.setText("OFF");
+        this.atticDisplayText?.setColor("#e9c88f");
+        this.atticCaptionText?.setText("EXIT");
+        this.secretPassageTimer = null;
+        onPassageOpened(true);
       });
     }
 
@@ -1009,6 +1129,7 @@ export default function CastleLobby() {
   const [players, setPlayers] = useState<PlayerView[]>([]);
   const [localId, setLocalId] = useState<string | null>(null);
   const [currentRoom, setCurrentRoom] = useState<RoomKey>("foyer");
+  const [atticPassageUnlocked, setAtticPassageUnlocked] = useState(false);
   const currentRoomRef = useRef<RoomKey>("foyer");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
@@ -1371,6 +1492,7 @@ export default function CastleLobby() {
           (roomKey) => {
             changeRoom(roomKey);
           },
+          (opened) => setAtticPassageUnlocked(opened),
         );
 
         gameRef.current = new PhaserRuntime.Game({
@@ -2114,7 +2236,7 @@ export default function CastleLobby() {
         <div className="castle-stage-column">
           <div className="castle-stage-heading">
             <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : currentRoom === "living-room" ? "03 / LAKÓTÉR" : currentRoom === "kitchen" ? "04 / KONYHA" : currentRoom === "attic" ? "05 / PADLÁS" : "06 / TETŐTERASZ"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : currentRoom === "living-room" ? "A Nappali" : currentRoom === "kitchen" ? "A Konyha" : currentRoom === "attic" ? "A Padlás" : "A tetőterasz"}</h1></div>
-            <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> {currentRoom === "roof-terrace" ? "Kattints a kör alakú kijáratra a visszatéréshez" : currentRoom === "attic" ? "Kattints a kis HPS-képernyőre a kijárathoz" : "Kattints a padlóra a mozgáshoz"}</div>
+            <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> {currentRoom === "roof-terrace" ? "Kattints a kör alakú kijáratra a visszatéréshez" : currentRoom === "attic" ? (atticPassageUnlocked ? "A kijárat nyitva. Kattints a körablakra a tetőteraszhoz." : "Kattints a gerendán lévő HPS-kijelzőre a körablak kinyitásához.") : "Kattints a padlóra a mozgáshoz"}</div>
           </div>
           <div className="castle-game-frame">
             <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : currentRoom === "living-room" ? "LOUNGE_003" : currentRoom === "kitchen" ? "KITCHEN_004" : currentRoom === "attic" ? "ATTIC_005" : "ROOF_006"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
