@@ -34,3 +34,10 @@ alter table public.castle_support_payments enable row level security;
 
 revoke all on public.castle_support_payments from anon, authenticated;
 grant all on public.castle_support_payments to service_role;
+
+create policy "No direct client access to castle support ledger"
+  on public.castle_support_payments
+  for all
+  to anon, authenticated
+  using (false)
+  with check (false);
