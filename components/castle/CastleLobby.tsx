@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Coffee,
   Camera,
+  ChevronDown,
   Eye,
   Headphones,
   Crosshair,
@@ -61,12 +62,9 @@ type LobbyNotice = {
 
 type RoomKey = "living-room" | "kitchen" | "ballroom" | "attic";
 
-type CameraZone = { id: string; label: string; x: number; y: number; zoom: number };
-
 type ScenePort = {
   syncPlayers: (players: PlayerView[], localId: string | null) => void;
   moveTo: (x: number, y: number) => void;
-  focusZone: (zoneId: string) => void;
   zoomBy: (factor: number) => void;
   resetView: () => void;
   destroy: () => void;
@@ -85,15 +83,6 @@ const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] =
   { id: "kitchen", name: "Konyha", subtitle: "Kötetlen találkozások", marker: "02" },
   { id: "ballroom", name: "Bálterem", subtitle: "Zene · tánc · rádió", marker: "03" },
   { id: "attic", name: "Padlás", subtitle: "Kisebb kör · csendesebb", marker: "04" },
-];
-
-const CAMERA_ZONES: CameraZone[] = [
-  { id: "lounge", label: "Társalgó", x: 209, y: 444, zoom: 2 },
-  { id: "piano", label: "Zongora", x: 714, y: 337, zoom: 2.1 },
-  { id: "beanbags", label: "Babzsákok", x: 883, y: 429, zoom: 2.1 },
-  { id: "cart", label: "Bevásárlókocsi", x: 469, y: 520, zoom: 2.2 },
-  { id: "fireplace", label: "Kandalló", x: 898, y: 283, zoom: 2.05 },
-  { id: "staircase", label: "Lépcső", x: 332, y: 199, zoom: 1.8 },
 ];
 
 type SoundZone = {
@@ -227,6 +216,34 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       // Contain the complete uploaded artwork so the wider framing is not cropped.
       const backgroundScale = Math.max(1000 / this.background.width, 620 / this.background.height);
       this.background.setScale(backgroundScale);
+
+      // Slowly breathe the background's saturation, leaving the avatars and HUD untouched.
+      try {
+        const reduceMotion = typeof window !== "undefined"
+          && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if (!reduceMotion && typeof this.background.enableFilters === "function") {
+          this.background.enableFilters();
+          const saturationFilter = this.background.filters?.internal?.addColorMatrix?.();
+          const colorMatrix = saturationFilter?.colorMatrix;
+
+          if (colorMatrix) {
+            const saturationState = { value: -0.2 };
+            colorMatrix.saturate(saturationState.value);
+            this.tweens.add({
+              targets: saturationState,
+              value: 0.28,
+              duration: 18000,
+              ease: "Sine.easeInOut",
+              yoyo: true,
+              repeat: -1,
+              onUpdate: () => colorMatrix.saturate(saturationState.value),
+            });
+          }
+        }
+      } catch (error) {
+        console.warn("[castle] Background saturation animation unavailable", error);
+      }
+
       this.world.add(this.background);
 
       const atmosphere = this.add.rectangle(500, 310, 1000, 620, 0x17100b, 0.06);
@@ -444,18 +461,6 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       }
       this.dragState = null;
       this.pinchState = null;
-    }
-
-    focusAt(x: number, y: number, zoom = 2.1) {
-      this.focusX = x;
-      this.focusY = y;
-      this.viewZoom = Math.min(3.2, Math.max(MIN_LOBBY_ZOOM, zoom));
-      this.applyView(520);
-    }
-
-    focusZone(zoneId: string) {
-      const zone = CAMERA_ZONES.find((item) => item.id === zoneId);
-      if (zone) this.focusAt(zone.x, zone.y, zone.zoom);
     }
 
     zoomBy(factor: number) {
@@ -798,6 +803,8 @@ export default function CastleLobby() {
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [roomsMenuOpen, setRoomsMenuOpen] = useState(false);
+  const roomsMenuRef = useRef<HTMLDivElement | null>(null);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(false);
@@ -874,6 +881,7 @@ export default function CastleLobby() {
     const closeLayers = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setUserMenuOpen(false);
+      setRoomsMenuOpen(false);
       setSettingsOpen(false);
       setAvatarModalOpen(false);
       setNotices([]);
@@ -885,8 +893,12 @@ export default function CastleLobby() {
 
   useEffect(() => {
     const closeMenuOutside = (event: PointerEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
+      }
+      if (roomsMenuRef.current && !roomsMenuRef.current.contains(target)) {
+        setRoomsMenuOpen(false);
       }
     };
     document.addEventListener("pointerdown", closeMenuOutside);
@@ -1707,11 +1719,37 @@ export default function CastleLobby() {
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span className="castle-current-location"><small>ITT VAGY JELENLEG</small>LOBBY</span>
-              <div className="castle-camera-zones" aria-label="További helyszínek">
-                {ROOMS.map((room) => (
-                  <button type="button" key={room.id} onClick={() => showRoomNotice(room.id)}>{room.name}</button>
-                ))}
+              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>LOBBY</strong></span>
+              <div className="castle-rooms-menu-anchor" ref={roomsMenuRef}>
+                <button
+                  className={roomsMenuOpen ? "castle-rooms-toggle active" : "castle-rooms-toggle"}
+                  type="button"
+                  onClick={() => setRoomsMenuOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={roomsMenuOpen}
+                >
+                  <span>Helyiségek</span>
+                  <ChevronDown size={13} />
+                </button>
+                {roomsMenuOpen ? (
+                  <div className="castle-rooms-menu" role="menu" aria-label="Helyiségek">
+                    <small>VÁLASZTHATÓ HELYISÉGEK</small>
+                    {ROOMS.map((room) => (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        key={room.id}
+                        onClick={() => {
+                          showRoomNotice(room.id);
+                          setRoomsMenuOpen(false);
+                        }}
+                      >
+                        <span>{room.name}</span>
+                        <small>{room.marker}</small>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               <div className="castle-camera-quick-actions">
                 <button
