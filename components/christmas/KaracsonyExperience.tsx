@@ -9,9 +9,6 @@ import {
   Check,
   Copy,
   DoorOpen,
-  Music2,
-  MessageCircle,
-  Users,
   X,
 } from "lucide-react";
 
@@ -397,11 +394,59 @@ export default function KaracsonyExperience({
             <p>Szerezz társaságot, vagy csak húzódj be valahová. Nem kell teljesíteni semmit.</p>
           </div>
 
-          <div className="karacsony-rooms">
-            <article><span>01 / NAPPALI</span><MessageCircle /><h3>Beszélgetés</h3><p>Hang, opcionális kamera, kanapészéli történetek.</p></article>
-            <article><span>02 / BÁLTEREM</span><Music2 /><h3>Zene és chat</h3><p>DJ, közös zenehallgatás, éjszakai rádió.</p></article>
-            <article><span>03 / KONYHA</span><Users /><h3>Ismeretlen ismerősök</h3><p>Kötetlen beszélgetés, véletlen találkozások.</p></article>
+          <div className="karacsony-rooms" aria-label="A kastély helyiségei">
+            <article className="karacsony-room-card">
+              <div className="karacsony-room-image">
+                <img src="/img/lobby-bg-6.png" alt="A kastély borostyánnal benőtt, éjszakai előcsarnoka" loading="lazy" decoding="async" />
+                <span>01 / ELŐCSARNOK</span>
+              </div>
+              <div className="karacsony-room-copy">
+                <h3>Lobby</h3>
+                <p>A kastély közös előtere. Itt futnak össze először a vendégek.</p>
+              </div>
+            </article>
+            <article className="karacsony-room-card">
+              <div className="karacsony-room-image">
+                <img src="/img/balterem.png" alt="A kastély havas, üvegtetős bálterme" loading="lazy" decoding="async" />
+                <span>02 / ÜVEGHÁZ</span>
+              </div>
+              <div className="karacsony-room-copy">
+                <h3>Bálterem</h3>
+                <p>Zene, tánc és DJ-pult a hatalmas üvegházban.</p>
+              </div>
+            </article>
+            <article className="karacsony-room-card">
+              <div className="karacsony-room-image">
+                <img src="/img/nappali.png" alt="Bohém nappali régi kanapékkal és hosszú ebédlőasztallal" loading="lazy" decoding="async" />
+                <span>03 / LAKÓTÉR</span>
+              </div>
+              <div className="karacsony-room-copy">
+                <h3>Nappali</h3>
+                <p>Nagy fotelek, kanapék és ráérős beszélgetések.</p>
+              </div>
+            </article>
+            <article className="karacsony-room-card">
+              <div className="karacsony-room-image">
+                <img src="/img/konyha.png" alt="A kastély tágas konyhája konyhaszigettel és havas teraszajtókkal" loading="lazy" decoding="async" />
+                <span>04 / KÖZÖS KONYHA</span>
+              </div>
+              <div className="karacsony-room-copy">
+                <h3>Konyha</h3>
+                <p>Kávé, konyhasziget és a havas kertre nyíló teraszajtó.</p>
+              </div>
+            </article>
+            <article className="karacsony-room-card">
+              <div className="karacsony-room-image">
+                <img src="/img/padlas.png" alt="Vállalhatatlan bohém tetőtéri kuckója a kör alakú ablakkal" loading="lazy" decoding="async" />
+                <span>05 / PRIVÁT KUCKÓ</span>
+              </div>
+              <div className="karacsony-room-copy">
+                <h3>Padlás</h3>
+                <p>Elvonulós tetőtér, puha ülőhelyek és különös tárgyak.</p>
+              </div>
+            </article>
           </div>
+          <div className="karacsony-rooms-hint"><span>←</span> GÖRGESS, HOGY KÖRÜLNÉZZ <span>→</span></div>
 
           <div className="karacsony-guestbook">
             <div className="karacsony-guestbook-title">
