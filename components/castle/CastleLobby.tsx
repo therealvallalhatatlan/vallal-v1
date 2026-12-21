@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { Room as LiveKitRoom, RoomEvent, DataPacket_Kind, Track } from "livekit-client";
+import { createClient } from "@/lib/browser";
 // Animal head artwork is rendered as inline SVG so every ear style stays crisp at every zoom level.
 import "./CastleLobby.css";
 
@@ -73,6 +74,7 @@ declare global {
 }
 
 const PHASER_CDN = "https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js";
+const castleSupabase = createClient();
 
 const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] = [
   { id: "foyer", name: "Lobby", subtitle: "Közös előcsarnok", marker: "00" },
@@ -1577,9 +1579,18 @@ export default function CastleLobby() {
 
     async function connect() {
       try {
+        const { data: sessionData, error: sessionError } = await castleSupabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (sessionError || !accessToken) {
+          throw new Error("A kastély használatához jelentkezz be újra.");
+        }
+
         const response = await fetch("/api/castle/token", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
           cache: "no-store",
           body: JSON.stringify({ displayName: nickname }),
         });
