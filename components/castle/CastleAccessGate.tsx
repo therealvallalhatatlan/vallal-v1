@@ -280,12 +280,5 @@ export default function CastleAccessGate() {
     );
   }
 
-  return (
-    <main className="relative min-h-[100svh] bg-black">
-      <CastleLobby />
-      <div className="fixed right-3 top-3 z-[100]">
-        <CastleFundPanel compact signedIn />
-      </div>
-    </main>
-  );
+  return <CastleLobby />;
 }
