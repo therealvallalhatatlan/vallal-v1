@@ -1299,6 +1299,25 @@ export async function POST(request: NextRequest) {
       }
 
       break;
+    case 'charge.refunded': {
+      const refundedCharge = event.data.object as Stripe.Charge;
+      const refundedAmount = Math.max(0, Number(refundedCharge.amount_refunded ?? 0));
+      const originalAmount = Math.max(0, Number(refundedCharge.amount ?? 0));
+      const { error: refundError } = await supabaseAdmin()
+        .from("castle_support_payments")
+        .update({
+          refunded_amount_minor: refundedAmount,
+          payment_status: refundedAmount >= originalAmount ? "refunded" : "partially_refunded",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("stripe_charge_id", refundedCharge.id);
+
+      if (refundError) {
+        console.error("[castle-support] refund update failed", refundError);
+        throw refundError;
+      }
+      break;
+    }
     case 'checkout.session.expired': {
       console.log('🎯 Processing checkout.session.expired event');
       const expiredSession = event.data.object as Stripe.Checkout.Session;
@@ -1704,6 +1723,91 @@ async function handleDistributionDropCheckoutCompleted(session: Stripe.Checkout.
   revalidatePath('/halozat')
 }
 
+async function recordCastleSupportPayment(session: Stripe.Checkout.Session) {
+  const metadata = session.metadata ?? {};
+  if (session.payment_status !== "paid") {
+    throw new Error(`[castle-support] Session ${session.id} is not paid.`);
+  }
+  if ((session.currency ?? "").toLowerCase() !== "huf" || typeof session.amount_total !== "number") {
+    throw new Error(`[castle-support] Unexpected currency or amount for session ${session.id}.`);
+  }
+
+  const userId = metadata.user_uuid;
+  if (!userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    throw new Error(`[castle-support] Missing authenticated user for session ${session.id}.`);
+  }
+
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id;
+  if (!paymentIntentId) {
+    throw new Error(`[castle-support] Missing PaymentIntent for session ${session.id}.`);
+  }
+
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+    expand: ["latest_charge.balance_transaction"],
+  });
+
+  let charge: Stripe.Charge;
+  if (typeof paymentIntent.latest_charge === "string") {
+    charge = await stripe.charges.retrieve(paymentIntent.latest_charge, {
+      expand: ["balance_transaction"],
+    });
+  } else if (paymentIntent.latest_charge) {
+    charge = paymentIntent.latest_charge as Stripe.Charge;
+  } else {
+    throw new Error(`[castle-support] Missing Charge for PaymentIntent ${paymentIntentId}.`);
+  }
+
+  let balanceTransaction: Stripe.BalanceTransaction;
+  if (typeof charge.balance_transaction === "string") {
+    balanceTransaction = await stripe.balanceTransactions.retrieve(charge.balance_transaction);
+  } else if (charge.balance_transaction) {
+    balanceTransaction = charge.balance_transaction as Stripe.BalanceTransaction;
+  } else {
+    throw new Error(`[castle-support] Missing balance transaction for Charge ${charge.id}.`);
+  }
+
+  const feeCurrency = (balanceTransaction.currency ?? "").toLowerCase();
+  const exactHufFee = feeCurrency === "huf" ? balanceTransaction.fee : null;
+
+  const { error } = await supabaseAdmin()
+    .from("castle_support_payments")
+    .upsert(
+      {
+        stripe_checkout_session_id: session.id,
+        stripe_payment_intent_id: paymentIntentId,
+        stripe_charge_id: charge.id,
+        stripe_balance_transaction_id: balanceTransaction.id,
+        user_id: userId,
+        currency: "huf",
+        gross_amount_minor: session.amount_total,
+        stripe_fee_amount_minor: balanceTransaction.fee,
+        stripe_fee_currency: feeCurrency,
+        stripe_exchange_rate: balanceTransaction.exchange_rate ?? null,
+        // Do not guess a cross-currency fee conversion. Only exact HUF fees
+        // are counted until a verifiable HUF amount is available.
+        stripe_fee_huf_minor: exactHufFee,
+        payment_status: "paid",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "stripe_checkout_session_id" },
+    );
+
+  if (error) {
+    console.error("[castle-support] payment ledger write failed", error);
+    throw error;
+  }
+
+  console.log("[castle-support] verified payment stored", {
+    sessionId: session.id,
+    grossHuf: session.amount_total / 100,
+    feeCurrency,
+    netCounted: exactHufFee !== null,
+  });
+}
+
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripeEventId: string) {
   console.log(`💳 Processing checkout completion for session: ${session.id}`);
 
@@ -1908,6 +2012,21 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripeE
 
   if (metadata?.type === 'phantom_credits') {
     await handlePhantomCreditsCheckoutCompleted(session);
+    return;
+  }
+
+  if (metadata?.type === 'mecenas' && metadata.campaign === 'castle_fund') {
+    if (session.payment_status !== 'paid') {
+      console.warn(`[castle-support] checkout session is not paid: ${session.id}`);
+      return;
+    }
+
+    const orderResult = await upsertPaidOrderFromSession(session);
+    if (!orderResult.ok) {
+      throw new Error(`[castle-support] failed to write supporter order: ${orderResult.reason ?? 'unknown'}`);
+    }
+
+    await recordCastleSupportPayment(session);
     return;
   }
 
