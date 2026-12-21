@@ -1085,9 +1085,18 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const y = worldPoint.y;
       if (x < 0 || x > 1000 || y < 0 || y > 620) return;
 
-      if (this.currentRoom === "attic" && x > 528 && x < 592 && y > 208 && y < 273) {
-        this.openSecretPassage();
-        return;
+      if (this.currentRoom === "attic") {
+        if (this.secretTransitionActive) return;
+
+        if (this.atticPassageUnlocked && Math.hypot(x - 812, y - 184) < 52) {
+          onDoor("roof-terrace");
+          return;
+        }
+
+        if (!this.atticPassageUnlocked && x > 528 && x < 592 && y > 208 && y < 273) {
+          this.openSecretPassage();
+          return;
+        }
       }
       if (this.currentRoom === "roof-terrace" && x > 75 && x < 300 && y > 438 && y < 595) {
         onDoor("attic");
