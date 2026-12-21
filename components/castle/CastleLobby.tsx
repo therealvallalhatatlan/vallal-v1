@@ -219,6 +219,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.load.image("castle-foyer-background", "/img/lobby-bg-6.png");
       this.load.image("castle-ballroom-background", "/img/balterem.png");
       this.load.image("castle-living-room-background", "/img/nappali.png");
+      this.load.image("castle-kitchen-background", "/img/konyha.png");
     }
 
     create() {
@@ -506,7 +507,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         ? "castle-ballroom-background"
         : roomKey === "living-room"
           ? "castle-living-room-background"
-          : "castle-foyer-background";
+          : roomKey === "kitchen"
+            ? "castle-kitchen-background"
+            : "castle-foyer-background";
 
       const applyRoom = () => {
         this.background.setTexture(textureKey);
@@ -886,7 +889,9 @@ export default function CastleLobby() {
     ? "Bálterem"
     : currentRoom === "living-room"
       ? "Nappali"
-      : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
+      : currentRoom === "kitchen"
+        ? "Konyha"
+        : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
 
   const pushNotice = useCallback((message: string, kind: LobbyNotice["kind"] = "info") => {
     const id = String(Date.now()) + "-" + String(++noticeSequenceRef.current);
@@ -906,8 +911,8 @@ export default function CastleLobby() {
   const changeRoom = useCallback((roomKey: RoomKey) => {
     const targetRoom = ROOMS.find((room) => room.id === roomKey);
     if (!targetRoom) return;
-    if (roomKey !== "foyer" && roomKey !== "ballroom" && roomKey !== "living-room") {
-      pushNotice(targetRoom.name + " még nem nyitott. Egyelőre a Lobby, a Bálterem és a Nappali járható be.", "info");
+    if (roomKey !== "foyer" && roomKey !== "ballroom" && roomKey !== "living-room" && roomKey !== "kitchen") {
+      pushNotice(targetRoom.name + " még nem nyitott. Egyelőre a Lobby, a Bálterem, a Nappali és a Konyha járható be.", "info");
       setRoomsMenuOpen(false);
       return;
     }
@@ -922,7 +927,9 @@ export default function CastleLobby() {
       ? { x: 0.5, y: 0.56 }
       : roomKey === "living-room"
         ? { x: 0.5, y: 0.58 }
-        : { x: 0.5, y: 0.52 };
+        : roomKey === "kitchen"
+          ? { x: 0.5, y: 0.58 }
+          : { x: 0.5, y: 0.52 };
     if (currentPlayer) {
       const updatedPlayer = { ...currentPlayer, room: roomKey, ...spawn };
       localPlayerRef.current = updatedPlayer;
@@ -1806,17 +1813,17 @@ export default function CastleLobby() {
       <section className="castle-workspace">
         <div className="castle-stage-column">
           <div className="castle-stage-heading">
-            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : "03 / LAKÓTÉR"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : "A Nappali"}</h1></div>
+            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : currentRoom === "living-room" ? "03 / LAKÓTÉR" : "04 / KONYHA"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : currentRoom === "living-room" ? "A Nappali" : "A Konyha"}</h1></div>
             <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> Kattints a padlóra a mozgáshoz</div>
           </div>
           <div className="castle-game-frame">
-            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : "LOUNGE_003"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
-            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "ballroom" ? "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : "Bohém kastély nappali. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás."} />
+            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : currentRoom === "living-room" ? "LOUNGE_003" : "KITCHEN_004"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
+            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "ballroom" ? "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "living-room" ? "Bohém kastély nappali. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : "A kastély közös konyhája, teraszajtókkal és havas kerttel."} />
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : "NAPPALI"}</strong></span>
+              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : "KONYHA"}</strong></span>
               <div className="castle-rooms-menu-anchor" ref={roomsMenuRef}>
                 <button
                   className={roomsMenuOpen ? "castle-rooms-toggle active" : "castle-rooms-toggle"}
