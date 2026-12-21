@@ -855,6 +855,7 @@ export default function CastleLobby() {
   const chatOpenRef = useRef(false);
   const [presenceStatus, setPresenceStatus] = useState<PresenceStatus>("Csak figyelek");
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
+  const [arrivalMessage, setArrivalMessage] = useState<string | null>(null);
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -884,6 +885,12 @@ export default function CastleLobby() {
       block: "end",
     });
   }, [chatOpen, communicationTab, messages]);
+
+  useEffect(() => {
+    if (!arrivalMessage) return;
+    const timer = window.setTimeout(() => setArrivalMessage(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [arrivalMessage]);
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
@@ -965,7 +972,7 @@ export default function CastleLobby() {
     currentRoomRef.current = roomKey;
     setCurrentRoom(roomKey);
     sceneRef.current?.setRoom(roomKey);
-    pushNotice("Megérkeztél: " + targetRoom.name + ".", "success");
+    setArrivalMessage("Megérkeztél: " + targetRoom.name + ".");
   }, [pushNotice]);
 
   useEffect(() => {
@@ -1858,6 +1865,11 @@ export default function CastleLobby() {
 
             </div>
           </div>
+          {arrivalMessage ? (
+            <div className="castle-arrival-status" role="status" aria-live="polite">
+              <span key={arrivalMessage}>{arrivalMessage}</span>
+            </div>
+          ) : null}
           {controlDockOpen ? (
             <div className="castle-control-dock">
               <div className="castle-player-card">
