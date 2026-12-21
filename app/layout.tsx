@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   title: { default: "Vállalhatatlan — Y2K | Budapest underground a 90-es évekből", template: "%s | Vállalhatatlan" },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Vállalhatatlan",
+  },
   description: "Vállalhatatlan — Y2K: nyers, urbánus novellák a 90-es évek és az ezredforduló Budapestjéről. Rave/techno éjszakák, underground szcénák, drogkultúra, identitásválság és könyörtelen őszinteség.",
   keywords: ["Vállalhatatlan", "Y2K", "90-es évek", "kilencvenes évek", "Budapest underground", "rave kultúra", "techno", "acid", "drogok", "fű", "illegális szerek", "partikultúra", "kortárs irodalom", "novelláskötet", "sötét urbánus próza", "Budapest 1990s", "Y2K fiction", "underground culture", "rave techno", "drug culture literature", "urban fiction"],
   alternates: { languages: { "hu-HU": "/" } },
@@ -38,7 +43,14 @@ export const metadata: Metadata = {
   authors: [{ name: "Vállalhatatlan" }],
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#000000" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#100d0b",
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
