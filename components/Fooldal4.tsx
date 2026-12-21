@@ -266,12 +266,12 @@ function ChristmasPartyPromo() {
         alt=""
         fill
         sizes="(min-width: 1024px) 960px, 100vw"
-        className="absolute inset-0 -z-20 object-cover object-center opacity-55 transition-transform duration-700 group-hover:scale-[1.025]"
+        className="absolute inset-0 z-0 object-cover object-center opacity-55 transition-transform duration-700 group-hover:scale-[1.025]"
       />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/80 to-black/25" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
+      <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-r from-black via-black/80 to-black/25" />
+      <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
 
-      <div className="relative flex min-h-[250px] flex-col justify-between gap-7 p-5 sm:min-h-[270px] sm:flex-row sm:items-end sm:gap-10 sm:p-8">
+      <div className="relative z-20 flex min-h-[250px] flex-col justify-between gap-7 p-5 sm:min-h-[270px] sm:flex-row sm:items-end sm:gap-10 sm:p-8">
         <div className="max-w-2xl">
           <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.24em] text-amber-200/80">
             <span className="relative flex h-2 w-2">
