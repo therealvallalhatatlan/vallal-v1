@@ -4799,3 +4799,102 @@ body:has(.castle-app) {
   color: #ffe1d9;
   background: rgba(174,68,57,.13);
 }
+
+
+/* Make the community fund unmistakable in the castle top bar. */
+.castle-support-toggle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 48px;
+  padding: 7px 9px 6px;
+  border: 1px solid rgba(224, 180, 105, .58);
+  border-radius: 4px;
+  background: linear-gradient(112deg, rgba(69, 48, 25, .92), rgba(31, 26, 19, .96) 58%, rgba(68, 43, 26, .92));
+  box-shadow:
+    0 0 0 1px rgba(224,180,105,.08),
+    0 5px 18px rgba(0,0,0,.32),
+    inset 0 1px rgba(255,235,191,.12);
+  animation: castle-support-button-pulse 2.5s ease-in-out infinite;
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.castle-support-toggle::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -40%;
+  bottom: -40%;
+  left: -55%;
+  width: 42%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255,231,183,.2), transparent);
+  pointer-events: none;
+  animation: castle-support-button-sheen 4.2s ease-in-out infinite;
+}
+.castle-support-toggle > span {
+  position: relative;
+  z-index: 1;
+}
+.castle-support-toggle-label {
+  color: #f0d7a8;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.castle-support-toggle-value {
+  color: #fff0d6;
+  font-size: 10px;
+}
+.castle-support-toggle-track {
+  background: rgba(255,235,205,.2);
+}
+.castle-support-toggle-track > span {
+  background: linear-gradient(90deg, #c18a44, #f3d28d);
+  box-shadow: 0 0 9px rgba(243,210,141,.55);
+}
+.castle-support-toggle:hover,
+.castle-support-toggle[aria-expanded="true"] {
+  border-color: rgba(255,218,153,.9);
+  background: linear-gradient(112deg, rgba(91, 63, 31, .98), rgba(39, 31, 21, .98) 58%, rgba(85, 52, 29, .98));
+}
+.castle-support-toggle:hover {
+  transform: translateY(-1px);
+}
+.castle-support-toggle[aria-expanded="true"] {
+  animation: none;
+  box-shadow: 0 0 0 1px rgba(224,180,105,.22), 0 0 18px rgba(224,180,105,.2), inset 0 1px rgba(255,235,191,.16);
+}
+.castle-support-toggle[aria-expanded="true"]::before {
+  animation: none;
+  opacity: 0;
+}
+@keyframes castle-support-button-pulse {
+  0%, 100% {
+    border-color: rgba(224,180,105,.52);
+    box-shadow:
+      0 0 0 1px rgba(224,180,105,.08),
+      0 5px 18px rgba(0,0,0,.32),
+      0 0 9px rgba(224,180,105,.12),
+      inset 0 1px rgba(255,235,191,.1);
+  }
+  50% {
+    border-color: rgba(255,218,153,.98);
+    box-shadow:
+      0 0 0 2px rgba(224,180,105,.14),
+      0 5px 22px rgba(0,0,0,.38),
+      0 0 22px rgba(224,180,105,.34),
+      inset 0 1px rgba(255,235,191,.2);
+  }
+}
+@keyframes castle-support-button-sheen {
+  0%, 18% { left: -55%; opacity: 0; }
+  32% { opacity: 1; }
+  58% { left: 125%; opacity: 0; }
+  100% { left: 125%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .castle-support-toggle,
+  .castle-support-toggle::before {
+    animation: none;
+  }
+}
