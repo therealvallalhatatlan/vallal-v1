@@ -850,6 +850,7 @@ export default function CastleLobby() {
   const [players, setPlayers] = useState<PlayerView[]>([]);
   const [localId, setLocalId] = useState<string | null>(null);
   const [currentRoom, setCurrentRoom] = useState<RoomKey>("foyer");
+  const currentRoomRef = useRef<RoomKey>("foyer");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
@@ -879,6 +880,7 @@ export default function CastleLobby() {
   const localPlayerRef = useRef<PlayerView | null>(null);
   playersRef.current = players;
   localIdRef.current = localId;
+  currentRoomRef.current = currentRoom;
   chatOpenRef.current = chatOpen;
 
   useEffect(() => {
@@ -919,7 +921,7 @@ export default function CastleLobby() {
     }
 
     const currentPlayer = localPlayerRef.current;
-    if (currentRoom === roomKey || currentPlayer?.room === roomKey) {
+    if (currentRoomRef.current === roomKey || currentPlayer?.room === roomKey) {
       setRoomsMenuOpen(false);
       return;
     }
@@ -940,12 +942,13 @@ export default function CastleLobby() {
       }
     }
 
+    currentRoomRef.current = roomKey;
     setCurrentRoom(roomKey);
     sceneRef.current?.setRoom(roomKey);
     setRoomsMenuOpen(false);
     setSidePanelOpen(false);
     pushNotice("Megérkeztél: " + targetRoom.name + ".", "success");
-  }, [currentRoom, pushNotice]);
+  }, [pushNotice]);
 
   useEffect(() => {
     const syncFullscreenState = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -1131,6 +1134,7 @@ export default function CastleLobby() {
           PhaserRuntime,
           (scene) => {
             sceneRef.current = scene;
+            if (currentRoomRef.current !== "foyer") scene.setRoom(currentRoomRef.current);
             scene.syncPlayers(playersRef.current, localIdRef.current);
           },
           (x, y) => {
@@ -1249,7 +1253,7 @@ export default function CastleLobby() {
           avatarSeed: Math.floor(Math.random() * 5),
           avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
           status: "Csak figyelek",
-          room: "foyer",
+          room: currentRoomRef.current,
         };
 
         const publish = (message: Record<string, unknown>, kind = DataPacket_Kind.RELIABLE) => {
