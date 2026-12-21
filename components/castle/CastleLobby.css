@@ -4373,3 +4373,81 @@ body:has(.castle-app) {
     font-size: 9px;
   }
 }
+
+
+/* Private conversation controls inside the unified communication drawer. */
+.castle-person-direct { gap: 9px; }
+.castle-person-direct .castle-person-avatar { flex: 0 0 34px; width: 34px; height: 34px; }
+.castle-person-direct .castle-person-message {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(215,174,112,.3);
+  border-radius: 50%;
+  color: #e4c28b;
+  background: rgba(215,174,112,.08);
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.castle-person-direct .castle-person-message:hover {
+  border-color: rgba(231,189,123,.72);
+  color: #fff0d3;
+  background: rgba(215,174,112,.2);
+}
+.castle-person-unread {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: #1b150d;
+  background: #d8b27b;
+  font-size: 9px;
+  font-weight: 700;
+}
+.castle-dm-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.castle-dm-context > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 1px solid rgba(238,216,184,.18);
+  color: #dfc28f;
+  background: rgba(255,255,255,.025);
+  font: inherit;
+  font-size: 8px;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.castle-dm-context > span {
+  color: #8d8373;
+  font-size: 7px;
+  letter-spacing: .1em;
+  text-align: right;
+}
+.castle-dm-offline {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  border-bottom: 1px solid rgba(238,216,184,.08);
+  color: #bd9a67;
+  background: rgba(211,167,98,.05);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.castle-direct-thread { background: rgba(0,0,0,.06); }
+.castle-direct-thread .castle-chat-entry-body { max-width: min(290px, calc(100% - 40px)); }
+.castle-communication-people .castle-person-direct > span:nth-child(2) { flex: 1 1 auto; }
+@media (max-width: 560px) {
+  .castle-person-direct .castle-person-message { flex-basis: 32px; width: 32px; height: 32px; }
+  .castle-dm-context > span { font-size: 6px; }
+}
