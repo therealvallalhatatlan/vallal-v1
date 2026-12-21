@@ -191,6 +191,9 @@ export default function KaracsonyExperience({
               <div className="karacsony-eyebrow">VÁLLALHATATLAN ONLINE PRESENTS</div>
               <h1>Szenteste a<br /><em>Kastélyban</em></h1>
               <p>Nem kell, hogy legyen terved szentestére. Van egy kastélyunk. Van internetünk. Mi kell még?</p>
+              <a className="karacsony-try-cta" href="/karacsony/kastely" aria-label="Próbáld ki a virtuális kastélyt">
+                PRÓBÁLD KI <ArrowRight size={14} />
+              </a>
               <div className="karacsony-event-date">2026. DECEMBER 24. <span>·</span> ONLINE HÁZIBULI</div>
               <div className="karacsony-hint"><span className="karacsony-live-dot" /> A KAPU NYITÁSRA VÁR</div>
             </div>
