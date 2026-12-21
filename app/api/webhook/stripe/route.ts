@@ -1770,7 +1770,15 @@ async function recordCastleSupportPayment(session: Stripe.Checkout.Session) {
   }
 
   const feeCurrency = (balanceTransaction.currency ?? "").toLowerCase();
-  const exactHufFee = feeCurrency === "huf" ? balanceTransaction.fee : null;
+  const exchangeRate = Number(balanceTransaction.exchange_rate ?? 0);
+  // Stripe's balance-transaction exchange_rate converts the charged currency
+  // into the settlement currency. The charge is HUF, so reverse that rate to
+  // express a non-HUF settlement fee in HUF minor units.
+  const exactHufFee = feeCurrency === "huf"
+    ? balanceTransaction.fee
+    : exchangeRate > 0
+      ? Math.round(balanceTransaction.fee / exchangeRate)
+      : null;
 
   const { error } = await supabaseAdmin()
     .from("castle_support_payments")
