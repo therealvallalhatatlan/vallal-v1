@@ -103,7 +103,7 @@ type SoundZone = {
 // The piano recording and foyer room tone are CC0 public-domain recordings.
 const SOUND_ZONES: SoundZone[] = [
   { id: "lounge", label: "Társalgó", x: 210, y: 444, radius: 300, gain: 0.19, src: "https://assets.mixkit.co/sfx/preview/mixkit-restaurant-crowd-talking-ambience-444.mp3" },
-  { id: "dj", label: "DJ-pult", x: 714, y: 337, radius: 950, gain: 0.4, src: "/audio/iglesias.mp3" },
+  { id: "dj", label: "DJ-pult", x: 714, y: 337, radius: 950, gain: 0.4, src: "/videos/lobby.mp3" },
   { id: "fireplace", label: "Kandalló és babzsákok", x: 883, y: 429, radius: 225, gain: 0.42, src: "https://assets.mixkit.co/sfx/preview/mixkit-crackling-fire-sound-1170.mp3" },
   { id: "kitchen", label: "Konyha", x: 845, y: 280, radius: 185, gain: 0.22, src: "https://assets.mixkit.co/sfx/preview/mixkit-fan-whirring-541.mp3" },
   { id: "foyer", label: "Előcsarnok", x: 500, y: 515, radius: 245, gain: 0.16, src: "https://sfxmint.com/dl/ambience-room-tone-40.mp3" },
