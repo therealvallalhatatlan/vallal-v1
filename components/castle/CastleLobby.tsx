@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Coffee,
   Camera,
-  ChevronDown,
   Eye,
   Headphones,
   Crosshair,
@@ -863,8 +862,6 @@ export default function CastleLobby() {
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [roomsMenuOpen, setRoomsMenuOpen] = useState(false);
-  const roomsMenuRef = useRef<HTMLDivElement | null>(null);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(false);
@@ -895,6 +892,19 @@ export default function CastleLobby() {
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
+  const roomCounts = useMemo(() => {
+    const counts: Record<RoomKey, number> = {
+      foyer: 0,
+      ballroom: 0,
+      "living-room": 0,
+      kitchen: 0,
+      attic: 0,
+    };
+    players.forEach((player) => {
+      counts[player.room || "foyer"] += 1;
+    });
+    return counts;
+  }, [players]);
   const soundZoneLabel = currentRoom === "ballroom"
     ? "Bálterem"
     : currentRoom === "living-room"
@@ -925,13 +935,11 @@ export default function CastleLobby() {
     if (!targetRoom) return;
     if (roomKey !== "foyer" && roomKey !== "ballroom" && roomKey !== "living-room" && roomKey !== "kitchen" && roomKey !== "attic") {
       pushNotice(targetRoom.name + " még nem nyitott. Egyelőre az öt elkészült helyiség járható be.", "info");
-      setRoomsMenuOpen(false);
       return;
     }
 
     const currentPlayer = localPlayerRef.current;
     if (currentRoomRef.current === roomKey || currentPlayer?.room === roomKey) {
-      setRoomsMenuOpen(false);
       return;
     }
 
@@ -962,7 +970,6 @@ export default function CastleLobby() {
     currentRoomRef.current = roomKey;
     setCurrentRoom(roomKey);
     sceneRef.current?.setRoom(roomKey);
-    setRoomsMenuOpen(false);
     setSidePanelOpen(false);
     pushNotice("Megérkeztél: " + targetRoom.name + ".", "success");
   }, [pushNotice]);
@@ -997,7 +1004,6 @@ export default function CastleLobby() {
     const closeLayers = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setUserMenuOpen(false);
-      setRoomsMenuOpen(false);
       setSettingsOpen(false);
       setAvatarModalOpen(false);
       setNotices([]);
@@ -1012,9 +1018,6 @@ export default function CastleLobby() {
       const target = event.target as Node;
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
-      }
-      if (roomsMenuRef.current && !roomsMenuRef.current.contains(target)) {
-        setRoomsMenuOpen(false);
       }
     };
     document.addEventListener("pointerdown", closeMenuOutside);
@@ -1837,37 +1840,23 @@ export default function CastleLobby() {
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</strong></span>
-              <div className="castle-rooms-menu-anchor" ref={roomsMenuRef}>
-                <button
-                  className={roomsMenuOpen ? "castle-rooms-toggle active" : "castle-rooms-toggle"}
-                  type="button"
-                  onClick={() => setRoomsMenuOpen((open) => !open)}
-                  aria-haspopup="menu"
-                  aria-expanded={roomsMenuOpen}
-                >
-                  <span>Helyiségek</span>
-                  <ChevronDown size={13} />
-                </button>
-                {roomsMenuOpen ? (
-                  <div className="castle-rooms-menu" role="menu" aria-label="Helyiségek">
-                    <small>VÁLASZTHATÓ HELYISÉGEK</small>
-                    {ROOMS.map((room) => (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        key={room.id}
-                        onClick={() => {
-                          changeRoom(room.id);
-                        }}
-                      >
-                        <span>{room.name}</span>
-                        <small>{room.marker}</small>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+              <nav className="castle-room-tabs" aria-label="Helyiségek">
+                {ROOMS.map((room) => (
+                  <button
+                    className={currentRoom === room.id ? "castle-room-tab active" : "castle-room-tab"}
+                    type="button"
+                    key={room.id}
+                    onClick={() => changeRoom(room.id)}
+                    aria-current={currentRoom === room.id ? "page" : undefined}
+                    aria-label={`${room.name}, ${roomCounts[room.id]} fő tartózkodik itt`}
+                    title={`${room.name} · ${roomCounts[room.id]} fő`}
+                    disabled={currentRoom === room.id}
+                  >
+                    <span>{room.name}</span>
+                    <small>{roomCounts[room.id]}</small>
+                  </button>
+                ))}
+              </nav>
               <div className="castle-camera-quick-actions">
                 <button
                   className={sidePanelOpen ? "castle-people-toggle active" : "castle-people-toggle"}
