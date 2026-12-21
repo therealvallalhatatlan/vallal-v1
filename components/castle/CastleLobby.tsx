@@ -513,8 +513,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         this.roomLabels = [];
         this.art.clear();
 
-        if (roomKey === "ballroom") this.drawBallroom();
-        else this.drawFoyer();
+        if (roomKey === "foyer") this.drawFoyer();
 
         this.focusX = 500;
         this.focusY = 310;
@@ -538,19 +537,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       });
     }
 
-    drawBallroom() {
-      const g = this.art;
-      g.clear();
-      g.fillStyle(0x17100b, 0.28);
-      g.fillEllipse(500, 575, 190, 48);
-      g.lineStyle(2, 0xe7bd7b, 0.58);
-      g.strokeEllipse(500, 575, 164, 34);
-      g.fillStyle(0xe7bd7b, 0.72);
-      g.fillCircle(500, 575, 3);
-      this.addLabel(500, 575, "VISSZA A LOBBYBA", 0xffe6c6);
-    }
-
-    drawFoyer() {
+remove return prompt marker    drawFoyer() {
       const g = this.art;
       g.clear();
 
@@ -816,12 +803,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         if (y > 170 && y < 340 && x > 780) { onDoor("kitchen"); return; }
         if (y > 500 && x > 390 && x < 620) { onDoor("ballroom"); return; }
         if (y < 150 && x > 390 && x < 610) { onDoor("attic"); return; }
-      } else if (this.currentRoom === "ballroom" && y > 535 && x > 380 && x < 620) {
-        onDoor("foyer");
-        return;
-      }
-
-      if (y < 300 || x < 45 || x > 955 || y > 595) return;
+remove invisible floor return hotspot      if (y < 300 || x < 45 || x > 955 || y > 595) return;
       const targetX = Math.min(0.91, Math.max(0.09, x / 1000));
       const targetY = Math.min(0.92, Math.max(0.48, y / 620));
       this.moveTo(targetX, targetY);
