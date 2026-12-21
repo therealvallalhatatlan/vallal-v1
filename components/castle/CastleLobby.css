@@ -4046,3 +4046,197 @@ body:has(.castle-app) {
     padding-left: 6px;
   }
 }
+
+
+/* Room navigation: larger active location, taller row, larger destination buttons. */
+.castle-camera-hud { min-height: 66px; padding: 11px 14px; }
+.castle-camera-toolbar { align-items: center; gap: 13px; }
+.castle-current-location {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-width: 90px;
+  line-height: 1;
+}
+.castle-current-location small {
+  display: block;
+  color: #b7a58d;
+  font-family: Arial, sans-serif;
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: .15em;
+  line-height: 1.2;
+}
+.castle-current-location strong {
+  color: #f0c987;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: .045em;
+  line-height: 1.05;
+}
+.castle-room-tabs { gap: 6px; padding-block: 3px 4px; }
+.castle-room-tab { min-height: 41px; gap: 8px; padding-inline: 12px; font-size: 11px; }
+.castle-room-tab small { min-width: 19px; height: 19px; font-size: 9px; }
+
+.castle-communication-fab {
+  position: fixed;
+  z-index: 36;
+  top: 158px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(238,216,184,.42);
+  border-radius: 50%;
+  color: #f2dfc1;
+  background: rgba(15,14,12,.9);
+  box-shadow: 0 10px 34px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.06);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: transform .18s ease, color .18s ease, border-color .18s ease, background .18s ease;
+}
+.castle-communication-fab:hover,
+.castle-communication-fab.active {
+  transform: translateY(-1px);
+  border-color: rgba(226,181,115,.85);
+  color: #ffe8c5;
+  background: rgba(71,49,27,.94);
+}
+.castle-communication-fab > b {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border: 2px solid #13120f;
+  border-radius: 11px;
+  color: #16120d;
+  background: #e7bd7b;
+  font-size: 9px;
+  line-height: 1;
+}
+.castle-communication-drawer {
+  top: 158px;
+  right: 78px;
+  bottom: 92px;
+  width: min(410px, calc(100vw - 110px));
+}
+.castle-communication-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 0 0 48px;
+  border-bottom: 1px solid rgba(238,216,184,.15);
+  background: rgba(0,0,0,.18);
+}
+.castle-communication-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #a99d8b;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.castle-communication-tabs button:hover { color: #eee0cb; background: rgba(255,255,255,.025); }
+.castle-communication-tabs button.active {
+  border-bottom-color: #d7ae70;
+  color: #ffe3b5;
+  background: rgba(211,167,98,.07);
+}
+.castle-communication-tabs button > small,
+.castle-communication-tabs button > b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 10px;
+  color: #1b150d;
+  background: #d8b27b;
+  font-size: 9px;
+  font-weight: 700;
+}
+.castle-communication-tabs button > b { background: #df8b60; }
+.castle-communication-context {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(238,216,184,.08);
+  color: #d7ae70;
+  font-size: 8px;
+  letter-spacing: .13em;
+}
+.castle-communication-context span { padding: 0 4px; color: #81796d; }
+.castle-communication-people {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 9px 13px;
+}
+.castle-communication-people .castle-person { min-height: 54px; }
+.castle-communication-people .castle-person > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.castle-communication-people .castle-person > span:nth-child(2) strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.castle-communication-people .castle-person > span:nth-child(2) small { color: #978d7e; font-size: 9px; }
+.castle-communication-drawer .castle-list-explainer { flex: 0 0 auto; }
+
+@media (max-width: 980px) {
+  .castle-camera-hud { min-height: 62px; padding: 9px 11px; }
+  .castle-current-location { min-width: 78px; }
+  .castle-current-location strong { font-size: 18px; }
+  .castle-room-tab { min-height: 38px; gap: 6px; padding-inline: 10px; font-size: 10px; }
+  .castle-room-tab small { min-width: 17px; height: 17px; font-size: 8px; }
+  .castle-communication-fab { top: 135px; right: 12px; width: 44px; height: 44px; }
+  .castle-communication-drawer { top: 136px; right: 66px; bottom: 86px; width: min(390px, calc(100vw - 82px)); }
+}
+@media (max-width: 980px) and (orientation: landscape) {
+  .castle-camera-hud { min-height: 60px; padding: 8px 10px; }
+  .castle-current-location { min-width: 78px; }
+  .castle-current-location strong { font-size: 17px; }
+  .castle-room-tab { min-height: 36px; padding-inline: 8px; font-size: 9px; }
+  .castle-communication-fab { top: 126px; right: 12px; width: 42px; height: 42px; }
+  .castle-communication-drawer { top: 127px; right: 64px; bottom: 78px; width: min(360px, calc(100vw - 80px)); }
+}
+@media (max-width: 980px) and (orientation: portrait) {
+  .castle-camera-hud { min-height: 68px; padding: 9px 10px; }
+  .castle-camera-toolbar { gap: 8px; }
+  .castle-current-location { min-width: 72px; }
+  .castle-current-location strong { font-size: 16px; }
+  .castle-room-tabs { gap: 4px; }
+  .castle-room-tab { min-height: 38px; gap: 4px; padding-inline: 7px; font-size: 8px; }
+  .castle-room-tab small { min-width: 15px; height: 15px; font-size: 7px; }
+  .castle-communication-fab { top: 140px; right: 10px; width: 42px; height: 42px; }
+  .castle-communication-drawer { top: 139px; right: 9px; bottom: 142px; left: 9px; width: auto; }
+}
+@media (max-width: 560px) {
+  .castle-camera-hud { min-height: 64px; padding: 8px; }
+  .castle-current-location { min-width: 64px; }
+  .castle-current-location small { font-size: 6px; }
+  .castle-current-location strong { font-size: 14px; }
+  .castle-room-tabs { gap: 3px; }
+  .castle-room-tab { min-height: 35px; gap: 3px; padding-inline: 6px; font-size: 7px; }
+  .castle-room-tab small { min-width: 14px; height: 14px; padding-inline: 2px; font-size: 7px; }
+  .castle-communication-fab { top: 135px; right: 8px; width: 40px; height: 40px; }
+  .castle-communication-drawer { top: 134px; right: 7px; bottom: 138px; left: 7px; width: auto; }
+}
