@@ -854,6 +854,7 @@ export default function CastleLobby() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
+  const [communicationTab, setCommunicationTab] = useState<"chat" | "people">("chat");
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const chatMessagesEndRef = useRef<HTMLDivElement | null>(null);
   const chatOpenRef = useRef(false);
@@ -862,7 +863,6 @@ export default function CastleLobby() {
   const [clock, setClock] = useState("--:--");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [controlDockOpen, setControlDockOpen] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
@@ -879,16 +879,16 @@ export default function CastleLobby() {
   playersRef.current = players;
   localIdRef.current = localId;
   currentRoomRef.current = currentRoom;
-  chatOpenRef.current = chatOpen;
+  chatOpenRef.current = chatOpen && communicationTab === "chat";
 
   useEffect(() => {
-    if (!chatOpen) return;
+    if (!chatOpen || communicationTab !== "chat") return;
     setUnreadChatCount(0);
     chatMessagesEndRef.current?.scrollIntoView({
       behavior: messages.length > 0 ? "smooth" : "auto",
       block: "end",
     });
-  }, [chatOpen, messages]);
+  }, [chatOpen, communicationTab, messages]);
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
@@ -970,7 +970,6 @@ export default function CastleLobby() {
     currentRoomRef.current = roomKey;
     setCurrentRoom(roomKey);
     sceneRef.current?.setRoom(roomKey);
-    setSidePanelOpen(false);
     pushNotice("Megérkeztél: " + targetRoom.name + ".", "success");
   }, [pushNotice]);
 
@@ -1808,7 +1807,7 @@ export default function CastleLobby() {
             <small>ONLINE / NODE 07</small>
           </span>
         </a>
-        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : "BÁLTEREM"}</strong></div>
+        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</strong></div>
         <div className="castle-top-meta">
           <span className={"castle-connection-dot " + status} />
           <span>{statusLabel}</span>
@@ -1840,6 +1839,10 @@ export default function CastleLobby() {
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
+              <div className="castle-current-location" aria-label="Jelenlegi helyiség">
+                <small>ITT VAGY</small>
+                <strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</strong>
+              </div>
               <nav className="castle-room-tabs" aria-label="Helyiségek">
                 {ROOMS.map((room) => (
                   <button
@@ -1857,39 +1860,7 @@ export default function CastleLobby() {
                   </button>
                 ))}
               </nav>
-              <div className="castle-camera-quick-actions">
-                <button
-                  className={sidePanelOpen ? "castle-people-toggle active" : "castle-people-toggle"}
-                  type="button"
-                  onClick={() => {
-                    setChatOpen(false);
-                    setSidePanelOpen((open) => !open);
-                  }}
-                  aria-label={sidePanelOpen ? "Jelenlévők bezárása" : `Jelenlévők megnyitása, ${playerCount} fő`}
-                  aria-expanded={sidePanelOpen}
-                  title="Jelenlévők"
-                >
-                  <Users size={15} />
-                </button>
-                <button
-                  className={chatOpen ? "castle-chat-toggle active" : "castle-chat-toggle"}
-                  type="button"
-                  onClick={() => {
-                    const nextOpen = !chatOpen;
-                    setChatOpen(nextOpen);
-                    if (nextOpen) {
-                      setUnreadChatCount(0);
-                      setSidePanelOpen(false);
-                    }
-                  }}
-                  aria-expanded={chatOpen}
-                  aria-label={unreadChatCount > 0 ? `Közös chat, ${unreadChatCount} olvasatlan üzenet` : "Közös chat megnyitása"}
-                >
-                  <MessageCircle size={14} />
-                  <span>CHAT</span>
-                  {unreadChatCount > 0 ? <b>{unreadChatCount > 9 ? "9+" : unreadChatCount}</b> : null}
-                </button>
-              </div>
+
             </div>
           </div>
           {controlDockOpen ? (
@@ -1994,95 +1965,95 @@ export default function CastleLobby() {
           )}
         </div>
 
-        {sidePanelOpen ? (
-          <aside className="castle-side-panel castle-people-panel" aria-label="Jelenlévő vendégek">
-            <div className="castle-people-panel-header">
-              <div>
-                <span>JELENLÉT / LIVE</span>
-                <strong>{playerCount} szereplő</strong>
-              </div>
-              <button className="castle-panel-close" type="button" onClick={() => setSidePanelOpen(false)} aria-label="Jelenlévők bezárása">
-                <PanelRightClose size={16} />
-              </button>
-            </div>
-            {status !== "connected" ? <div className="castle-list-explainer">A bemutató szereplők nem valódi, csatlakozott vendégek.</div> : null}
-            <div className="castle-people-list">
-              {sortedPlayers.map((player) => (
-                <div className="castle-person" key={player.id}>
-                  <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
-                  <span><strong>{player.name}{player.id === localId ? " (te)" : ""}</strong><small>{player.status}</small></span>
-                  <i className={player.id === localId ? "self" : ""} />
-                </div>
-              ))}
-              {sortedPlayers.length === 0 ? <p className="castle-empty">Még senki sincs itt.</p> : null}
-            </div>
-            <div className="castle-panel-footer">
-              <div><AudioLines size={15} /><span>HANG</span><b>{audioEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
-              <div>{micEnabled ? <Mic size={15} /> : <MicOff size={15} />}<span>MIKROFON</span><b>{micEnabled ? "BEKAPCSOLVA" : "KIKAPCSOLVA"}</b></div>
-            </div>
-          </aside>
-        ) : null}
+        <button
+          className={chatOpen ? "castle-communication-fab active" : "castle-communication-fab"}
+          type="button"
+          onClick={() => setChatOpen((open) => !open)}
+          aria-expanded={chatOpen}
+          aria-label={unreadChatCount > 0 ? `Üzenetek, ${unreadChatCount} olvasatlan` : "Chat és jelenlévők megnyitása"}
+          title="Chat és jelenlévők"
+        >
+          <MessageCircle size={21} />
+          {unreadChatCount > 0 ? <b>{unreadChatCount > 9 ? "9+" : unreadChatCount}</b> : null}
+        </button>
 
         {chatOpen ? (
-          <aside className="castle-chat-drawer" aria-label="Közös lobby chat">
+          <aside className="castle-chat-drawer castle-communication-drawer" aria-label="Kastély kommunikáció">
             <div className="castle-chat-drawer-header">
               <div>
-                <small>PUBLIC CHANNEL / LOBBY</small>
-                <strong>Közös chat</strong>
-                <span>{status === "connected" ? `${playerCount} résztvevő a kastélyban` : "A közös kapcsolat létrejötte után küldhetsz üzenetet"}</span>
+                <small>VÁLLALHATATLAN / NETWORK</small>
+                <strong>{communicationTab === "chat" ? "Közös chat" : "Jelenlévők"}</strong>
+                <span>{communicationTab === "chat" ? `${roomCounts[currentRoom]} fő ebben a szobában · ${playerCount} a kastélyban` : `${roomCounts[currentRoom]} fő itt · ${playerCount} összesen`}</span>
               </div>
-              <button type="button" onClick={() => setChatOpen(false)} aria-label="Chat bezárása"><X size={17} /></button>
+              <button type="button" onClick={() => setChatOpen(false)} aria-label="Kommunikáció bezárása"><X size={17} /></button>
             </div>
 
-            <div className="castle-chat-thread" aria-live="polite" aria-relevant="additions">
-              {messages.length === 0 ? (
-                <div className="castle-chat-empty">
-                  <MessageCircle size={25} />
-                  <strong>Még csend van.</strong>
-                  <span>Írd meg az első üzenetet a kastélynak.</span>
-                </div>
-              ) : (
-                messages.map((message) => {
-                  const sender = players.find((player) => player.id === message.senderId);
-                  const ownMessage = message.senderId === localId;
-                  return (
-                    <div className={ownMessage ? "castle-chat-entry own" : "castle-chat-entry"} key={message.id}>
-                      <span className="castle-chat-entry-avatar">
-                        {sender?.avatarUrl
-                          ? <img src={sender.avatarUrl} alt="" />
-                          : (message.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}
-                      </span>
-                      <div className="castle-chat-entry-body">
-                        <div className="castle-chat-entry-meta">
-                          <strong>{ownMessage ? "Te" : message.name}</strong>
-                          <time>{timeLabel(message.at)}</time>
-                        </div>
-                        <p>{message.text}</p>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={chatMessagesEndRef} />
-            </div>
-
-            <form className="castle-chat-composer" onSubmit={sendChat}>
-              <input
-                value={chatText}
-                onChange={(event) => setChatText(event.target.value)}
-                placeholder={status === "connected" ? "Üzenet a kastélynak..." : "Kapcsolódás után írható"}
-                maxLength={180}
-                disabled={status !== "connected"}
-                autoComplete="off"
-                aria-label="Üzenet a közös chatbe"
-              />
-              <button type="submit" disabled={status !== "connected" || !chatText.trim()} aria-label="Üzenet küldése">
-                <Send size={17} />
+            <div className="castle-communication-tabs" role="tablist" aria-label="Kommunikáció">
+              <button type="button" role="tab" aria-selected={communicationTab === "chat"} className={communicationTab === "chat" ? "active" : ""} onClick={() => setCommunicationTab("chat")}>
+                <MessageCircle size={15} /><span>Közös chat</span>
+                {unreadChatCount > 0 ? <b>{unreadChatCount > 9 ? "9+" : unreadChatCount}</b> : null}
               </button>
-            </form>
-            <div className="castle-chat-drawer-footnote">NYILVÁNOS CSATORNA <span>·</span> MINDENKI LÁTJA</div>
+              <button type="button" role="tab" aria-selected={communicationTab === "people"} className={communicationTab === "people" ? "active" : ""} onClick={() => setCommunicationTab("people")}>
+                <Users size={15} /><span>Jelenlévők</span><small>{playerCount}</small>
+              </button>
+            </div>
+
+            {communicationTab === "chat" ? (
+              <>
+                <div className="castle-communication-context">KÖZÖS CSATORNA <span>·</span> {currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</div>
+                <div className="castle-chat-thread" aria-live="polite" aria-relevant="additions">
+                  {messages.length === 0 ? (
+                    <div className="castle-chat-empty">
+                      <MessageCircle size={25} />
+                      <strong>Még csend van.</strong>
+                      <span>Írd meg az első üzenetet a kastélynak.</span>
+                    </div>
+                  ) : messages.map((message) => {
+                    const sender = players.find((player) => player.id === message.senderId);
+                    const ownMessage = message.senderId === localId;
+                    return (
+                      <div className={ownMessage ? "castle-chat-entry own" : "castle-chat-entry"} key={message.id}>
+                        <span className="castle-chat-entry-avatar">
+                          {sender?.avatarUrl ? <img src={sender.avatarUrl} alt="" /> : (message.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}
+                        </span>
+                        <div className="castle-chat-entry-body">
+                          <div className="castle-chat-entry-meta">
+                            <strong>{ownMessage ? "Te" : message.name}</strong>
+                            <time>{timeLabel(message.at)}</time>
+                          </div>
+                          <p>{message.text}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={chatMessagesEndRef} />
+                </div>
+                <form className="castle-chat-composer" onSubmit={sendChat}>
+                  <input value={chatText} onChange={(event) => setChatText(event.target.value)} placeholder={status === "connected" ? "Üzenet a kastélynak..." : "Kapcsolódás után írható"} maxLength={180} disabled={status !== "connected"} autoComplete="off" aria-label="Üzenet a közös chatbe" />
+                  <button type="submit" disabled={status !== "connected" || !chatText.trim()} aria-label="Üzenet küldése"><Send size={17} /></button>
+                </form>
+                <div className="castle-chat-drawer-footnote">NYILVÁNOS CSATORNA <span>·</span> MINDENKI LÁTJA</div>
+              </>
+            ) : (
+              <>
+                <div className="castle-communication-context">JELENLÉT / {currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : "PADLÁS"}</div>
+                {status !== "connected" ? <div className="castle-list-explainer">A bemutató szereplők nem valódi, csatlakozott vendégek.</div> : null}
+                <div className="castle-people-list castle-communication-people">
+                  {sortedPlayers.filter((player) => player.room === currentRoom).map((player) => (
+                    <div className="castle-person" key={player.id} data-user-id={player.id}>
+                      <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
+                      <span><strong>{player.name}{player.id === localId ? " (te)" : ""}</strong><small>{player.status}</small></span>
+                      <i className={player.id === localId ? "self" : ""} />
+                    </div>
+                  ))}
+                  {roomCounts[currentRoom] === 0 ? <p className="castle-empty">Ebben a helyiségben most nincs senki.</p> : null}
+                </div>
+                <div className="castle-chat-drawer-footnote">A HELYISÉGBEN TARTÓZKODÓK <span>·</span> PRIVÁT ÜZENETEK KÉSŐBB</div>
+              </>
+            )}
           </aside>
         ) : null}
+
       </section>
 
       {notices.length > 0 ? (
