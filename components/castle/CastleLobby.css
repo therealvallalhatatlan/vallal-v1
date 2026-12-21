@@ -3469,3 +3469,232 @@ body:has(.castle-app) {
     height: 32px;
   }
 }
+
+
+/* Keep the audio settings layer inside compact screens and short landscape viewports. */
+@media (max-width: 980px) {
+  .castle-dock-audio .castle-settings-popover {
+    left: auto;
+    right: 0;
+    width: min(340px, calc(100vw - 20px));
+    max-width: calc(100vw - 20px);
+    max-height: min(56dvh, 360px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .castle-dock-audio .castle-settings-popover {
+    right: -2px;
+    width: min(340px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    bottom: calc(100% + 9px);
+  }
+}
+
+/* Compact room navigation with chat visually separated from room destinations. */
+.castle-camera-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.castle-current-location {
+  flex: 0 0 auto;
+}
+.castle-camera-zones {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.castle-camera-zones::-webkit-scrollbar { display: none; }
+.castle-camera-zones button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid rgba(238,216,184,.15);
+  border-radius: 3px;
+  color: #d7c6aa;
+  background: rgba(255,255,255,.025);
+  font: inherit;
+  font-size: 9px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.castle-camera-zones button:hover {
+  border-color: rgba(226,181,115,.48);
+  color: #ffe5ba;
+  background: rgba(226,181,115,.09);
+}
+.castle-camera-quick-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  margin-left: 3px;
+  padding-left: 11px;
+  border-left: 1px solid rgba(238,216,184,.24);
+}
+.castle-people-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(238,216,184,.16);
+  border-radius: 3px;
+  color: #cbb99c;
+  background: rgba(255,255,255,.025);
+  cursor: pointer;
+}
+.castle-people-toggle:hover,
+.castle-people-toggle.active {
+  border-color: rgba(226,181,115,.52);
+  color: #ffe5ba;
+  background: rgba(226,181,115,.1);
+}
+.castle-chat-toggle {
+  min-height: 32px;
+  padding: 0 12px;
+  border-color: rgba(226,181,115,.52);
+  color: #ffe3b5;
+  background: linear-gradient(110deg, rgba(166,112,54,.22), rgba(211,167,98,.1));
+  box-shadow: inset 0 1px rgba(255,255,255,.045);
+}
+.castle-chat-toggle:hover,
+.castle-chat-toggle.active {
+  border-color: rgba(245,204,139,.86);
+  color: #fff0d6;
+  background: linear-gradient(110deg, rgba(186,128,63,.32), rgba(211,167,98,.18));
+}
+.castle-fullscreen-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  border: 1px solid rgba(238,216,184,.2);
+  border-radius: 3px;
+  color: #ddc9a8;
+  background: rgba(255,255,255,.035);
+  cursor: pointer;
+}
+.castle-fullscreen-toggle:hover,
+.castle-fullscreen-toggle[aria-pressed="true"] {
+  border-color: rgba(226,181,115,.62);
+  color: #ffe5ba;
+  background: rgba(226,181,115,.1);
+}
+.castle-fullscreen-toggle:focus-visible,
+.castle-people-toggle:focus-visible {
+  outline: 2px solid rgba(226,181,115,.76);
+  outline-offset: 2px;
+}
+
+/* The simplified side layer is only the residents list. */
+.castle-people-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.castle-people-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  gap: 12px;
+  padding: 16px 15px 13px;
+  border-bottom: 1px solid rgba(238,216,184,.16);
+}
+.castle-people-panel-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.castle-people-panel-header > div > span {
+  color: #e4b66f;
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.castle-people-panel-header strong {
+  color: #fff4e5;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  font-weight: 400;
+}
+.castle-people-panel-header .castle-panel-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(238,216,184,.16);
+  border-radius: 3px;
+  color: #c7b99f;
+  background: rgba(255,255,255,.03);
+  cursor: pointer;
+}
+.castle-people-panel .castle-people-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 14px;
+}
+@media (max-width: 980px) {
+  .castle-top-meta { gap: 6px; }
+  .castle-fullscreen-toggle {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+  }
+  .castle-camera-toolbar {
+    gap: 7px;
+  }
+  .castle-camera-zones {
+    gap: 4px;
+  }
+  .castle-camera-zones button {
+    min-height: 30px;
+    padding: 5px 7px;
+    font-size: 8px;
+  }
+  .castle-camera-quick-actions {
+    gap: 5px;
+    margin-left: 1px;
+    padding-left: 8px;
+  }
+  .castle-people-toggle {
+    flex-basis: 29px;
+    width: 29px;
+    height: 30px;
+  }
+  .castle-chat-toggle {
+    min-height: 30px;
+    height: 30px;
+    padding-inline: 9px;
+    font-size: 8px;
+  }
+  .castle-people-panel-header { padding: 12px 12px 10px; }
+  .castle-people-panel-header strong { font-size: 20px; }
+}
+@media (max-width: 560px) {
+  .castle-camera-zones button {
+    padding: 5px 6px;
+    font-size: 8px;
+  }
+  .castle-camera-quick-actions {
+    gap: 4px;
+    padding-left: 7px;
+  }
+  .castle-chat-toggle {
+    padding-inline: 7px;
+  }
+}
