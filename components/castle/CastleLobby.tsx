@@ -185,6 +185,26 @@ function timeLabel(value: number) {
   }).format(new Date(value));
 }
 
+/**
+ * This project is pinned to livekit-client 1.15.x. In v1, participants are
+ * stored in room.participants (keyed by SID); v2 renamed the map to
+ * remoteParticipants and keyed it by identity. Find by identity so the
+ * messaging UI works with the installed v1 SDK and remains migration-safe.
+ */
+function findLiveKitRecipient(room: LiveKitRoom | null, identity: string) {
+  if (!room || !identity) return null;
+  const compatibleRoom = room as unknown as {
+    participants?: Map<string, { identity?: string }>;
+    remoteParticipants?: Map<string, { identity?: string }>;
+  };
+  const participantMap = compatibleRoom.remoteParticipants || compatibleRoom.participants;
+  if (!participantMap || typeof participantMap.values !== "function") return null;
+  for (const participant of participantMap.values()) {
+    if (participant?.identity === identity) return participant;
+  }
+  return null;
+}
+
 function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMove: (x: number, y: number) => void, onDoor: (room: RoomKey) => void) {
   return class FoyerScene extends PhaserRuntime.Scene {
     world: any;
@@ -1740,7 +1760,7 @@ export default function CastleLobby() {
     const activeRoom = roomRef.current as LiveKitRoom | null;
     if (!clean || !recipientId || status !== "connected" || !activeRoom) return;
 
-    const recipient = activeRoom.remoteParticipants.get(recipientId);
+    const recipient = findLiveKitRecipient(activeRoom, recipientId);
     if (!recipient) {
       pushNotice("Ez a vendég már nincs online. Válassz valakit a jelenlévők közül.", "info");
       return;
@@ -1760,7 +1780,7 @@ export default function CastleLobby() {
       await activeRoom.localParticipant.publishData(
         packet,
         DataPacket_Kind.RELIABLE,
-        [recipientId],
+        [recipient],
       );
       setDirectMessagesByUser((current) => ({
         ...current,
@@ -1908,7 +1928,9 @@ export default function CastleLobby() {
   const activeConversationName = activeConversationPlayer?.name || activeConversation?.name || "";
   const activeConversationAvatar = activeConversationPlayer?.avatarUrl;
   const activeConversationOnline = Boolean(
-    activeConversation && (roomRef.current as LiveKitRoom | null)?.remoteParticipants.get(activeConversation.id),
+    activeConversation &&
+    status === "connected" &&
+    players.some((player) => player.id === activeConversation.id),
   );
 
   const zoomBy = useCallback((factor: number) => sceneRef.current?.zoomBy(factor), []);
