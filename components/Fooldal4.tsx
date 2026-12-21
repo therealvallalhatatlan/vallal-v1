@@ -254,6 +254,57 @@ function OrderReceivedCelebration() {
 }
 
 
+function ChristmasPartyPromo() {
+  return (
+    <Link
+      href="/karacsony"
+      aria-label="Vállalhatatlan karácsonyi házibuli, szenteste a Kastélyban"
+      className="group relative isolate mb-6 block min-h-[250px] overflow-hidden border border-amber-200/35 bg-[#080908] transition-colors hover:border-amber-200/70 sm:mb-8 sm:min-h-[270px]"
+    >
+      <Image
+        src="/img/karacsony-kastely.webp"
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 960px, 100vw"
+        className="absolute inset-0 -z-20 object-cover object-center opacity-55 transition-transform duration-700 group-hover:scale-[1.025]"
+      />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/80 to-black/25" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
+
+      <div className="relative flex min-h-[250px] flex-col justify-between gap-7 p-5 sm:min-h-[270px] sm:flex-row sm:items-end sm:gap-10 sm:p-8">
+        <div className="max-w-2xl">
+          <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.24em] text-amber-200/80">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400/70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" />
+            </span>
+            2026. DECEMBER 24. / ONLINE HÁZIBULI
+          </div>
+          <h2 className="mt-4 font-mono text-3xl font-semibold uppercase leading-[0.98] tracking-tight text-white sm:text-4xl md:text-5xl">
+            Szenteste a<br className="hidden sm:block" /> Kastélyban
+          </h2>
+          <p className="mt-4 max-w-xl font-mono text-xs leading-6 text-zinc-200/85 sm:text-sm sm:leading-7">
+            Nem kell egyedül töltened a szentestét. Vár a Vállalhatatlan virtuális kastélya: zene, több helyiség, beszélgetések, és társaság, ha épp arra vágysz.
+          </p>
+          <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.16em] text-amber-100/65 sm:text-[9px]">
+            INGYENES BELÉPÉS · BEJELENTKEZÉS SZÜKSÉGES
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center justify-between gap-4 border-t border-amber-100/20 pt-4 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+          <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-amber-100/65 sm:hidden">
+            A KAPU NYITVA ÁLL
+          </span>
+          <span className="inline-flex min-h-12 items-center justify-center gap-3 border border-amber-200/70 bg-amber-100 px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-950 transition-all group-hover:border-white group-hover:bg-white group-hover:shadow-[0_0_28px_rgba(253,230,138,0.28)] sm:min-w-[190px]">
+            MEGNÉZEM A BULIT <ArrowUpRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+
 function ChristmasPackagePromo() {
   return (
     <Link
@@ -367,7 +418,10 @@ function GuestHome() {
               Ennek a könyvnek nincs írója,<br/>nincs címe, és nincs kiadója.<br/>Nem kapható a könyvesboltokban.<br/>Meg kell találnod.
             </p>
           </div>
-          <div className="mx-auto mt-16 w-full max-w-5xl">
+          <div className="mx-auto mt-10 w-full max-w-5xl sm:mt-12">
+            <ChristmasPartyPromo />
+          </div>
+          <div className="mx-auto mt-8 w-full max-w-5xl">
             <ChristmasPackagePromo />
             <BookPurchaseSection />
           </div>
@@ -681,6 +735,9 @@ function MemberHome({ session }: { session: SessionShape }) {
     <>
       <main className="animate-fadeIn mx-auto w-full max-w-6xl px-5 pb-24 pt-0 sm:px-8 sm:pb-32">
         <MemberGreeting greeting={plan?.greeting ?? "Szia. Jó, hogy itt vagy."} />
+        <div className="mt-5">
+          <ChristmasPartyPromo />
+        </div>
         {!loadingPlan && !error && usefulBlocks.map(block => (
           <OrderStatusBlockView key={"order-" + block.orderId} block={block} token={token} onReceived={handleReceived} />
         ))}
