@@ -242,7 +242,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       this.load.image("castle-living-room-background", "/img/nappali.png");
       this.load.image("castle-kitchen-background", "/img/konyha.png");
       this.load.image("castle-attic-background", "/img/padlas.png");
-      this.load.image("castle-roof-terrace-background", "/img/teto-terasz.svg");
+      this.load.image("castle-roof-terrace-background", "/img/teto.png");
     }
 
     create() {
