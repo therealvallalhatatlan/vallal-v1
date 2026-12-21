@@ -376,10 +376,6 @@ export default function KaracsonyExperience({
                 <button type="button" onClick={copyInvite}><Copy size={15} /> {copied ? "MÁSOLVA" : "MEGHÍVOK VALAKIT"}</button>
                 <button type="button" onClick={addToCalendar}><CalendarDays size={15} /> NAPTÁRBA MENTEM</button>
               </div>
-              <button type="button" className="karacsony-done" onClick={() => {
-                setScreen("gate");
-                setStep(0);
-              }}>VISSZA A KAPUHOZ</button>
             </div>
           </div>
         ) : null}
