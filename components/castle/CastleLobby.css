@@ -4482,12 +4482,29 @@ body:has(.castle-app) {
   color: #f0c982;
 }
 .castle-support-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: #b7a995;
   font-size: 7px;
   font-weight: 600;
   letter-spacing: .17em;
   line-height: 1.2;
   transition: color .18s ease;
+}
+.castle-support-alert-dot {
+  display: inline-block;
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e2463d;
+  box-shadow: 0 0 0 2px rgba(226,70,61,.12), 0 0 8px rgba(226,70,61,.55);
+  animation: castle-support-alert-pulse 1.3s ease-in-out infinite;
+}
+@keyframes castle-support-alert-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 2px rgba(226,70,61,.12), 0 0 8px rgba(226,70,61,.55); }
+  50% { opacity: .35; box-shadow: 0 0 0 4px rgba(226,70,61,.04), 0 0 2px rgba(226,70,61,.2); }
 }
 .castle-support-toggle-value {
   color: #f0e5d3;
@@ -4684,14 +4701,17 @@ body:has(.castle-app) {
   margin-top: 7px;
 }
 .castle-support-presets button {
-  padding: 5px 7px;
-  border: 1px solid rgba(238, 216, 184, .14);
+  min-height: 31px;
+  padding: 7px 10px;
+  border: 1px solid rgba(238, 216, 184, .17);
   border-radius: 2px;
-  background: rgba(255,255,255,.02);
-  color: #c0b19a;
+  background: rgba(255,255,255,.025);
+  color: #d7c6ad;
   font: inherit;
-  font-size: 7px;
-  letter-spacing: .06em;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 .castle-support-presets button:hover {
