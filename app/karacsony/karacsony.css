@@ -663,12 +663,13 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  filter: saturate(.82);
+  /* Keep the castle rooms muted; let the warm practical lights carry the color. */
+  filter: saturate(.24) sepia(.06) contrast(1.06);
   transition: transform .45s ease, filter .45s ease;
 }
 .karacsony-room-card:hover .karacsony-room-image img {
-  transform: scale(1.035);
-  filter: saturate(.94);
+  transform: scale(1.025);
+  filter: saturate(.32) sepia(.06) contrast(1.06);
 }
 .karacsony-room-image > span {
   position: absolute;
