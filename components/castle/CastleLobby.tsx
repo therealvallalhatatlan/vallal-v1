@@ -218,6 +218,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     preload() {
       this.load.image("castle-foyer-background", "/img/lobby-bg-6.png");
       this.load.image("castle-ballroom-background", "/img/balterem.png");
+      this.load.image("castle-living-room-background", "/img/nappali.png");
     }
 
     create() {
@@ -501,7 +502,11 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     setRoom(roomKey: RoomKey) {
       if (this.currentRoom === roomKey) return;
       this.currentRoom = roomKey;
-      const textureKey = roomKey === "ballroom" ? "castle-ballroom-background" : "castle-foyer-background";
+      const textureKey = roomKey === "ballroom"
+        ? "castle-ballroom-background"
+        : roomKey === "living-room"
+          ? "castle-living-room-background"
+          : "castle-foyer-background";
 
       const applyRoom = () => {
         this.background.setTexture(textureKey);
@@ -537,7 +542,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       });
     }
 
-remove return prompt marker    drawFoyer() {
+    drawFoyer() {
       const g = this.art;
       g.clear();
 
@@ -803,7 +808,7 @@ remove return prompt marker    drawFoyer() {
         if (y > 170 && y < 340 && x > 780) { onDoor("kitchen"); return; }
         if (y > 500 && x > 390 && x < 620) { onDoor("ballroom"); return; }
         if (y < 150 && x > 390 && x < 610) { onDoor("attic"); return; }
-remove invisible floor return hotspot      if (y < 300 || x < 45 || x > 955 || y > 595) return;
+      if (y < 300 || x < 45 || x > 955 || y > 595) return;
       const targetX = Math.min(0.91, Math.max(0.09, x / 1000));
       const targetY = Math.min(0.92, Math.max(0.48, y / 620));
       this.moveTo(targetX, targetY);
@@ -876,7 +881,11 @@ export default function CastleLobby() {
 
   const statusLabel = status === "connected" ? "KAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS" : status === "offline" ? "SZERVER NEM ELÉRHETŐ" : "PRÓBAÜZEM";
   const playerCount = players.length;
-  const soundZoneLabel = currentRoom === "ballroom" ? "Bálterem" : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
+  const soundZoneLabel = currentRoom === "ballroom"
+    ? "Bálterem"
+    : currentRoom === "living-room"
+      ? "Nappali"
+      : getSoundZoneLabel(players.find((player) => player.id === localId) || localPlayerRef.current || undefined);
 
   const pushNotice = useCallback((message: string, kind: LobbyNotice["kind"] = "info") => {
     const id = String(Date.now()) + "-" + String(++noticeSequenceRef.current);
@@ -896,8 +905,8 @@ export default function CastleLobby() {
   const changeRoom = useCallback((roomKey: RoomKey) => {
     const targetRoom = ROOMS.find((room) => room.id === roomKey);
     if (!targetRoom) return;
-    if (roomKey !== "foyer" && roomKey !== "ballroom") {
-      pushNotice(targetRoom.name + " még nem nyitott. Egyelőre csak a Lobby és a Bálterem járható be.", "info");
+    if (roomKey !== "foyer" && roomKey !== "ballroom" && roomKey !== "living-room") {
+      pushNotice(targetRoom.name + " még nem nyitott. Egyelőre a Lobby, a Bálterem és a Nappali járható be.", "info");
       setRoomsMenuOpen(false);
       return;
     }
@@ -908,7 +917,11 @@ export default function CastleLobby() {
       return;
     }
 
-    const spawn = roomKey === "ballroom" ? { x: 0.5, y: 0.56 } : { x: 0.5, y: 0.52 };
+    const spawn = roomKey === "ballroom"
+      ? { x: 0.5, y: 0.56 }
+      : roomKey === "living-room"
+        ? { x: 0.5, y: 0.58 }
+        : { x: 0.5, y: 0.52 };
     if (currentPlayer) {
       const updatedPlayer = { ...currentPlayer, room: roomKey, ...spawn };
       localPlayerRef.current = updatedPlayer;
@@ -1792,17 +1805,17 @@ export default function CastleLobby() {
       <section className="castle-workspace">
         <div className="castle-stage-column">
           <div className="castle-stage-heading">
-            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : "02 / ÜVEGHÁZ"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : "A Bálterem"}</h1></div>
+            <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : "03 / LAKÓTÉR"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : "A Nappali"}</h1></div>
             <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> Kattints a padlóra a mozgáshoz</div>
           </div>
           <div className="castle-game-frame">
-            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : "BALLROOM_002"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
-            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás."} />
+            <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : "LOUNGE_003"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
+            <div ref={mountRef} className="castle-phaser-mount" aria-label={currentRoom === "foyer" ? "Izometrikus kastély előcsarnok. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : currentRoom === "ballroom" ? "Üvegtetős Bálterem. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás." : "Bohém kastély nappali. Kattintással mozgás, görgővel és két ujjal nagyítás, húzással kameramozgatás."} />
             <div className="castle-game-coordinates"><span>BUDA / HEGYOLDAL</span><span>NODE ACTIVE</span></div>
           </div>
           <div className="castle-camera-hud" aria-label="Helyszín és gyors fókuszok">
             <div className="castle-camera-toolbar">
-              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>{currentRoom === "foyer" ? "LOBBY" : "BÁLTEREM"}</strong></span>
+              <span className="castle-current-location" aria-label="Jelenlegi helyiség"><strong>{currentRoom === "foyer" ? "LOBBY" : currentRoom === "ballroom" ? "BÁLTEREM" : "NAPPALI"}</strong></span>
               <div className="castle-rooms-menu-anchor" ref={roomsMenuRef}>
                 <button
                   className={roomsMenuOpen ? "castle-rooms-toggle active" : "castle-rooms-toggle"}
