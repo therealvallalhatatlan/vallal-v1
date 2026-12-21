@@ -762,3 +762,39 @@
     transition: none;
   }
 }
+
+
+/* Secondary hero action: enter the live castle without registering for the event. */
+.karacsony-try-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 39px;
+  margin: 0 0 15px;
+  padding: 0 15px;
+  border: 1px solid rgba(223,186,118,.82);
+  background: linear-gradient(110deg, rgba(210,172,99,.96), rgba(164,125,59,.96));
+  color: #17130d;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.karacsony-try-cta:hover {
+  border-color: #f0d39a;
+  background: #e2c17f;
+  transform: translateY(-1px);
+}
+.karacsony-try-cta:focus-visible {
+  outline: 2px solid #f0d39a;
+  outline-offset: 4px;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .karacsony-try-cta {
+    min-height: 42px;
+    margin-bottom: 13px;
+    font-size: 9px;
+  }
+}
