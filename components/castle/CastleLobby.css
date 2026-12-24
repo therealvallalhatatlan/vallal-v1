@@ -6482,7 +6482,7 @@ body:has(.castle-app) {
 /* Desktop: let the communication panel use almost the full available height. */
 @media (min-width: 981px) {
   .castle-chat-drawer.castle-communication-drawer {
-    top: clamp(150px, 18vh, 205px);
+    top: clamp(218px, 25.5vh, 238px);
     right: 20px;
     bottom: 22px;
     left: auto;
