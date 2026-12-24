@@ -133,9 +133,10 @@ function youtubeVideoId(rawUrl: string) {
   return "";
 }
 
-function expectedPosition(startedAt?: string | null) {
+function expectedPosition(startedAt?: string | null, serverOffsetMs = 0) {
   if (!startedAt) return 0;
-  const elapsed = (Date.now() - new Date(startedAt).getTime()) / 1000;
+  const startedAtMs = new Date(startedAt).getTime();
+  const elapsed = (Date.now() + serverOffsetMs - startedAtMs) / 1000;
   return Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
 }
 
@@ -186,6 +187,7 @@ async function apiRequest(method: "GET" | "POST", body?: Record<string, unknown>
 export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Props) {
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null);
   const [sessionId, setSessionId] = useState("");
+  const [presenceReady, setPresenceReady] = useState(false);
   const [urlInput, setUrlInput] = useState("");
   const [titleInput, setTitleInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -202,25 +204,38 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
   const soundCloudFrameRef = useRef<HTMLIFrameElement | null>(null);
   const advancedForTrackRef = useRef<string | null>(null);
   const sessionIdRef = useRef("");
+  const serverClockOffsetRef = useRef(0);
+  const musicVolumeRef = useRef(musicVolume);
   const nicknameRef = useRef(nickname);
   nicknameRef.current = nickname;
+  musicVolumeRef.current = musicVolume;
 
   const currentTrack = snapshot?.currentTrack || null;
   const queue = snapshot?.queue || [];
   const references = snapshot?.references || [];
   const activeCount = snapshot?.listenerCount || 0;
   const skipRequired = snapshot?.requiredSkipVotes || 1;
+  const acceptSnapshot = useCallback((value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const next = value as MusicSnapshot;
+    if (next.serverNow) {
+      const serverTime = new Date(next.serverNow).getTime();
+      if (Number.isFinite(serverTime)) serverClockOffsetRef.current = serverTime - Date.now();
+    }
+    setSnapshot(next);
+  }, []);
+
   const refresh = useCallback(async () => {
     const result = await apiRequest("GET");
-    if (result.snapshot) setSnapshot(result.snapshot as MusicSnapshot);
+    if (result.snapshot) acceptSnapshot(result.snapshot);
     setPageError("");
-  }, []);
+  }, [acceptSnapshot]);
 
   const runAction = useCallback(async (body: Record<string, unknown>) => {
     const result = await apiRequest("POST", { ...body, sessionId: sessionIdRef.current, displayName: nicknameRef.current });
-    if (result.snapshot) setSnapshot(result.snapshot as MusicSnapshot);
+    if (result.snapshot) acceptSnapshot(result.snapshot);
     return result;
-  }, []);
+  }, [acceptSnapshot]);
 
   useEffect(() => {
     const currentSessionId = getSessionId();
@@ -235,25 +250,32 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       }, 180);
     };
 
+    const heartbeat = async () => {
+      try {
+        await runAction({ action: "heartbeat" });
+        if (active) {
+          setPresenceReady(true);
+          setPageError("");
+        }
+      } catch (error) {
+        if (active) {
+          setPresenceReady(false);
+          setPageError(error instanceof Error ? error.message : "A Bálterem-kapcsolat nem frissült.");
+        }
+      }
+    };
     const load = async () => {
       try {
-        await refresh();
+        await heartbeat();
+        if (active) await refresh();
       } catch (error) {
         if (active) setPageError(error instanceof Error ? error.message : "A zenei lista nem érhető el.");
       } finally {
         if (active) setLoading(false);
       }
     };
-    const heartbeat = async () => {
-      try {
-        await runAction({ action: "heartbeat" });
-      } catch (error) {
-        if (active) setPageError(error instanceof Error ? error.message : "A Bálterem-kapcsolat nem frissült.");
-      }
-    };
 
     void load();
-    void heartbeat();
     const heartbeatTimer = window.setInterval(() => void heartbeat(), 15000);
     const pollTimer = window.setInterval(() => void refresh().catch(() => undefined), 9000);
     const channel = supabase
@@ -328,13 +350,13 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
           rel: 0,
           modestbranding: 1,
           origin: window.location.origin,
-          start: Math.floor(expectedPosition(currentTrack.started_at)),
+          start: Math.floor(expectedPosition(currentTrack.started_at, serverClockOffsetRef.current)),
         },
         events: {
           onReady: (event: any) => {
-            const offset = expectedPosition(currentTrack.started_at);
+            const offset = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
             if (offset > 1) event.target.seekTo(offset, true);
-            event.target.setVolume(Math.round(musicVolume * 100));
+            event.target.setVolume(Math.round(musicVolumeRef.current * 100));
             if (audioEnabled) {
               setNeedsPlayClick(true);
               event.target.playVideo();
@@ -366,7 +388,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       }
       if (youtubePlayerRef.current === player) youtubePlayerRef.current = null;
     };
-  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack, musicVolume]);
+  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
 
   useEffect(() => {
     if (!currentTrack || currentTrack.source !== "soundcloud") return;
@@ -378,9 +400,9 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       soundCloudWidgetRef.current = widget;
       widget.bind(window.SC.Widget.Events.READY, () => {
         if (disposed) return;
-        const offsetMs = expectedPosition(currentTrack.started_at) * 1000;
+        const offsetMs = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current) * 1000;
         if (offsetMs > 1000) widget.seekTo(offsetMs);
-        widget.setVolume(Math.round(musicVolume * 100));
+        widget.setVolume(Math.round(musicVolumeRef.current * 100));
         if (audioEnabled) {
           setNeedsPlayClick(true);
           widget.play();
@@ -398,20 +420,19 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       disposed = true;
       soundCloudWidgetRef.current = null;
     };
-  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack, musicVolume]);
+  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
 
   useEffect(() => {
     const audio = directAudioRef.current;
     if (!currentTrack || currentTrack.source !== "mp3" || !audio) return;
-    let disposed = false;
     const onMetadata = () => {
-      const offset = expectedPosition(currentTrack.started_at);
+      const offset = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
       if (Number.isFinite(audio.duration) && offset >= audio.duration - 1) {
         void advanceTrack(currentTrack.id);
         return;
       }
       try { audio.currentTime = offset; } catch { /* some streams do not expose seeking */ }
-      audio.volume = musicVolume;
+      audio.volume = musicVolumeRef.current;
       if (audioEnabled) {
         void audio.play().then(() => setNeedsPlayClick(false)).catch(() => setNeedsPlayClick(true));
       } else {
@@ -430,14 +451,13 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
       audio.pause();
-      if (!disposed) return;
     };
-  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack, musicVolume]);
+  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
 
   useEffect(() => {
     const syncTimer = window.setInterval(() => {
       if (!currentTrack || !audioEnabled) return;
-      const expected = expectedPosition(currentTrack.started_at);
+      const expected = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
       if (currentTrack.source === "youtube" && youtubePlayerRef.current?.getCurrentTime) {
         const actual = youtubePlayerRef.current.getCurrentTime();
         if (Number.isFinite(actual) && Math.abs(actual - expected) > 3) {
@@ -593,7 +613,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
                     <strong>Átugrás közös szavazással</strong>
                     <span>{snapshot?.skipVotes || 0} / {skipRequired} szükséges szavazat · {activeCount} jelenlévő</span>
                   </div>
-                  <button type="button" onClick={() => void voteToSkip()} disabled={votingSkip || Boolean(snapshot?.hasVotedToSkip)}>
+                  <button type="button" onClick={() => void voteToSkip()} disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}>
                     <SkipForward size={15} />
                     {snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}
                   </button>
@@ -613,6 +633,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
             <input id="castle-music-volume" type="range" min="0" max="1" step="0.05" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.target.value))} />
             <strong>{Math.round(musicVolume * 100)}%</strong>
             {!audioEnabled ? <span>Kapcsold be a HANG gombot a közös zene hallgatásához.</span> : null}
+            {!presenceReady ? <span>A Bálterem-kapcsolat ellenőrzése folyamatban van.</span> : null}
           </div>
         </div>
 
@@ -652,7 +673,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
             {hint ? <small>{hint}</small> : <small>YouTube, SoundCloud vagy közvetlen MP3. Spotify-link ajánlásként menthető.</small>}
             <label htmlFor="castle-music-title">CÍM / ELŐADÓ (OPCIONÁLIS)</label>
             <input id="castle-music-title" type="text" placeholder="Előadó – szám címe" value={titleInput} onChange={(event) => setTitleInput(event.target.value)} maxLength={120} />
-            <button type="submit" disabled={submitting || !sessionId || !urlInput.trim()}>
+            <button type="submit" disabled={submitting || !sessionId || !presenceReady || !urlInput.trim()}>
               <Link2 size={15} /> {submitting ? "BEKÜLDÉS..." : "BEKÜLDÉS A LISTÁBA"}
             </button>
             <p>Automatikusan bekerül a sorba. Egy vendégnek egyszerre legfeljebb három várakozó száma lehet.</p>
