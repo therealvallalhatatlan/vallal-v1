@@ -54,15 +54,18 @@ function detectProvider(raw: unknown):
   }
 
   if (host === "soundcloud.com" || host.endsWith(".soundcloud.com")) {
-    if (cleanPath.length < 2) return null;
+    const parts = cleanPath.split("/").filter(Boolean);
+    // Accept a single track, not artist pages or multi-track playlists.
+    if (parts.length !== 2 || parts[0].toLowerCase() === "sets") return null;
     const normalized = parsed.toString();
     return { provider: "soundcloud", url: normalized, normalizedUrl: normalized, title: "SoundCloud-szám", status: "queued" };
   }
 
   if (host === "open.spotify.com") {
     const parts = cleanPath.split("/").filter(Boolean);
-    if (parts.length < 2 || parts[0] !== "track" || !/^[A-Za-z0-9]+$/.test(parts[1])) return null;
-    const normalized = "https://open.spotify.com/track/" + parts[1];
+    const trackIndex = parts[0]?.startsWith("intl-") ? 1 : 0;
+    if (parts.length <= trackIndex + 1 || parts[trackIndex] !== "track" || !/^[A-Za-z0-9]+$/.test(parts[trackIndex + 1])) return null;
+    const normalized = "https://open.spotify.com/track/" + parts[trackIndex + 1];
     return { provider: "spotify", url: normalized, normalizedUrl: normalized, title: "Spotify-ajánlás", status: "reference" };
   }
 
@@ -75,6 +78,41 @@ function detectProvider(raw: unknown):
   }
 
   return null;
+}
+
+async function resolveTrackTitle(
+  detected: { provider: Provider; url: string; title: string },
+  submittedTitle: string,
+): Promise<string> {
+  if (submittedTitle) return submittedTitle;
+  if (detected.provider !== "youtube" && detected.provider !== "soundcloud") return detected.title;
+
+  const endpoint = detected.provider === "youtube"
+    ? "https://www.youtube.com/oembed"
+    : "https://soundcloud.com/oembed";
+  const metadataUrl = new URL(endpoint);
+  metadataUrl.searchParams.set("url", detected.url);
+  metadataUrl.searchParams.set("format", "json");
+
+  try {
+    const response = await fetch(metadataUrl, {
+      method: "GET",
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return detected.title;
+    const metadata = await response.json();
+    const title = cleanText(metadata?.title, 90);
+    const author = cleanText(metadata?.author_name, 28);
+    if (!title) return detected.title;
+    return (author && !title.toLocaleLowerCase().includes(author.toLocaleLowerCase())
+      ? author + " · " + title
+      : title).slice(0, 120);
+  } catch {
+    // Metadata lookup is best-effort; the link itself remains usable.
+    return detected.title;
+  }
 }
 
 async function isVerifiedLiveKitBallroomParticipant(userId: string): Promise<boolean> {
@@ -275,7 +313,7 @@ export async function POST(request: NextRequest) {
     }
 
     const titleInput = cleanText(body?.title, 120);
-    const title = titleInput || detected.title;
+    const title = await resolveTrackTitle(detected, titleInput);
     const submittedName = cleanText(body?.displayName, 22) || "Vendég";
 
     const { count: recentCount, error: recentError } = await supabase
