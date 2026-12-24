@@ -163,22 +163,34 @@ async function requireBallroomPresence(
 
 async function getSnapshot(userId: string) {
   const supabase = supabaseAdmin();
-  const [stateResult, tracksResult, presenceResult] = await Promise.all([
+  const [stateResult, queueResult, referenceResult, presenceResult] = await Promise.all([
     supabase.from("castle_music_state").select("current_track_id, started_at, is_playing, version").eq("room_key", "ballroom").maybeSingle(),
-    supabase.from("castle_music_tracks").select("id, source, url, title, submitted_by, submitted_name, status, created_at, played_at").in("status", ["queued", "playing", "reference"]).order("created_at", { ascending: true }).limit(120),
+    supabase.from("castle_music_tracks").select("id, source, url, title, submitted_by, submitted_name, status, created_at, played_at").eq("status", "queued").order("created_at", { ascending: true }).limit(120),
+    supabase.from("castle_music_tracks").select("id, source, url, title, submitted_by, submitted_name, status, created_at, played_at").eq("status", "reference").order("created_at", { ascending: false }).limit(8),
     supabase.from("castle_music_presence").select("user_id").eq("room", "ballroom").gt("last_seen", new Date(Date.now() - 60_000).toISOString()),
   ]);
 
-  if (stateResult.error || tracksResult.error || presenceResult.error) {
+  if (stateResult.error || queueResult.error || referenceResult.error || presenceResult.error) {
     throw new Error("A zenei állapot most nem olvasható.");
   }
 
-  const tracks = tracksResult.data || [];
-  const trackIds = tracks.map((track) => track.id);
+  const queueRows = queueResult.data || [];
+  const referenceRows = referenceResult.data || [];
   const currentTrackId = stateResult.data?.current_track_id || null;
+  const currentResult = currentTrackId
+    ? await supabase.from("castle_music_tracks")
+        .select("id, source, url, title, submitted_by, submitted_name, status, created_at, played_at")
+        .eq("id", currentTrackId)
+        .maybeSingle()
+    : { data: null, error: null } as any;
+
+  if (currentResult.error) throw new Error("A jelenlegi szám most nem olvasható.");
+
+  const allVisibleTracks = [...queueRows, ...referenceRows];
+  const voteTrackIds = queueRows.map((track) => track.id);
   const [votesResult, skipResult] = await Promise.all([
-    trackIds.length
-      ? supabase.from("castle_music_votes").select("track_id, user_id, value").in("track_id", trackIds)
+    voteTrackIds.length
+      ? supabase.from("castle_music_votes").select("track_id, user_id, value").in("track_id", voteTrackIds)
       : Promise.resolve({ data: [], error: null } as any),
     currentTrackId
       ? supabase.from("castle_music_skip_votes").select("user_id").eq("track_id", currentTrackId)
@@ -189,10 +201,9 @@ async function getSnapshot(userId: string) {
     throw new Error("A zenei szavazatok most nem olvashatók.");
   }
 
-  const voteRows = votesResult.data || [];
   const scoreByTrack: Record<string, number> = {};
   const myVoteByTrack: Record<string, number> = {};
-  voteRows.forEach((vote: { track_id: string; user_id: string; value: number }) => {
+  (votesResult.data || []).forEach((vote: { track_id: string; user_id: string; value: number }) => {
     scoreByTrack[vote.track_id] = (scoreByTrack[vote.track_id] || 0) + vote.value;
     if (vote.user_id === userId) myVoteByTrack[vote.track_id] = vote.value;
   });
@@ -201,20 +212,13 @@ async function getSnapshot(userId: string) {
   const listenerCount = listenerIds.size;
   const requiredSkipVotes = Math.max(1, Math.floor(Math.max(listenerCount, 1) / 2) + 1);
   const skipVoteRows = skipResult.data || [];
-  const activeSkipVoters = new Set(
-    skipVoteRows
-      .map((vote: { user_id: string }) => vote.user_id)
-      .filter((voterId: string) => listenerIds.has(voterId)),
-  );
-  const skipVotes = activeSkipVoters.size;
-  const hasVotedToSkip = activeSkipVoters.has(userId);
+  const hasVotedToSkip = skipVoteRows.some((vote: { user_id: string }) => vote.user_id === userId);
 
-  const rawCurrentTrack = tracks.find((track) => track.id === currentTrackId) || null;
-  const currentTrack = rawCurrentTrack
-    ? { ...rawCurrentTrack, started_at: stateResult.data?.started_at || null }
+  const currentTrack = currentResult.data && currentResult.data.status === "playing"
+    ? { ...currentResult.data, started_at: stateResult.data?.started_at || null }
     : null;
-  const queue = tracks
-    .filter((track) => track.status === "queued")
+
+  const queue = queueRows
     .map((track) => ({
       ...track,
       vote_score: scoreByTrack[track.id] || 0,
@@ -222,17 +226,14 @@ async function getSnapshot(userId: string) {
     }))
     .sort((a, b) => b.vote_score - a.vote_score || new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
-  const references = tracks
-    .filter((track) => track.status === "reference")
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 8);
+  const references = referenceRows;
 
   return {
     currentTrack,
     queue,
     references,
     listenerCount,
-    skipVotes,
+    skipVotes: skipVoteRows.length,
     requiredSkipVotes,
     hasVotedToSkip,
     serverNow: new Date().toISOString(),
