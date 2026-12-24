@@ -579,6 +579,24 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
             <Radio size={13} /> {activeCount}
           </span>
 
+          {currentTrack ? (
+            <button
+              type="button"
+              className={snapshot?.hasVotedToSkip ? "castle-music-mini-skip voted" : "castle-music-mini-skip"}
+              onClick={() => void voteToSkip()}
+              disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}
+              aria-label={snapshot?.hasVotedToSkip
+                ? "Már leadtad az átugrási szavazatodat"
+                : "Az aktuális szám átugrásának megszavazása"}
+              title={snapshot?.hasVotedToSkip
+                ? "Az átugrási szavazatodat már leadtad."
+                : "Átugrás megszavazása · " + (snapshot?.skipVotes || 0) + " / " + skipRequired + " szavazat"}
+            >
+              <SkipForward size={15} />
+              <span>{snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}</span>
+              <b>{snapshot?.skipVotes || 0}/{skipRequired}</b>
+            </button>
+          ) : null}
           <button
             type="button"
             className="castle-music-mini-queue"
