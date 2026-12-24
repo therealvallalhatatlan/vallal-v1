@@ -430,7 +430,9 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
   useEffect(() => {
     const audio = directAudioRef.current;
     if (!currentTrack || currentTrack.source !== "mp3" || !audio) return;
+    let disposed = false;
     const onMetadata = () => {
+      if (disposed) return;
       const offset = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
       if (Number.isFinite(audio.duration) && offset >= audio.duration - 1) {
         void advanceTrack(currentTrack.id);
@@ -444,8 +446,8 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
         audio.pause();
       }
     };
-    const onEnded = () => void advanceTrack(currentTrack.id);
-    const onError = () => setPlayerError("A közvetlen MP3-link nem érhető el vagy nem támogatja a lejátszást.");
+    const onEnded = () => { if (!disposed) void advanceTrack(currentTrack.id); };
+    const onError = () => { if (!disposed) setPlayerError("A közvetlen MP3-link nem érhető el vagy nem támogatja a lejátszást."); };
     audio.addEventListener("loadedmetadata", onMetadata);
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
