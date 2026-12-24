@@ -394,11 +394,15 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
     if (!currentTrack || currentTrack.source !== "soundcloud") return;
     let disposed = false;
     let widget: any = null;
+    let readyHandler: (() => void) | null = null;
+    let playHandler: (() => void) | null = null;
+    let finishHandler: (() => void) | null = null;
+    let errorHandler: (() => void) | null = null;
     void ensureSoundCloudApi().then(() => {
       if (disposed || !soundCloudFrameRef.current || !window.SC?.Widget) return;
       widget = window.SC.Widget(soundCloudFrameRef.current);
       soundCloudWidgetRef.current = widget;
-      widget.bind(window.SC.Widget.Events.READY, () => {
+      readyHandler = () => {
         if (disposed) return;
         const offsetMs = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current) * 1000;
         if (offsetMs > 1000) widget.seekTo(offsetMs);
@@ -409,16 +413,27 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
         } else {
           widget.pause();
         }
-      });
-      widget.bind(window.SC.Widget.Events.PLAY, () => setNeedsPlayClick(false));
-      widget.bind(window.SC.Widget.Events.FINISH, () => void advanceTrack(currentTrack.id));
-      widget.bind(window.SC.Widget.Events.ERROR, () => setPlayerError("A SoundCloud nem tudta betölteni ezt a számot."));
+      };
+      playHandler = () => setNeedsPlayClick(false);
+      finishHandler = () => void advanceTrack(currentTrack.id);
+      errorHandler = () => setPlayerError("A SoundCloud nem tudta betölteni ezt a számot.");
+      widget.bind(window.SC.Widget.Events.READY, readyHandler);
+      widget.bind(window.SC.Widget.Events.PLAY, playHandler);
+      widget.bind(window.SC.Widget.Events.FINISH, finishHandler);
+      widget.bind(window.SC.Widget.Events.ERROR, errorHandler);
     }).catch((error: unknown) => {
       if (!disposed) setPlayerError(error instanceof Error ? error.message : "A SoundCloud-lejátszó nem töltődött be.");
     });
     return () => {
       disposed = true;
-      soundCloudWidgetRef.current = null;
+      if (widget && window.SC?.Widget?.Events) {
+        if (readyHandler) widget.unbind(window.SC.Widget.Events.READY, readyHandler);
+        if (playHandler) widget.unbind(window.SC.Widget.Events.PLAY, playHandler);
+        if (finishHandler) widget.unbind(window.SC.Widget.Events.FINISH, finishHandler);
+        if (errorHandler) widget.unbind(window.SC.Widget.Events.ERROR, errorHandler);
+        widget.pause?.();
+      }
+      if (soundCloudWidgetRef.current === widget) soundCloudWidgetRef.current = null;
     };
   }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
 
@@ -583,7 +598,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
                     />
                   ) : currentTrack.source === "mp3" ? (
                     <>
-                      <audio ref={directAudioRef} src={currentTrack.url} preload="auto" />
+                      <audio key={currentTrack.id} ref={directAudioRef} src={currentTrack.url} preload="auto" />
                       <div className="castle-music-mp3-visual">
                         <Music2 size={34} />
                         <span>KÖZVETLEN MP3 / SZINKRONIZÁLT LEJÁTSZÁS</span>
