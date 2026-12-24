@@ -974,14 +974,25 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         padding: { x: 7, y: 3 },
       }).setOrigin(0.5);
       const audioBadge = isLocal ? this.add.graphics() : null;
+      const audioHint = isLocal ? this.add.text(0, 58, "KATTINTS A HANGHOZ", {
+        fontFamily: "Arial, sans-serif",
+        fontSize: "8px",
+        fontStyle: "bold",
+        letterSpacing: 0.75,
+        color: "#e7c99a",
+        backgroundColor: "rgba(17, 17, 15, 0.88)",
+        padding: { x: 7, y: 4 },
+      }).setOrigin(0.5) : null;
       container.add(labelBackground);
       container.add(label);
       container.add(statusBadge);
       if (audioBadge) container.add(audioBadge);
+      if (audioHint) container.add(audioHint);
       container.setData("nameLabel", label);
       container.setData("nameLabelBackground", labelBackground);
       container.setData("statusBadge", statusBadge);
       container.setData("audioBadge", audioBadge);
+      container.setData("audioHint", audioHint);
       container.setData("avatarFallback", fallback);
       this.updateAvatarNameLabel(container, player.name, isLocal);
       this.updateAvatarStatusBadge(container, player.status);
@@ -1056,6 +1067,11 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       } else {
         badge.lineBetween(26, 15, 29, 18);
         badge.lineBetween(29, 15, 26, 18);
+      }
+      const hint = container.getData("audioHint");
+      if (hint) {
+        hint.setText(enabled ? "HANGBEÁLLÍTÁSOK" : "KATTINTS A HANGHOZ");
+        hint.setColor(enabled ? "#cbd8b8" : "#e7c99a");
       }
       container.setData("audioEnabled", enabled);
     }
