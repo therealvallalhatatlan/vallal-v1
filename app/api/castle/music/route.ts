@@ -186,7 +186,6 @@ async function getSnapshot(userId: string) {
 
   if (currentResult.error) throw new Error("A jelenlegi szám most nem olvasható.");
 
-  const allVisibleTracks = [...queueRows, ...referenceRows];
   const voteTrackIds = queueRows.map((track) => track.id);
   const [votesResult, skipResult] = await Promise.all([
     voteTrackIds.length
