@@ -7,10 +7,14 @@ import {
   ArrowUp,
   ExternalLink,
   Link2,
+  ListMusic,
   Music2,
+  Plus,
   Radio,
   SkipForward,
+  Volume1,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import { createClient } from "@/lib/browser";
 import "./CastleLobby.css";
@@ -194,7 +198,8 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
   const [submitting, setSubmitting] = useState(false);
   const [votingTrackId, setVotingTrackId] = useState("");
   const [votingSkip, setVotingSkip] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(0.65);
+  const [musicVolume, setMusicVolume] = useState(0);
+  const [lastAudibleVolume, setLastAudibleVolume] = useState(0.65);
   const [playerError, setPlayerError] = useState("");
   const [needsPlayClick, setNeedsPlayClick] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -211,6 +216,21 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
   const nicknameRef = useRef(nickname);
   nicknameRef.current = nickname;
   musicVolumeRef.current = musicVolume;
+
+  const changeMusicVolume = useCallback((value: number) => {
+    const nextVolume = Math.max(0, Math.min(1, value));
+    setMusicVolume(nextVolume);
+    if (nextVolume > 0) setLastAudibleVolume(nextVolume);
+  }, []);
+
+  const toggleMusicMute = useCallback(() => {
+    if (musicVolume > 0) {
+      setLastAudibleVolume(musicVolume);
+      setMusicVolume(0);
+      return;
+    }
+    setMusicVolume(lastAudibleVolume > 0 ? lastAudibleVolume : 0.65);
+  }, [lastAudibleVolume, musicVolume]);
 
   const currentTrack = snapshot?.currentTrack || null;
   const queue = snapshot?.queue || [];
@@ -561,32 +581,62 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
           <small>MOST SZÓL</small>
           <div
             className="castle-music-marquee"
-            title={currentTrack ? currentTrack.title + " · " + currentTrack.submitted_name : "Még nincs zene"}
-            aria-label={currentTrack ? currentTrack.title + " · " + currentTrack.submitted_name : "Még nincs zene"}
+            title={currentTrack?.title || "Még nincs zene"}
+            aria-label={currentTrack?.title || "Még nincs zene"}
           >
             <div className={currentTrack ? "castle-music-marquee-track is-moving" : "castle-music-marquee-track"}>
-              <span>{currentTrack ? currentTrack.title + " · " + currentTrack.submitted_name : "Még nincs zene a Bálteremben"}</span>
-              {currentTrack ? <span aria-hidden="true">{currentTrack.title + " · " + currentTrack.submitted_name}</span> : null}
+              <span>{currentTrack?.title || "Még nincs zene a Bálteremben"}</span>
+              {currentTrack ? <span aria-hidden="true">{currentTrack.title}</span> : null}
             </div>
           </div>
-          <span>{currentTrack ? sourceLabel(currentTrack.source) : "Küldd be az első számot."}</span>
-        </div>
-
-        <div className="castle-music-mini-next">
-          <small>KÖVETKEZIK</small>
-          <strong title={queue[0]?.title || "Még nincs következő szám"}>{queue[0]?.title || "Még nincs a várólistán"}</strong>
-          <span>{queue[0] ? "#1 · " + queue[0].submitted_name : "A közösség választja a következőt."}</span>
+          <span>{currentTrack ? sourceLabel(currentTrack.source) + " · beküldte: " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
         </div>
 
         <div className="castle-music-mini-actions">
-          <span className="castle-music-mini-listeners" title="Bálterem hallgatói">
+          <span className="castle-music-mini-listeners" title="Bálterem hallgatói" aria-label={activeCount + " hallgató"}>
             <Radio size={13} /> {activeCount}
           </span>
-          <button type="button" className="castle-music-mini-queue" onClick={() => setMusicDialog("queue")} aria-label="Lejátszási lista megnyitása">
-            LISTA <b>{queue.length}</b>
+
+          <div className="castle-music-volume-control" title={"Saját hangerő: " + Math.round(musicVolume * 100) + "%"}>
+            <button
+              type="button"
+              className="castle-music-volume-toggle"
+              onClick={toggleMusicMute}
+              aria-label={musicVolume === 0 ? "Hang bekapcsolása" : "Némítás"}
+              aria-pressed={musicVolume === 0}
+            >
+              {musicVolume === 0 ? <VolumeX size={15} /> : musicVolume < 0.5 ? <Volume1 size={15} /> : <Volume2 size={15} />}
+            </button>
+            <input
+              className="castle-music-volume-slider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={musicVolume}
+              onChange={(event) => changeMusicVolume(Number(event.target.value))}
+              aria-label="Zene saját hangereje"
+            />
+          </div>
+
+          <button
+            type="button"
+            className="castle-music-mini-queue"
+            onClick={() => setMusicDialog("queue")}
+            aria-label={"Lejátszási lista megnyitása, " + queue.length + " várakozó szám"}
+            title="Lejátszási lista"
+          >
+            <ListMusic size={17} />
+            <b>{queue.length}</b>
           </button>
-          <button type="button" className="castle-music-mini-submit" onClick={() => setMusicDialog("submit")}>
-            <Link2 size={14} /> ZENE BEKÜLDÉSE
+          <button
+            type="button"
+            className="castle-music-mini-submit"
+            onClick={() => setMusicDialog("submit")}
+            aria-label="Zene beküldése"
+            title="Zene beküldése"
+          >
+            <Plus size={18} />
           </button>
         </div>
       </div>
@@ -727,13 +777,6 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
                     ))}
                   </div>
                 )}
-
-                <div className="castle-music-modal-volume">
-                  <label htmlFor="castle-music-volume"><Volume2 size={14} /> SAJÁT HANGERŐ</label>
-                  <input id="castle-music-volume" type="range" min="0" max="1" step="0.05" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.target.value))} />
-                  <b>{Math.round(musicVolume * 100)}%</b>
-                  {!audioEnabled ? <small>Kapcsold be a HANG gombot a közös zene hallgatásához.</small> : null}
-                </div>
 
                 {references.length > 0 ? (
                   <div className="castle-music-modal-references">
