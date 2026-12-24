@@ -144,7 +144,7 @@ function expectedPosition(startedAt?: string | null, serverOffsetMs = 0) {
 function sourceLabel(source: TrackSource) {
   if (source === "youtube") return "YOUTUBE";
   if (source === "soundcloud") return "SOUNDCLOUD";
-  if (source === "spotify") return "SPOTIFY / AJÁNLÁS";
+  if (source === "spotify") return "KÜLSŐ AJÁNLÁS";
   return "KÖZVETLEN MP3";
 }
 
@@ -157,7 +157,7 @@ function formatTime(seconds: number) {
 function detectHint(value: string) {
   try {
     const host = new URL(value).hostname.toLowerCase();
-    if (host.includes("spotify")) return "Spotify-linket ajánlásként mentünk el. Nem indul el közös automatikus lejátszásban.";
+    if (host.includes("spotify")) return "Ez a hivatkozás külső zenejavaslatként kerül a listába.";
     if (host.includes("youtube") || host.includes("youtu.be")) return "YouTube-videóként kerül a közös lejátszási sorba.";
     if (host.includes("soundcloud")) return "SoundCloud-számként kerül a közös lejátszási sorba.";
     if (value.toLowerCase().split("?")[0].endsWith(".mp3")) return "Közvetlen MP3-hivatkozásként kerül a közös sorba.";
@@ -498,7 +498,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       setUrlInput("");
       setTitleInput("");
       const message = result.result?.referenceOnly
-        ? "A Spotify-link ajánlásként bekerült. A közös műsorba YouTube, SoundCloud vagy MP3 kerülhet."
+        ? "A hivatkozás külső zenejavaslatként bekerült. A közös műsorba YouTube, SoundCloud vagy MP3 kerülhet."
         : "A zenéd bekerült a közös várólistába.";
       onNotice(message, "success");
       await refresh();
@@ -559,8 +559,17 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
 
         <div className="castle-music-mini-track">
           <small>MOST SZÓL</small>
-          <strong title={currentTrack?.title || "Még nincs zene"}>{currentTrack?.title || "Még nincs zene a Bálteremben"}</strong>
-          <span>{currentTrack ? sourceLabel(currentTrack.source) + " · " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
+          <div
+            className="castle-music-marquee"
+            title={currentTrack ? currentTrack.title + " · " + currentTrack.submitted_name : "Még nincs zene"}
+            aria-label={currentTrack ? currentTrack.title + " · " + currentTrack.submitted_name : "Még nincs zene"}
+          >
+            <div className={currentTrack ? "castle-music-marquee-track is-moving" : "castle-music-marquee-track"}>
+              <span>{currentTrack ? currentTrack.title + " · " + currentTrack.submitted_name : "Még nincs zene a Bálteremben"}</span>
+              {currentTrack ? <span aria-hidden="true">{currentTrack.title + " · " + currentTrack.submitted_name}</span> : null}
+            </div>
+          </div>
+          <span>{currentTrack ? sourceLabel(currentTrack.source) : "Küldd be az első számot."}</span>
         </div>
 
         <div className="castle-music-mini-next">
@@ -642,7 +651,6 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
 
             {musicDialog === "submit" ? (
               <form className="castle-music-modal-form" onSubmit={submitTrack}>
-                <p>A linkedet külön ablakban is kimásolhatod. Amíg ez az ablak nyitva van, a Bálterem és a beírt szöveg a helyén marad.</p>
                 <label htmlFor="castle-music-url">ZENE LINKJE</label>
                 <input
                   id="castle-music-url"
@@ -656,7 +664,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
                   required
                   maxLength={2048}
                 />
-                {hint ? <small>{hint}</small> : <small>YouTube, SoundCloud vagy közvetlen MP3. Spotify-link ajánlásként menthető.</small>}
+                {hint ? <small>{hint}</small> : <small>YouTube, SoundCloud vagy közvetlen MP3-hivatkozás.</small>}
                 <label htmlFor="castle-music-title">CÍM / ELŐADÓ (OPCIONÁLIS)</label>
                 <input
                   id="castle-music-title"
@@ -729,7 +737,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
 
                 {references.length > 0 ? (
                   <div className="castle-music-modal-references">
-                    <small>SPOTIFY-AJÁNLÁSOK · NEM RÉSZE A KÖZÖS LEJÁTSZÁSNAK</small>
+                    <small>KÜLSŐ ZENEJAVASLATOK · NEM RÉSZE A KÖZÖS LEJÁTSZÁSNAK</small>
                     {references.map((track) => (
                       <a key={track.id} href={track.url} target="_blank" rel="noopener noreferrer">
                         <span><strong>{track.title}</strong><small>Ajánlotta: {track.submitted_name}</small></span>
