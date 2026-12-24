@@ -67,7 +67,10 @@ function detectProvider(raw: unknown):
 
   if (cleanPath.toLowerCase().endsWith(".mp3")) {
     const normalized = parsed.toString();
-    return { provider: "mp3", url: normalized, normalizedUrl: normalized, title: decodeURIComponent(cleanPath.split("/").pop() || "MP3-szám").slice(0, 120), status: "queued" };
+    const encodedName = cleanPath.split("/").pop() || "MP3-szám";
+    let title = encodedName;
+    try { title = decodeURIComponent(encodedName); } catch { /* keep the original safe filename */ }
+    return { provider: "mp3", url: normalized, normalizedUrl: normalized, title: title.slice(0, 120), status: "queued" };
   }
 
   return null;
@@ -134,7 +137,10 @@ async function getSnapshot(userId: string) {
   const skipVoteRows = skipResult.data || [];
   const hasVotedToSkip = skipVoteRows.some((vote: { user_id: string }) => vote.user_id === userId);
 
-  const currentTrack = tracks.find((track) => track.id === currentTrackId) || null;
+  const rawCurrentTrack = tracks.find((track) => track.id === currentTrackId) || null;
+  const currentTrack = rawCurrentTrack
+    ? { ...rawCurrentTrack, started_at: stateResult.data?.started_at || null }
+    : null;
   const queue = tracks
     .filter((track) => track.status === "queued")
     .map((track) => ({
