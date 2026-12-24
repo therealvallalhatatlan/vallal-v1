@@ -6479,14 +6479,15 @@ body:has(.castle-app) {
 }
 
 
-/* Desktop: keep the chat docked on the right, clear of the room navigation. */
+/* Desktop: let the communication panel use almost the full available height. */
 @media (min-width: 981px) {
   .castle-chat-drawer.castle-communication-drawer {
-    top: 238px;
+    top: clamp(150px, 18vh, 205px);
     right: 20px;
-    bottom: 96px;
+    bottom: 22px;
     left: auto;
-    width: min(490px, calc(100vw - 40px));
+    width: min(560px, calc(100vw - 40px));
+    min-height: 0;
     max-height: none;
     background: linear-gradient(145deg, rgba(18,17,14,.62), rgba(9,11,10,.56));
     backdrop-filter: blur(28px) saturate(120%);
