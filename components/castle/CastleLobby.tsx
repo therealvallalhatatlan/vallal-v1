@@ -1302,6 +1302,16 @@ export default function CastleLobby() {
 
       const activeRoom = roomRef.current as LiveKitRoom | null;
       if (activeRoom) {
+        // The metadata is signed by the active LiveKit session and is checked
+        // server-side before a user can submit music or vote.
+        let currentMetadata: Record<string, unknown> = {};
+        try {
+          const parsed = JSON.parse(activeRoom.localParticipant.metadata || "{}");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) currentMetadata = parsed;
+        } catch { /* start with a clean metadata object */ }
+        void activeRoom.localParticipant.setMetadata(JSON.stringify({ ...currentMetadata, room: roomKey })).catch((error: unknown) => {
+          console.warn("[castle] Could not update verified room metadata.", error);
+        });
         const { id: _id, ...presencePlayer } = updatedPlayer;
         const packet = new TextEncoder().encode(JSON.stringify({ type: "presence", player: presencePlayer }));
         void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
