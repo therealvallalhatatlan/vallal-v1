@@ -1265,6 +1265,7 @@ export default function CastleLobby() {
   const [atticPassageUnlocked, setAtticPassageUnlocked] = useState(false);
   const currentRoomRef = useRef<RoomKey>("foyer");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatMessagesHydratedRoom, setChatMessagesHydratedRoom] = useState<RoomKey | null>(null);
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
 
@@ -1308,6 +1309,39 @@ export default function CastleLobby() {
   communicationPanelOpenRef.current = chatOpen;
   communicationTabRef.current = communicationTab;
   activeConversationIdRef.current = activeConversation?.id || null;
+
+  useEffect(() => {
+    setChatMessagesHydratedRoom(null);
+    try {
+      const stored = window.localStorage.getItem(`castle:public-chat:v1:${currentRoom}`);
+      const parsed = stored ? JSON.parse(stored) : [];
+      const restored = Array.isArray(parsed) ? parsed.filter((item): item is ChatMessage =>
+        item && typeof item.id === "string" && typeof item.senderId === "string" &&
+        typeof item.name === "string" && typeof item.text === "string" &&
+        Number.isFinite(Number(item.at))
+      ).slice(-40).map((item) => ({
+        id: item.id.slice(0, 100),
+        senderId: item.senderId.slice(0, 120),
+        name: item.name.slice(0, 22),
+        text: item.text.replace(/[\x00-\x1F<>]/g, "").slice(0, 180),
+        at: Number(item.at),
+      })) : [];
+      setMessages(restored);
+    } catch (error) {
+      console.warn("[castle] Could not restore public chat history.", error);
+      setMessages([]);
+    }
+    setChatMessagesHydratedRoom(currentRoom);
+  }, [currentRoom]);
+
+  useEffect(() => {
+    if (chatMessagesHydratedRoom !== currentRoom) return;
+    try {
+      window.localStorage.setItem(`castle:public-chat:v1:${currentRoom}`, JSON.stringify(messages.slice(-40)));
+    } catch (error) {
+      console.warn("[castle] Could not save public chat history.", error);
+    }
+  }, [messages, currentRoom, chatMessagesHydratedRoom]);
 
   useEffect(() => {
     if (!chatOpen || communicationTab !== "chat") return;
