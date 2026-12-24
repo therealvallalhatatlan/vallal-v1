@@ -5748,3 +5748,189 @@ body:has(.castle-app) {
     transform: none;
   }
 }
+
+
+/* Compact radio controls: a focused, self-contained audio player. */
+.castle-music-mini {
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.castle-music-mini-next { display: none !important; }
+.castle-music-mini-track { min-width: 0; }
+.castle-music-mini-track .castle-music-marquee {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.castle-music-mini-track .castle-music-marquee-track {
+  display: block;
+  width: max-content;
+  min-width: max-content;
+  overflow: visible;
+  color: #f0e5d3;
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.castle-music-mini-track .castle-music-marquee-track > span {
+  display: inline-block;
+  padding-right: 46px;
+}
+.castle-music-mini-track .castle-music-marquee-track > span[aria-hidden="true"] { display: inline-block; }
+.castle-music-mini-track .castle-music-marquee-track.is-moving {
+  animation: castle-music-marquee-right 19s linear infinite;
+  will-change: transform;
+}
+@keyframes castle-music-marquee-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+.castle-music-mini-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+}
+.castle-music-volume-control {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid rgba(238,216,184,.13);
+  border-radius: 3px;
+  background: rgba(0,0,0,.2);
+}
+.castle-music-volume-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  color: #c9b99f;
+  background: transparent;
+  cursor: pointer;
+}
+.castle-music-volume-toggle:hover { color: #ffe4ba; }
+.castle-music-volume-slider {
+  display: block;
+  width: 76px;
+  height: 18px;
+  margin: 0;
+  accent-color: #d7b27d;
+  cursor: pointer;
+}
+.castle-music-mini-actions .castle-music-mini-queue,
+.castle-music-mini-actions .castle-music-mini-submit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid rgba(238,216,184,.19);
+  border-radius: 3px;
+  color: #d7c7ae;
+  background: rgba(0,0,0,.18);
+  cursor: pointer;
+}
+.castle-music-mini-actions .castle-music-mini-queue:hover,
+.castle-music-mini-actions .castle-music-mini-submit:hover {
+  border-color: rgba(226,181,115,.56);
+  color: #ffe4ba;
+  background: rgba(226,181,115,.1);
+}
+.castle-music-mini-actions .castle-music-mini-submit {
+  border-color: rgba(226,181,115,.42);
+  color: #f1d8ae;
+  background: rgba(174,123,66,.13);
+}
+.castle-music-mini-actions .castle-music-mini-queue b {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border: 1px solid rgba(18,16,13,.95);
+  border-radius: 10px;
+  color: #201910;
+  background: #d8b27d;
+  font-size: 8px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.castle-music-mini-actions button:focus-visible,
+.castle-music-volume-slider:focus-visible {
+  outline: 2px solid rgba(226,181,115,.8);
+  outline-offset: 3px;
+}
+
+@media (max-width: 980px) {
+  .castle-music-mini {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 10px;
+    padding: 7px 0 2px;
+  }
+  .castle-music-mini-brand { display: none; }
+  .castle-music-mini-track { min-width: 0; }
+  .castle-music-mini-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+  .castle-music-volume-control { flex: 0 0 auto; }
+}
+@media (max-width: 560px) {
+  .castle-music-mini {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .castle-music-mini-track { width: 100%; }
+  .castle-music-mini-track small { font-size: 7px; }
+  .castle-music-mini-track .castle-music-marquee-track { font-size: 9px; }
+  .castle-music-mini-actions {
+    grid-column: 1;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 7px;
+  }
+  .castle-music-volume-control {
+    flex: 1 1 auto;
+    max-width: 170px;
+    justify-content: flex-start;
+  }
+  .castle-music-volume-slider {
+    width: clamp(58px, 22vw, 92px);
+    flex: 1 1 auto;
+  }
+  .castle-music-mini-actions .castle-music-mini-queue,
+  .castle-music-mini-actions .castle-music-mini-submit {
+    flex: 0 0 34px;
+  }
+}
+@media (max-width: 380px) {
+  .castle-music-mini-actions { gap: 5px; }
+  .castle-music-volume-control { padding-inline: 5px; }
+  .castle-music-volume-slider { width: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .castle-music-mini-track .castle-music-marquee-track.is-moving {
+    animation: none;
+    transform: none;
+  }
+}
