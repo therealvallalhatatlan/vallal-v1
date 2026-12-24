@@ -460,24 +460,27 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
 
   useEffect(() => {
     const syncTimer = window.setInterval(() => {
-      if (!currentTrack || !audioEnabled) return;
+      // Without a server start timestamp, expectedPosition() falls back to zero.
+      // Seeking to that fallback on every sync tick makes a healthy track restart.
+      if (!currentTrack?.started_at || !Number.isFinite(Date.parse(currentTrack.started_at)) || !audioEnabled) return;
       const expected = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
       if (currentTrack.source === "youtube" && youtubePlayerRef.current?.getCurrentTime) {
-        const actual = youtubePlayerRef.current.getCurrentTime();
-        if (Number.isFinite(actual) && Math.abs(actual - expected) > 3) {
-          youtubePlayerRef.current.seekTo(expected, true);
-          youtubePlayerRef.current.playVideo();
+        const player = youtubePlayerRef.current;
+        // Never wake a paused/autoplay-blocked player just to correct its position.
+        if (player.getPlayerState?.() !== 1) return;
+        const actual = player.getCurrentTime();
+        if (Number.isFinite(actual) && actual > 0 && Math.abs(actual - expected) > 3) {
+          player.seekTo(expected, true);
         }
       } else if (currentTrack.source === "soundcloud" && soundCloudWidgetRef.current?.getPosition) {
         soundCloudWidgetRef.current.getPosition((actualMs: number) => {
-          if (Number.isFinite(actualMs) && Math.abs(actualMs / 1000 - expected) > 3) {
+          if (Number.isFinite(actualMs) && actualMs > 0 && Math.abs(actualMs / 1000 - expected) > 3) {
             soundCloudWidgetRef.current?.seekTo(expected * 1000);
-            soundCloudWidgetRef.current?.play();
           }
         });
       } else if (currentTrack.source === "mp3" && directAudioRef.current) {
         const audio = directAudioRef.current;
-        if (audio.readyState >= 1 && Math.abs(audio.currentTime - expected) > 3) {
+        if (!audio.paused && audio.readyState >= 1 && audio.currentTime > 0 && Math.abs(audio.currentTime - expected) > 3) {
           try { audio.currentTime = expected; } catch { /* stream does not support seeking */ }
         }
       }
