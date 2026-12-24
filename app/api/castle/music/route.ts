@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromToken, parseBearerToken } from "@/lib/auth";
+import { getUserFromToken, isAdminEmail, parseBearerToken } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { RoomServiceClient } from "livekit-server-sdk";
 
@@ -247,7 +247,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const snapshot = await getSnapshot(user.id);
-    return NextResponse.json({ snapshot }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    return NextResponse.json({ snapshot, isAdmin: isAdminEmail(user.email) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("[castle-music] snapshot failed", error);
     return jsonError("A zenei lista most nem érhető el. Próbáld újra.", 503);
@@ -269,6 +269,32 @@ export async function POST(request: NextRequest) {
   const action = typeof body?.action === "string" ? body.action : "";
   const supabase = supabaseAdmin();
   const sessionId = body?.sessionId;
+
+  // This action is authorized by the server-side ADMIN_EMAILS allowlist.
+  // It intentionally bypasses listener quorum and room-presence checks.
+  if (action === "admin_skip") {
+    if (!isAdminEmail(user.email)) {
+      return jsonError("Ehhez a művelethez admin jogosultság szükséges.", 403);
+    }
+    const trackId = typeof body?.trackId === "string" ? body.trackId : "";
+    if (!SESSION_ID_PATTERN.test(trackId)) return jsonError("Érvénytelen szám.", 400);
+
+    const { data, error } = await supabase.rpc("castle_music_admin_skip_track", {
+      p_track_id: trackId,
+    });
+    if (error) {
+      console.error("[castle-music] admin skip failed", error);
+      return jsonError("Az admin átugrás most nem sikerült.", 503);
+    }
+
+    try {
+      const snapshot = await getSnapshot(user.id);
+      return NextResponse.json({ ok: true, result: data, snapshot }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+    } catch (snapshotError) {
+      console.error("[castle-music] admin skip snapshot failed", snapshotError);
+      return NextResponse.json({ ok: true, result: data }, { headers: { "Cache-Control": "no-store" } });
+    }
+  }
 
   if (action === "heartbeat") {
     if (!isSessionId(sessionId)) return jsonError("Érvénytelen munkamenet.", 400);
