@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDown,
   ArrowUp,
@@ -198,6 +199,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
   const [needsPlayClick, setNeedsPlayClick] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
+  const [musicDialog, setMusicDialog] = useState<"submit" | "queue" | null>(null);
   const youtubePlayerRef = useRef<any>(null);
   const soundCloudWidgetRef = useRef<any>(null);
   const directAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -538,159 +540,212 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
 
   const hint = useMemo(() => detectHint(urlInput), [urlInput]);
 
+  useEffect(() => {
+    if (!musicDialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMusicDialog(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [musicDialog]);
+
   return (
-    <section className="castle-music-room" aria-label="Bálterem közösségi zenegép">
-      <div className="castle-music-heading">
-        <div>
-          <span className="castle-music-kicker"><Radio size={13} /> CASTLE RADIO / NODE 01</span>
-          <h2>Közös zenegép</h2>
-          <p>Vendégek hozzák a zenét. A közösség rendezi a sorrendet.</p>
+    <section className="castle-music-room" aria-label="Bálterem közös zenegép">
+      <div className="castle-music-mini">
+        <div className="castle-music-mini-brand">
+          <span className={currentTrack ? "castle-music-mini-pulse active" : "castle-music-mini-pulse"} />
+          <span>CASTLE RADIO</span>
         </div>
-        <div className="castle-music-live">
-          <i />
-          <span>{loading ? "KAPCSOLÓDÁS" : pageError ? "KAPCSOLATI HIBA" : "BÁLTEREM / LIVE"}</span>
-          <b>{activeCount}</b>
+
+        <div className="castle-music-mini-track">
+          <small>MOST SZÓL</small>
+          <strong title={currentTrack?.title || "Még nincs zene"}>{currentTrack?.title || "Még nincs zene a Bálteremben"}</strong>
+          <span>{currentTrack ? sourceLabel(currentTrack.source) + " · " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
+        </div>
+
+        <div className="castle-music-mini-next">
+          <small>KÖVETKEZIK</small>
+          <strong title={queue[0]?.title || "Még nincs következő szám"}>{queue[0]?.title || "Még nincs a várólistán"}</strong>
+          <span>{queue[0] ? "#1 · " + queue[0].submitted_name : "A közösség választja a következőt."}</span>
+        </div>
+
+        <div className="castle-music-mini-actions">
+          <span className="castle-music-mini-listeners" title="Bálterem hallgatói">
+            <Radio size={13} /> {activeCount}
+          </span>
+          <button type="button" className="castle-music-mini-queue" onClick={() => setMusicDialog("queue")} aria-label="Lejátszási lista megnyitása">
+            LISTA <b>{queue.length}</b>
+          </button>
+          <button type="button" className="castle-music-mini-submit" onClick={() => setMusicDialog("submit")}>
+            <Link2 size={14} /> ZENE BEKÜLDÉSE
+          </button>
         </div>
       </div>
 
-      {pageError ? <div className="castle-music-error">{pageError}</div> : null}
+      {pageError ? <div className="castle-music-mini-error" role="status">{pageError}</div> : null}
+      {needsPlayClick && audioEnabled ? (
+        <button
+          className="castle-music-mini-resume"
+          type="button"
+          onClick={() => {
+            setNeedsPlayClick(false);
+            if (currentTrack?.source === "youtube") youtubePlayerRef.current?.playVideo?.();
+            if (currentTrack?.source === "soundcloud") soundCloudWidgetRef.current?.play?.();
+            if (currentTrack?.source === "mp3" && directAudioRef.current) {
+              void directAudioRef.current.play().catch(() => setNeedsPlayClick(true));
+            }
+          }}
+        >
+          <Volume2 size={13} /> HANG INDÍTÁSA
+        </button>
+      ) : null}
 
-      <div className="castle-music-layout">
-        <div className="castle-music-main">
-          <div className="castle-music-now">
-            <div className="castle-music-section-label"><Music2 size={14} /> MOST SZÓL</div>
-            {currentTrack ? (
-              <>
-                <div className="castle-music-track-title">
-                  <div>
-                    <strong>{currentTrack.title}</strong>
-                    <span>{sourceLabel(currentTrack.source)} · beküldte {currentTrack.submitted_name}</span>
-                  </div>
-                  <span className="castle-music-playing-dot"><i /> LEJÁTSZÁS</span>
+      <div className="castle-music-engine" aria-hidden="true">
+        {currentTrack?.source === "youtube" ? (
+          <div className="castle-music-youtube-host" id={"castle-youtube-" + currentTrack.id.replace(/-/g, "")} />
+        ) : currentTrack?.source === "soundcloud" ? (
+          <iframe
+            key={currentTrack.id}
+            ref={soundCloudFrameRef}
+            title="SoundCloud közös lejátszó"
+            src={"https://w.soundcloud.com/player/?url=" + encodeURIComponent(currentTrack.url) + "&auto_play=false&hide_related=true&show_comments=false&show_user=true&visual=false&show_reposts=false"}
+            allow="autoplay"
+            loading="eager"
+          />
+        ) : currentTrack?.source === "mp3" ? (
+          <audio ref={directAudioRef} src={currentTrack.url} preload="auto" />
+        ) : null}
+      </div>
+
+      {musicDialog ? createPortal(
+        <div
+          className="castle-music-modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setMusicDialog(null);
+          }}
+        >
+          <section
+            className="castle-music-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="castle-music-modal-title"
+          >
+            <header className="castle-music-modal-header">
+              <div>
+                <span>CASTLE RADIO / BÁLTEREM</span>
+                <h2 id="castle-music-modal-title">
+                  {musicDialog === "submit" ? "Dobj be egy számot." : "Közös lejátszási lista"}
+                </h2>
+              </div>
+              <button type="button" onClick={() => setMusicDialog(null)} aria-label="Ablak bezárása">×</button>
+            </header>
+
+            {musicDialog === "submit" ? (
+              <form className="castle-music-modal-form" onSubmit={submitTrack}>
+                <p>A linkedet külön ablakban is kimásolhatod. Amíg ez az ablak nyitva van, a Bálterem és a beírt szöveg a helyén marad.</p>
+                <label htmlFor="castle-music-url">ZENE LINKJE</label>
+                <input
+                  id="castle-music-url"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="url"
+                  autoFocus
+                  placeholder="https://youtube.com/..."
+                  value={urlInput}
+                  onChange={(event) => setUrlInput(event.target.value)}
+                  required
+                  maxLength={2048}
+                />
+                {hint ? <small>{hint}</small> : <small>YouTube, SoundCloud vagy közvetlen MP3. Spotify-link ajánlásként menthető.</small>}
+                <label htmlFor="castle-music-title">CÍM / ELŐADÓ (OPCIONÁLIS)</label>
+                <input
+                  id="castle-music-title"
+                  type="text"
+                  placeholder="Előadó – szám címe"
+                  value={titleInput}
+                  onChange={(event) => setTitleInput(event.target.value)}
+                  maxLength={120}
+                />
+                <div className="castle-music-modal-note">
+                  Egy vendégnek egyszerre legfeljebb három várakozó száma lehet. A beküldött zene automatikusan bekerül a közös sorba.
                 </div>
-
-                <div className={"castle-music-player-frame " + (currentTrack.source === "youtube" ? "youtube" : currentTrack.source === "soundcloud" ? "soundcloud" : "audio")}>
-                  {currentTrack.source === "youtube" ? (
-                    <div className="castle-music-youtube-host" id={"castle-youtube-" + currentTrack.id.replace(/-/g, "")} />
-                  ) : currentTrack.source === "soundcloud" ? (
-                    <iframe
-                      key={currentTrack.id}
-                      ref={soundCloudFrameRef}
-                      title="SoundCloud közös lejátszó"
-                      src={"https://w.soundcloud.com/player/?url=" + encodeURIComponent(currentTrack.url) + "&auto_play=false&hide_related=true&show_comments=false&show_user=true&visual=false&show_reposts=false"}
-                      allow="autoplay"
-                      loading="lazy"
-                    />
-                  ) : currentTrack.source === "mp3" ? (
-                    <>
-                      <audio ref={directAudioRef} src={currentTrack.url} preload="auto" />
-                      <div className="castle-music-mp3-visual">
-                        <Music2 size={34} />
-                        <span>KÖZVETLEN MP3 / SZINKRONIZÁLT LEJÁTSZÁS</span>
-                      </div>
-                    </>
+                <footer>
+                  <button type="button" className="secondary" onClick={() => setMusicDialog(null)}>MÉGSE</button>
+                  <button type="submit" disabled={submitting || !sessionId || !presenceReady || !urlInput.trim()}>
+                    <Link2 size={15} /> {submitting ? "BEKÜLDÉS..." : "BEKÜLDÉS A LISTÁBA"}
+                  </button>
+                </footer>
+              </form>
+            ) : (
+              <div className="castle-music-modal-queue">
+                <div className="castle-music-modal-current">
+                  <small>MOST SZÓL</small>
+                  <strong>{currentTrack?.title || "Még nincs zene a Bálteremben"}</strong>
+                  <span>{currentTrack ? "Beküldte: " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
+                  {currentTrack ? (
+                    <div className="castle-music-modal-skip">
+                      <span>{snapshot?.skipVotes || 0} / {skipRequired} átugrási szavazat · {activeCount} jelenlévő</span>
+                      <button type="button" onClick={() => void voteToSkip()} disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}>
+                        <SkipForward size={14} /> {snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}
+                      </button>
+                    </div>
                   ) : null}
                 </div>
 
-                {needsPlayClick && audioEnabled ? (
-                  <button
-                    className="castle-music-resume"
-                    type="button"
-                    onClick={() => {
-                      setNeedsPlayClick(false);
-                      if (currentTrack.source === "youtube") youtubePlayerRef.current?.playVideo?.();
-                      if (currentTrack.source === "soundcloud") soundCloudWidgetRef.current?.play?.();
-                      if (currentTrack.source === "mp3" && directAudioRef.current) void directAudioRef.current.play().catch(() => setNeedsPlayClick(true));
-                    }}
-                  >
-                    <Volume2 size={15} /> LEJÁTSZÁS INDÍTÁSA
-                  </button>
-                ) : null}
-                {playerError ? <div className="castle-music-error">{playerError}</div> : null}
-
-                <div className="castle-music-controls">
-                  <div className="castle-music-skip-copy">
-                    <strong>Átugrás közös szavazással</strong>
-                    <span>{snapshot?.skipVotes || 0} / {skipRequired} szükséges szavazat · {activeCount} jelenlévő</span>
-                  </div>
-                  <button type="button" onClick={() => void voteToSkip()} disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}>
-                    <SkipForward size={15} />
-                    {snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}
-                  </button>
+                <div className="castle-music-modal-list-heading">
+                  <span>KÖVETKEZIK</span><b>{queue.length} szám</b>
                 </div>
-              </>
-            ) : (
-              <div className="castle-music-empty-current">
-                <Music2 size={25} />
-                <strong>Még nincs zene a Bálteremben.</strong>
-                <span>Küldd be az első számot, és elindul a közös adás.</span>
-              </div>
-            )}
-          </div>
-
-          <div className="castle-music-volume">
-            <label htmlFor="castle-music-volume"><Volume2 size={14} /> SAJÁT HANGERŐ</label>
-            <input id="castle-music-volume" type="range" min="0" max="1" step="0.05" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.target.value))} />
-            <strong>{Math.round(musicVolume * 100)}%</strong>
-            {!audioEnabled ? <span>Kapcsold be a HANG gombot a közös zene hallgatásához.</span> : null}
-            {!presenceReady ? <span>A Bálterem-kapcsolat ellenőrzése folyamatban van.</span> : null}
-          </div>
-        </div>
-
-        <div className="castle-music-side">
-          <div className="castle-music-queue">
-            <div className="castle-music-section-label"><Link2 size={14} /> KÖVETKEZIK <span>{queue.length}</span></div>
-            {queue.length === 0 ? (
-              <div className="castle-music-queue-empty">A várólista üres. Legyen valaki az első.</div>
-            ) : (
-              <div className="castle-music-queue-list">
-                {queue.map((track, index) => (
-                  <div className="castle-music-queue-row" key={track.id}>
-                    <span className="castle-music-position">{String(index + 1).padStart(2, "0")}</span>
-                    <div className="castle-music-queue-title">
-                      <strong>{track.title}</strong>
-                      <small>{sourceLabel(track.source)} · {track.submitted_name}</small>
-                    </div>
-                    <div className="castle-music-voting">
-                      <button type="button" aria-label="Fel szavazat" aria-pressed={track.my_vote === 1} className={track.my_vote === 1 ? "active" : ""} onClick={() => void vote(track, 1)} disabled={votingTrackId !== "" && votingTrackId !== track.id || Boolean(votingTrackId)}>
-                        <ArrowUp size={14} />
-                      </button>
-                      <b>{track.vote_score || 0}</b>
-                      <button type="button" aria-label="Le szavazat" aria-pressed={track.my_vote === -1} className={track.my_vote === -1 ? "active" : ""} onClick={() => void vote(track, -1)} disabled={Boolean(votingTrackId)}>
-                        <ArrowDown size={14} />
-                      </button>
-                    </div>
+                {queue.length === 0 ? (
+                  <div className="castle-music-modal-empty">A várólista üres. Legyen valaki az első.</div>
+                ) : (
+                  <div className="castle-music-modal-list">
+                    {queue.map((track, index) => (
+                      <div className="castle-music-modal-row" key={track.id}>
+                        <span className="position">{String(index + 1).padStart(2, "0")}</span>
+                        <div className="track">
+                          <strong>{track.title}</strong>
+                          <small>{sourceLabel(track.source)} · {track.submitted_name}</small>
+                        </div>
+                        <div className="votes">
+                          <button type="button" aria-label="Fel szavazat" aria-pressed={track.my_vote === 1} className={track.my_vote === 1 ? "active" : ""} onClick={() => void vote(track, 1)} disabled={Boolean(votingTrackId)}>
+                            <ArrowUp size={14} />
+                          </button>
+                          <b>{track.vote_score || 0}</b>
+                          <button type="button" aria-label="Le szavazat" aria-pressed={track.my_vote === -1} className={track.my_vote === -1 ? "active" : ""} onClick={() => void vote(track, -1)} disabled={Boolean(votingTrackId)}>
+                            <ArrowDown size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
+
+                <div className="castle-music-modal-volume">
+                  <label htmlFor="castle-music-volume"><Volume2 size={14} /> SAJÁT HANGERŐ</label>
+                  <input id="castle-music-volume" type="range" min="0" max="1" step="0.05" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.target.value))} />
+                  <b>{Math.round(musicVolume * 100)}%</b>
+                  {!audioEnabled ? <small>Kapcsold be a HANG gombot a közös zene hallgatásához.</small> : null}
+                </div>
+
+                {references.length > 0 ? (
+                  <div className="castle-music-modal-references">
+                    <small>SPOTIFY-AJÁNLÁSOK · NEM RÉSZE A KÖZÖS LEJÁTSZÁSNAK</small>
+                    {references.map((track) => (
+                      <a key={track.id} href={track.url} target="_blank" rel="noopener noreferrer">
+                        <span><strong>{track.title}</strong><small>Ajánlotta: {track.submitted_name}</small></span>
+                        <ExternalLink size={14} />
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+
+                {playerError ? <div className="castle-music-modal-error">{playerError}</div> : null}
+                {pageError ? <div className="castle-music-modal-error">{pageError}</div> : null}
               </div>
             )}
-          </div>
-
-          <form className="castle-music-submit" onSubmit={submitTrack}>
-            <div className="castle-music-section-label"><Music2 size={14} /> ZENE BEKÜLDÉSE</div>
-            <label htmlFor="castle-music-url">ZENE LINKJE</label>
-            <input id="castle-music-url" type="url" inputMode="url" autoComplete="url" placeholder="https://..." value={urlInput} onChange={(event) => setUrlInput(event.target.value)} required maxLength={2048} />
-            {hint ? <small>{hint}</small> : <small>YouTube, SoundCloud vagy közvetlen MP3. Spotify-link ajánlásként menthető.</small>}
-            <label htmlFor="castle-music-title">CÍM / ELŐADÓ (OPCIONÁLIS)</label>
-            <input id="castle-music-title" type="text" placeholder="Előadó – szám címe" value={titleInput} onChange={(event) => setTitleInput(event.target.value)} maxLength={120} />
-            <button type="submit" disabled={submitting || !sessionId || !presenceReady || !urlInput.trim()}>
-              <Link2 size={15} /> {submitting ? "BEKÜLDÉS..." : "BEKÜLDÉS A LISTÁBA"}
-            </button>
-            <p>Automatikusan bekerül a sorba. Egy vendégnek egyszerre legfeljebb három várakozó száma lehet.</p>
-          </form>
-        </div>
-      </div>
-
-      {references.length > 0 ? (
-        <div className="castle-music-references">
-          <div className="castle-music-section-label">SPOTIFY-AJÁNLÁSOK <span>· NEM RÉSZE A KÖZÖS LEJÁTSZÁSNAK</span></div>
-          {references.map((track) => (
-            <a key={track.id} href={track.url} target="_blank" rel="noopener noreferrer">
-              <span><strong>{track.title}</strong><small>Ajánlotta: {track.submitted_name}</small></span>
-              <ExternalLink size={14} />
-            </a>
-          ))}
-        </div>
+          </section>
+        </div>,
+        document.body
       ) : null}
     </section>
   );

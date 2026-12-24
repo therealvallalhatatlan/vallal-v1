@@ -2397,12 +2397,11 @@ export default function CastleLobby() {
                   </button>
                 ))}
               </nav>
-
             </div>
+            {currentRoom === "ballroom" ? (
+              <CastleMusicRoom nickname={nickname} audioEnabled={audioEnabled} onNotice={pushNotice} />
+            ) : null}
           </div>
-          {currentRoom === "ballroom" ? (
-            <CastleMusicRoom nickname={nickname} audioEnabled={audioEnabled} onNotice={pushNotice} />
-          ) : null}
           {arrivalMessage ? (
             <div className="castle-arrival-status" role="status" aria-live="polite">
               <span key={arrivalMessage}>{arrivalMessage}</span>
