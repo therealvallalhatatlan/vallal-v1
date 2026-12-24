@@ -574,14 +574,14 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
             aria-label={currentTrack?.title || "Még nincs zene"}
           >
             <div className={currentTrack ? "castle-music-marquee-track is-moving" : "castle-music-marquee-track"}>
-              <span>{currentTrack?.title || "Még nincs zene a Bálteremben"}</span>
+              <span>{currentTrack?.title || "Még nincs zene a jukeboxban"}</span>
             </div>
           </div>
           <span>{currentTrack ? sourceLabel(currentTrack.source) + " · beküldte: " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
         </div>
 
         <div className="castle-music-mini-actions">
-          <span className="castle-music-mini-listeners" title="Bálterem hallgatói" aria-label={activeCount + " hallgató"}>
+          <span className="castle-music-mini-listeners" title="Kastély hallgatói" aria-label={activeCount + " hallgató"}>
             <Radio size={13} /> {activeCount}
           </span>
 
@@ -745,7 +745,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
               <div className="castle-music-modal-queue">
                 <div className="castle-music-modal-current">
                   <small>MOST SZÓL</small>
-                  <strong>{currentTrack?.title || "Még nincs zene a Bálteremben"}</strong>
+                  <strong>{currentTrack?.title || "Még nincs zene a jukeboxban"}</strong>
                   <span>{currentTrack ? "Beküldte: " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
                   {currentTrack ? (
                     <div className="castle-music-modal-skip">

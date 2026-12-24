@@ -2537,7 +2537,7 @@ export default function CastleLobby() {
                 ))}
               </nav>
             </div>
-            {currentRoom === "ballroom" ? (
+            {currentRoom === "ballroom" || currentRoom === "attic" || currentRoom === "roof-terrace" ? (
               <CastleMusicRoom
                 nickname={nickname}
                 audioEnabled={audioEnabled}
