@@ -587,7 +587,6 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
             title={audioEnabled ? "Hang BE · kikapcsolás" : "Kapcsold be a hangot a közös zene hallgatásához"}
           >
             {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-            {!audioEnabled ? <span>HANG BE</span> : null}
           </button>
 
           <button
