@@ -135,7 +135,13 @@ async function getSnapshot(userId: string) {
   const listenerCount = listenerIds.size;
   const requiredSkipVotes = Math.max(1, Math.floor(Math.max(listenerCount, 1) / 2) + 1);
   const skipVoteRows = skipResult.data || [];
-  const hasVotedToSkip = skipVoteRows.some((vote: { user_id: string }) => vote.user_id === userId);
+  const activeSkipVoters = new Set(
+    skipVoteRows
+      .map((vote: { user_id: string }) => vote.user_id)
+      .filter((voterId: string) => listenerIds.has(voterId)),
+  );
+  const skipVotes = activeSkipVoters.size;
+  const hasVotedToSkip = activeSkipVoters.has(userId);
 
   const rawCurrentTrack = tracks.find((track) => track.id === currentTrackId) || null;
   const currentTrack = rawCurrentTrack
@@ -160,7 +166,7 @@ async function getSnapshot(userId: string) {
     queue,
     references,
     listenerCount,
-    skipVotes: skipVoteRows.length,
+    skipVotes,
     requiredSkipVotes,
     hasVotedToSkip,
     serverNow: new Date().toISOString(),
@@ -326,6 +332,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       if (String(error.message || "").includes("NOT_IN_BALLROOM")) return jsonError("A szavazathoz maradj a Bálteremben.", 409);
       if (String(error.message || "").includes("TRACK_NOT_PLAYING")) return jsonError("Ez a szám már nem szól.", 409);
+      if (String(error.message || "").includes("TRACK_NOT_FINISHED")) return jsonError("A szám még nem ért véget.", 409);
       console.error("[castle-music] skip vote failed", error);
       return jsonError("Az átugrási szavazatot most nem sikerült leadni.", 503);
     }
