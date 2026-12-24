@@ -959,11 +959,12 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
       const labelBackground = this.add.graphics();
       const label = this.add.text(0, -44, player.name.slice(0, 18), {
-        fontFamily: "Arial, sans-serif",
-        fontSize: "11px",
-        fontStyle: "bold",
-        color: isLocal ? "#ffe0aa" : "#f2eee5",
-        padding: { x: 9, y: 5 },
+        fontFamily: "Georgia, serif",
+        fontSize: "12px",
+        fontStyle: "normal",
+        letterSpacing: 0.15,
+        color: isLocal ? "#f0d7b0" : "#e8e2d7",
+        padding: { x: 8, y: 4 },
       }).setOrigin(0.5);
       const statusBadge = this.add.text(0, -67, "", {
         fontFamily: "Georgia, serif",
@@ -972,11 +973,11 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         letterSpacing: 0.25,
         padding: { x: 7, y: 3 },
       }).setOrigin(0.5);
-      const audioBadge = this.add.graphics();
+      const audioBadge = isLocal ? this.add.graphics() : null;
       container.add(labelBackground);
       container.add(label);
       container.add(statusBadge);
-      container.add(audioBadge);
+      if (audioBadge) container.add(audioBadge);
       container.setData("nameLabel", label);
       container.setData("nameLabelBackground", labelBackground);
       container.setData("statusBadge", statusBadge);
@@ -984,7 +985,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       container.setData("avatarFallback", fallback);
       this.updateAvatarNameLabel(container, player.name, isLocal);
       this.updateAvatarStatusBadge(container, player.status);
-      this.updateAvatarAudioBadge(container, false);
+      if (isLocal) this.updateAvatarAudioBadge(container, false);
 
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
