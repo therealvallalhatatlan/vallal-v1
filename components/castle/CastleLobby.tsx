@@ -10,14 +10,12 @@ import {
   Eye,
   Maximize2,
   Minimize2,
-  AudioLines,
   DoorOpen,
   Info,
   MessageCircle,
   Mic,
   MicOff,
   Send,
-  SlidersHorizontal,
   Trash2,
   UploadCloud,
   UserRound,
@@ -89,6 +87,22 @@ const ROOMS: { id: RoomKey; name: string; subtitle: string; marker: string }[] =
 
 function isRoomKey(value: unknown): value is RoomKey {
   return value === "foyer" || value === "living-room" || value === "kitchen" || value === "ballroom" || value === "attic" || value === "roof-terrace";
+}
+
+function presenceStatusLabel(value: string) {
+  if (value === "Beszélgetnék") return "Beszélgetnék";
+  if (value === "Távol vagyok") return "Nincs gépnél";
+  return "Nézelődik";
+}
+
+function presenceStatusBadge(value: string) {
+  if (value === "Beszélgetnék") {
+    return { text: "● BESZÉLGETNÉK", color: "#f0c781", backgroundColor: "#2b2115" };
+  }
+  if (value === "Távol vagyok") {
+    return { text: "◌ NINCS GÉPNÉL", color: "#b3b8af", backgroundColor: "#1b201d" };
+  }
+  return { text: "◉ NÉZELŐDIK", color: "#c8d0c0", backgroundColor: "#1d241e" };
 }
 
 type SoundZone = {
@@ -210,7 +224,7 @@ function findLiveKitRecipient(room: LiveKitRoom | null, identity: string) {
   return null;
 }
 
-function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMove: (x: number, y: number) => void, onDoor: (room: RoomKey) => void, onPassageOpened: (opened: boolean) => void) {
+function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMove: (x: number, y: number) => void, onDoor: (room: RoomKey) => void, onPassageOpened: (opened: boolean) => void, onOpenPersonalPanel: () => void) {
   return class FoyerScene extends PhaserRuntime.Scene {
     world: any;
     art: any;
@@ -446,6 +460,18 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     }
 
     handlePointerMove(pointer: any) {
+      const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
+      const canvas = (this.game as any)?.canvas as HTMLCanvasElement | undefined;
+      if (canvas) {
+        const worldPoint = this.screenToWorld(pointer.x, pointer.y);
+        const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
+        const avatarY = localPlayer ? localPlayer.y * 620 : -Infinity;
+        const overAvatar = Boolean(localPlayer)
+          && Math.abs(worldPoint.x - avatarX) <= 82
+          && worldPoint.y >= avatarY - 82
+          && worldPoint.y <= avatarY + 68;
+        canvas.style.cursor = overAvatar ? "pointer" : "";
+      }
       if (!this.activePointers.has(pointer.id)) return;
       this.activePointers.set(pointer.id, { x: pointer.x, y: pointer.y });
 
@@ -493,10 +519,22 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
       if (drag && drag.id === pointer.id && !drag.moved) {
         const now = Date.now();
+        const worldPoint = this.screenToWorld(pointer.x, pointer.y);
+        const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
+        const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
+        const avatarY = localPlayer ? localPlayer.y * 620 : -Infinity;
+        const tappedLocalAvatar = Boolean(localPlayer)
+          && Math.abs(worldPoint.x - avatarX) <= 82
+          && worldPoint.y >= avatarY - 82
+          && worldPoint.y <= avatarY + 68;
         const isDoubleTap = this.lastTap &&
           now - this.lastTap.at < 330 &&
           Math.hypot(pointer.x - this.lastTap.x, pointer.y - this.lastTap.y) < 34;
-        if (isDoubleTap) {
+
+        if (tappedLocalAvatar) {
+          this.handlePointer(pointer);
+          this.lastTap = null;
+        } else if (isDoubleTap) {
           const target = this.screenToWorld(pointer.x, pointer.y);
           if (this.viewZoom > 1.2) this.resetView();
           else this.focusAt(target.x, target.y, 2.1);
@@ -926,12 +964,22 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         color: isLocal ? "#ffe0aa" : "#f2eee5",
         padding: { x: 9, y: 5 },
       }).setOrigin(0.5);
+      const statusBadge = this.add.text(0, -69, "", {
+        fontFamily: "Arial, sans-serif",
+        fontSize: "10px",
+        fontStyle: "bold",
+        letterSpacing: 0.7,
+        padding: { x: 6, y: 3 },
+      }).setOrigin(0.5);
       container.add(labelBackground);
       container.add(label);
+      container.add(statusBadge);
       container.setData("nameLabel", label);
       container.setData("nameLabelBackground", labelBackground);
+      container.setData("statusBadge", statusBadge);
       container.setData("avatarFallback", fallback);
       this.updateAvatarNameLabel(container, player.name, isLocal);
+      this.updateAvatarStatusBadge(container, player.status);
 
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
@@ -958,6 +1006,23 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       background.fillRoundedRect(left, top, width, height, 7);
       background.lineStyle(1, isLocal ? 0xd9ad70 : 0x827866, isLocal ? 0.9 : 0.62);
       background.strokeRoundedRect(left, top, width, height, 7);
+    }
+
+    updateAvatarStatusBadge(container: any, status: string) {
+      const badge = container.getData("statusBadge");
+      if (!badge) return;
+      const appearance = presenceStatusBadge(status);
+      badge.setText(appearance.text);
+      badge.setStyle({
+        fontFamily: "Arial, sans-serif",
+        fontSize: "10px",
+        fontStyle: "bold",
+        letterSpacing: 0.7,
+        color: appearance.color,
+        backgroundColor: appearance.backgroundColor,
+        padding: { x: 6, y: 3 },
+      });
+      badge.setPosition(0, -69);
     }
 
     loadAvatarTexture(player: PlayerView, container: any) {
@@ -1045,6 +1110,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         }
         this.loadAvatarTexture(player, object);
         this.updateAvatarNameLabel(object, player.name, player.id === localId);
+        this.updateAvatarStatusBadge(object, player.status);
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
         object.setDepth(Math.round(targetY * 2));
@@ -1089,6 +1155,16 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const x = worldPoint.x;
       const y = worldPoint.y;
       if (x < 0 || x > 1000 || y < 0 || y > 620) return;
+
+      const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
+      if (localPlayer) {
+        const avatarX = localPlayer.x * 1000;
+        const avatarY = localPlayer.y * 620;
+        if (Math.abs(x - avatarX) <= 82 && y >= avatarY - 82 && y <= avatarY + 68) {
+          onOpenPersonalPanel();
+          return;
+        }
+      }
 
       if (this.currentRoom === "attic") {
         if (this.secretTransitionActive) return;
@@ -1165,18 +1241,15 @@ export default function CastleLobby() {
   const [presenceStatus, setPresenceStatus] = useState<PresenceStatus>("Csak figyelek");
   const [notices, setNotices] = useState<LobbyNotice[]>([]);
   const [arrivalMessage, setArrivalMessage] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [controlDockOpen, setControlDockOpen] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
-  const [audioSetupDismissed, setAudioSetupDismissed] = useState(false);
   const [ambienceVolume, setAmbienceVolume] = useState(0.55);
   const [voiceVolume, setVoiceVolume] = useState(1);
   const audioEnabledRef = useRef(false);
   const roomReadyForArrivalsRef = useRef(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const [personalPanelOpen, setPersonalPanelOpen] = useState(false);
+  const personalPanelRef = useRef<HTMLElement | null>(null);
   const noticeSequenceRef = useRef(0);
   const noticeTimersRef = useRef<number[]>([]);
   const playersRef = useRef<PlayerView[]>([]);
@@ -1266,6 +1339,10 @@ export default function CastleLobby() {
 
   const dismissNotice = useCallback((id: string) => {
     setNotices((current) => current.filter((notice) => notice.id !== id));
+  }, []);
+
+  const openPersonalPanel = useCallback(() => {
+    setPersonalPanelOpen(true);
   }, []);
 
   const changeRoom = useCallback(async (roomKey: RoomKey) => {
@@ -1363,8 +1440,7 @@ export default function CastleLobby() {
   useEffect(() => {
     const closeLayers = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setUserMenuOpen(false);
-      setSettingsOpen(false);
+      setPersonalPanelOpen(false);
       setAvatarModalOpen(false);
       setNotices([]);
       if (nickname) setNameModal(false);
@@ -1374,15 +1450,19 @@ export default function CastleLobby() {
   }, [nickname]);
 
   useEffect(() => {
-    const closeMenuOutside = (event: PointerEvent) => {
+    const closePersonalPanelOutside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
-        setUserMenuOpen(false);
+      if (personalPanelRef.current && !personalPanelRef.current.contains(target)) {
+        setPersonalPanelOpen(false);
       }
     };
-    document.addEventListener("pointerdown", closeMenuOutside);
-    return () => document.removeEventListener("pointerdown", closeMenuOutside);
+    document.addEventListener("pointerdown", closePersonalPanelOutside);
+    return () => document.removeEventListener("pointerdown", closePersonalPanelOutside);
   }, []);
+
+  useEffect(() => {
+    if (personalPanelOpen) personalPanelRef.current?.focus();
+  }, [personalPanelOpen]);
 
   useEffect(() => {
     return () => noticeTimersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -1525,16 +1605,6 @@ export default function CastleLobby() {
     }
   }, [players, localId, ambienceVolume]);
 
-  const openAudioSettings = useCallback(() => {
-    if (!audioEnabled) setAudioOutputEnabled(true);
-    setSettingsOpen(true);
-  }, [audioEnabled, setAudioOutputEnabled]);
-
-  const disableAudioOutput = useCallback(() => {
-    setAudioOutputEnabled(false);
-    setSettingsOpen(false);
-  }, [setAudioOutputEnabled]);
-
   useEffect(() => {
     const saved = getLocalName();
     const initial = saved || "éjféli vendég";
@@ -1579,6 +1649,7 @@ export default function CastleLobby() {
             changeRoom(roomKey);
           },
           (opened) => setAtticPassageUnlocked(opened),
+          openPersonalPanel,
         );
 
         gameRef.current = new PhaserRuntime.Game({
@@ -1617,7 +1688,7 @@ export default function CastleLobby() {
         sceneRef.current = null;
       }
     };
-  }, [changeRoom]);
+  }, [changeRoom, openPersonalPanel]);
 
   useEffect(() => {
     if (!sceneRef.current) return;
@@ -2219,8 +2290,6 @@ export default function CastleLobby() {
       await liveRoom.localParticipant.setMicrophoneEnabled(nextEnabled);
       setMicEnabled(nextEnabled);
       if (nextEnabled) updatePresence("Beszélgetnék");
-      if (!nextEnabled && presenceStatus === "Beszélgetnék") updatePresence("Csak figyelek");
-      setAudioSetupDismissed(true);
       pushNotice(
         nextEnabled
           ? "A mikrofon aktív. A közeledben lévő vendégek hallhatnak."
@@ -2241,53 +2310,16 @@ export default function CastleLobby() {
         );
       }
     }
-  }, [micEnabled, audioEnabled, status, presenceStatus, updatePresence, pushNotice]);
+  }, [micEnabled, audioEnabled, status, updatePresence, pushNotice]);
 
   const selectPresenceStatus = useCallback(async (nextStatus: PresenceStatus) => {
-    if (nextStatus === "Beszélgetnék") {
-      if (!audioEnabled) setAudioOutputEnabled(true);
-      setAudioSetupDismissed(true);
-
-      if (micEnabled) {
-        updatePresence("Beszélgetnék");
-        return;
-      }
-
-      const liveRoom = roomRef.current as LiveKitRoom | null;
-      if (!liveRoom || status !== "connected") {
-        updatePresence("Csak figyelek");
-        pushNotice("A hang bekapcsolt, de a mikrofonhoz előbb létre kell jönnie a kastélykapcsolatnak.", "info");
-        return;
-      }
-
-      try {
-        await liveRoom.localParticipant.setMicrophoneEnabled(true);
-        setMicEnabled(true);
-        updatePresence("Beszélgetnék");
-        pushNotice("A mikrofon aktív. A közeledben lévő vendégek hallhatnak.", "success");
-      } catch (error) {
-        setMicEnabled(false);
-        updatePresence("Csak figyelek");
-        const errorName = error instanceof DOMException ? error.name : "";
-        if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
-          pushNotice("A mikrofonhoz nem kaptunk engedélyt. A hang bekapcsolva maradt, így továbbra is hallod a többieket. Engedélyezd a mikrofont a böngésző webhelybeállításaiban.", "error");
-        } else if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
-          pushNotice("Nem található mikrofon ezen az eszközön. A hang bekapcsolva maradt, továbbra is hallod a többieket.", "error");
-        } else {
-          pushNotice(error instanceof Error ? "A mikrofon bekapcsolása nem sikerült: " + error.message : "A mikrofon bekapcsolása nem sikerült. Továbbra is csak figyelsz.", "error");
-        }
-      }
-      return;
-    }
-
-    const shouldDisableMicrophone = micEnabled;
-    if (shouldDisableMicrophone) {
+    // A presence choice describes availability; microphone transmission is a separate control.
+    if (nextStatus !== "Beszélgetnék" && micEnabled) {
       const liveRoom = roomRef.current as LiveKitRoom | null;
       if (!liveRoom) {
-        pushNotice("A mikrofon állapota most nem ellenőrizhető. Próbáld újra, amikor a kapcsolat helyreállt.", "error");
+        pushNotice("A mikrofon állapota most nem ellenőrizhető. Próbáld újra, amikor a kapcsolat helyreáll.", "error");
         return;
       }
-
       try {
         await liveRoom.localParticipant.setMicrophoneEnabled(false);
         setMicEnabled(false);
@@ -2297,19 +2329,19 @@ export default function CastleLobby() {
       }
     }
 
-    setAudioSetupDismissed(true);
-    setAudioOutputEnabled(nextStatus !== "Távol vagyok");
+    if (nextStatus === "Beszélgetnék" && !audioEnabled) setAudioOutputEnabled(true);
+    if (nextStatus === "Távol vagyok") setAudioOutputEnabled(false);
     updatePresence(nextStatus);
-  }, [audioEnabled, micEnabled, status, setAudioOutputEnabled, updatePresence, pushNotice]);
+  }, [audioEnabled, micEnabled, setAudioOutputEnabled, updatePresence, pushNotice]);
 
   const rename = useCallback(() => {
     setNicknameInput(nickname);
-    setUserMenuOpen(false);
+    setPersonalPanelOpen(false);
     setNameModal(true);
   }, [nickname]);
 
   const logout = useCallback(async () => {
-    setUserMenuOpen(false);
+    setPersonalPanelOpen(false);
     try {
       const { error } = await castleSupabase.auth.signOut({ scope: "local" });
       if (error) throw error;
@@ -2336,7 +2368,7 @@ export default function CastleLobby() {
   const resetView = useCallback(() => sceneRef.current?.resetView(), []);
 
   return (
-    <main className="castle-app">
+    <main className={personalPanelOpen ? "castle-app personal-panel-open" : "castle-app"}>
       <div ref={audioMountRef} className="castle-audio-mount" aria-hidden="true" />
       <header className="castle-topbar">
         <a className="castle-brand" href="/karacsony" aria-label="Vissza a kastély kapujához">
@@ -2377,7 +2409,7 @@ export default function CastleLobby() {
         <div className="castle-stage-column">
           <div className="castle-stage-heading">
             <div><span>{currentRoom === "foyer" ? "01 / KÖZÖS TÉR" : currentRoom === "ballroom" ? "02 / ÜVEGHÁZ" : currentRoom === "living-room" ? "03 / LAKÓTÉR" : currentRoom === "kitchen" ? "04 / KONYHA" : currentRoom === "attic" ? "05 / PADLÁS" : "06 / TETŐTERASZ"}</span><h1>{currentRoom === "foyer" ? "Az előcsarnok" : currentRoom === "ballroom" ? "A Bálterem" : currentRoom === "living-room" ? "A Nappali" : currentRoom === "kitchen" ? "A Konyha" : currentRoom === "attic" ? "A Padlás" : "A tetőterasz"}</h1></div>
-            <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> {currentRoom === "roof-terrace" ? "Kattints a kör alakú kijáratra a visszatéréshez" : currentRoom === "attic" ? (atticPassageUnlocked ? "A kijárat nyitva. Kattints a körablakra a tetőteraszhoz." : "Kattints a gerendán lévő HPS-kijelzőre a körablak kinyitásához.") : "Kattints a padlóra a mozgáshoz"}</div>
+            <div className="castle-stage-instruction"><span className="castle-keycap">CLICK</span> {currentRoom === "roof-terrace" ? "Kattints a kör alakú kijáratra a visszatéréshez" : currentRoom === "attic" ? (atticPassageUnlocked ? "A kijárat nyitva. Kattints a körablakra a tetőteraszhoz." : "Kattints a gerendán lévő HPS-kijelzőre a körablak kinyitásához.") : "A saját avatarodra kattintva nyílik a személyes vezérlőközpont · a padlóra kattintva mozoghatsz"}</div>
           </div>
           <div className="castle-game-frame">
             <div className="castle-game-topline"><span>LIVE ENVIRONMENT / {currentRoom === "foyer" ? "FOYER_001" : currentRoom === "ballroom" ? "BALLROOM_002" : currentRoom === "living-room" ? "LOUNGE_003" : currentRoom === "kitchen" ? "KITCHEN_004" : currentRoom === "attic" ? "ATTIC_005" : "ROOF_006"}</span><span>{status === "connected" ? "MULTIPLAYER" : "LOCAL PREVIEW"}</span></div>
@@ -2412,128 +2444,124 @@ export default function CastleLobby() {
               <CastleMusicRoom
                 nickname={nickname}
                 audioEnabled={audioEnabled}
-                onToggleAudio={() => setAudioOutputEnabled(!audioEnabled)}
+                ambienceVolume={ambienceVolume}
                 onNotice={pushNotice}
               />
             ) : null}
           </div>
-          {controlDockOpen ? (
-            <div className="castle-control-dock">
-              <div className="castle-player-card">
-                <div className="castle-user-menu-anchor" ref={userMenuRef}>
-                  <button
-                    className="castle-player-profile-trigger"
-                    type="button"
-                    onClick={() => setUserMenuOpen((value) => !value)}
-                    aria-label="Profil és karakter beállításai"
-                    aria-expanded={userMenuOpen}
-                  >
-                    <span className="castle-mini-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : (nickname.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
-                    <span className="castle-player-identity">
-                      <strong>{nickname || "vendég"}</strong>
-                      <small>
-                        {!audioEnabled
-                          ? "1/2 · Kapcsold be a hangot"
-                          : !audioSetupDismissed && !micEnabled
-                            ? "2/2 · Mikrofon csak ha beszélgetnél"
-                            : micEnabled
-                              ? "Mikrofon aktív · a közelben hallanak"
-                              : presenceStatus === "Csak figyelek"
-                                ? "Hallod a többieket · téged nem hallanak"
-                                : presenceStatus === "Távol vagyok"
-                                  ? "A hang és a mikrofon kikapcsolva"
-                                  : "A mikrofon ki van kapcsolva"}
-                      </small>
-                    </span>
-                  </button>
-                  {userMenuOpen ? (
-                    <div className="castle-user-menu castle-profile-menu" role="menu" aria-label="Profilbeállítások">
-                      <button type="button" role="menuitem" onClick={() => { setAvatarModalOpen(true); setUserMenuOpen(false); }}>
-                        Karakter módosítása
-                      </button>
-                      <button type="button" role="menuitem" onClick={rename}>
-                        Felhasználónév módosítása
-                      </button>
-                      <button type="button" role="menuitem" className="castle-profile-menu-logout" onClick={() => void logout()}>
-                        Kilépés
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="castle-dock-status" role="group" aria-label="Jelenléti állapot">
-                <button type="button" aria-pressed={presenceStatus === "Beszélgetnék"} className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => void selectPresenceStatus("Beszélgetnék")}>
-                  <MessageCircle size={15} /><span>Beszélgetek</span>
-                </button>
-                <button type="button" aria-pressed={presenceStatus === "Csak figyelek"} className={presenceStatus === "Csak figyelek" ? "active" : ""} onClick={() => void selectPresenceStatus("Csak figyelek")}>
-                  <Eye size={15} /><span>Csak figyelek</span>
-                </button>
-                <button type="button" aria-pressed={presenceStatus === "Távol vagyok"} className={presenceStatus === "Távol vagyok" ? "active" : ""} onClick={() => void selectPresenceStatus("Távol vagyok")}>
-                  <Coffee size={15} /><span>Nem vagyok gépnél</span>
-                </button>
-              </div>
-
-              <div className="castle-dock-audio" role="group" aria-label="Hangkapcsolatok">
-{currentRoom === "ballroom" ? (
-                  <button
-                    type="button"
-                    className="castle-dock-settings-toggle"
-                    aria-label="Hangbeállítások megnyitása"
-                    aria-expanded={settingsOpen}
-                    onClick={() => setSettingsOpen((value) => !value)}
-                    title="Környezeti hang és beszélgetés beállításai"
-                  >
-                    <SlidersHorizontal size={17} />
-                  </button>
-                ) : (
-                  <button type="button" className={audioEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={audioEnabled} onClick={openAudioSettings} title={audioEnabled ? "Hangbeállítások megnyitása" : "Hang bekapcsolása és beállítások"}>
-                    {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-                    <span>Hang {audioEnabled ? "BE" : "KI"}</span>
-                    <small>{audioEnabled ? "Hangbeállítások" : "Bekapcsolás"}</small>
-                  </button>
-                )}
-                <button type="button" className={micEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={micEnabled} onClick={toggleMicrophone} disabled={status !== "connected" && !micEnabled} title={micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon bekapcsolása"}>
-                  {micEnabled ? <Mic size={17} /> : <MicOff size={17} />}
-                  <span>Mikrofon {micEnabled ? "BE" : "KI"}</span>
-                  <small>{micEnabled ? "Hallanak a közelben" : "Nem hallanak téged"}</small>
-                </button>
-                {settingsOpen ? (
-                  <div className="castle-settings-popover">
-                    <div className="castle-settings-popover-heading">
-                      <strong>HANGBEÁLLÍTÁSOK</strong>
-                      <button type="button" onClick={disableAudioOutput} aria-label="Hang kikapcsolása">
-                        <VolumeX size={14} /> <span>HANG KI</span>
-                      </button>
-                      <button type="button" onClick={() => setSettingsOpen(false)} aria-label="Beállítások bezárása"><X size={15} /></button>
-                    </div>
-                    <p className="castle-settings-intro">Állítsd be a környezeti hangok és a beszélgetések hangerejét.</p>
-                    <p>Kapcsolat: {status === "connected" ? "Csatlakozva" : status === "loading" ? "Kapcsolódás..." : "Helyi mód"}</p>
-                    <label className="castle-volume-setting">
-                      <span>KÖRNYEZETI HANG / {Math.round(ambienceVolume * 100)}%</span>
-                      <input type="range" min="0" max="1" step="0.05" value={ambienceVolume} onChange={(event) => setAmbienceVolume(Number(event.target.value))} />
-                    </label>
-                    <label className="castle-volume-setting">
-                      <span>BESZÉLGETÉS / {Math.round(voiceVolume * 100)}%</span>
-                      <input type="range" min="0" max="1" step="0.05" value={voiceVolume} onChange={(event) => setVoiceVolume(Number(event.target.value))} />
-                    </label>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="castle-dock-location" aria-label={"Jelenlegi hangtér: " + soundZoneLabel}>
-                <small>HANGTÉR</small>
-                <strong>{soundZoneLabel}</strong>
-              </div>
-
-              <button className="castle-dock-close" type="button" onClick={() => setControlDockOpen(false)} aria-label="Vezérlősáv elrejtése" title="Vezérlősáv elrejtése">
-                <X size={15} />
-              </button>
-            </div>
-          ) : (
-            <button className="castle-dock-reopen" type="button" onClick={() => setControlDockOpen(true)}><AudioLines size={15} /> VEZÉRLŐSÁV</button>
-          )}
         </div>
+
+        {personalPanelOpen ? (
+          <aside
+            className="castle-personal-panel"
+            ref={personalPanelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="castle-personal-title"
+          >
+            <header className="castle-personal-panel-header">
+              <div className="castle-personal-avatar">
+                {avatarUrl ? <img src={avatarUrl} alt="" /> : (nickname.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}
+              </div>
+              <div className="castle-personal-panel-identity">
+                <small>PERSONAL CONTROL / GUEST ID</small>
+                <h2 id="castle-personal-title">{nickname || "vendég"}</h2>
+                <p>{presenceStatusLabel(presenceStatus)} <span>·</span> {ROOMS.find((room) => room.id === currentRoom)?.name || "Tetőterasz"}</p>
+              </div>
+              <button type="button" className="castle-personal-close" onClick={() => setPersonalPanelOpen(false)} aria-label="Személyes vezérlőközpont bezárása">
+                <X size={17} />
+              </button>
+            </header>
+            <div className="castle-personal-panel-body">
+              <section className="castle-personal-section">
+                <div className="castle-personal-section-heading">
+                  <div><small>01 / JELENLÉT</small><h3>Most milyen állapotban vagy?</h3></div>
+                  <span className="castle-personal-current-status">{presenceStatusLabel(presenceStatus)}</span>
+                </div>
+                <div className="castle-personal-presence" role="group" aria-label="Jelenléti állapot">
+                  <button type="button" aria-pressed={presenceStatus === "Beszélgetnék"} className={presenceStatus === "Beszélgetnék" ? "active" : ""} onClick={() => void selectPresenceStatus("Beszélgetnék")}>
+                    <MessageCircle size={16} /><span>Beszélgetnék</span>
+                  </button>
+                  <button type="button" aria-pressed={presenceStatus === "Csak figyelek"} className={presenceStatus === "Csak figyelek" ? "active" : ""} onClick={() => void selectPresenceStatus("Csak figyelek")}>
+                    <Eye size={16} /><span>Nézelődöm</span>
+                  </button>
+                  <button type="button" aria-pressed={presenceStatus === "Távol vagyok"} className={presenceStatus === "Távol vagyok" ? "active" : ""} onClick={() => void selectPresenceStatus("Távol vagyok")}>
+                    <Coffee size={16} /><span>Nincs gépnél</span>
+                  </button>
+                </div>
+                <p className="castle-personal-section-note">A kiválasztott állapot kis jelvényként minden szobában megjelenik az avatarodon.</p>
+              </section>
+
+              <section className="castle-personal-section">
+                <div className="castle-personal-section-heading">
+                  <div><small>02 / HANGKAPCSOLAT</small><h3>Hallás és beszéd</h3></div>
+                </div>
+                <div className="castle-personal-audio-row">
+                  <div className="castle-personal-control-copy">
+                    <span className="castle-personal-control-icon"><Volume2 size={17} /></span>
+                    <span><strong>Hangkimenet</strong><small>{audioEnabled ? "A kastély hangjai hallhatók" : "Jelenleg minden hang némítva"}</small></span>
+                  </div>
+                  <button type="button" className={audioEnabled ? "castle-personal-switch active" : "castle-personal-switch"} aria-pressed={audioEnabled} onClick={() => setAudioOutputEnabled(!audioEnabled)} aria-label={audioEnabled ? "Hang kikapcsolása" : "Hang bekapcsolása"}><span /></button>
+                </div>
+                <div className="castle-personal-audio-row">
+                  <div className="castle-personal-control-copy">
+                    <span className="castle-personal-control-icon">{micEnabled ? <Mic size={17} /> : <MicOff size={17} />}</span>
+                    <span><strong>Mikrofon</strong><small>{micEnabled ? "A közeledben hallanak" : status !== "connected" ? "Élő kapcsolat szükséges" : !audioEnabled ? "Előbb kapcsold be a hangkimenetet" : "Némítva · csak te hallasz"}</small></span>
+                  </div>
+                  <button
+                    type="button"
+                    className={micEnabled ? "castle-personal-switch active mic-active" : "castle-personal-switch"}
+                    aria-pressed={micEnabled}
+                    onClick={() => void toggleMicrophone()}
+                    disabled={status !== "connected" || (!audioEnabled && !micEnabled)}
+                    aria-label={micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon bekapcsolása"}
+                  ><span /></button>
+                </div>
+                {!audioEnabled ? <p className="castle-personal-inline-hint"><VolumeX size={13} /> A mikrofon bekapcsolása előtt először engedélyezd a hangkimenetet.</p> : null}
+                {status !== "connected" ? <p className="castle-personal-inline-hint"><Info size={13} /> A mikrofon a kastélykapcsolat létrejötte után használható.</p> : null}
+              </section>
+
+              <section className="castle-personal-section">
+                <div className="castle-personal-section-heading">
+                  <div><small>03 / HANGERŐ</small><h3>Saját hangkeverő</h3></div>
+                  <span className="castle-personal-volume-zone">{soundZoneLabel}</span>
+                </div>
+                <label className="castle-personal-volume">
+                  <span><b><Volume2 size={14} /> Háttérhangok</b><strong>{Math.round(ambienceVolume * 100)}%</strong></span>
+                  <input type="range" min="0" max="1" step="0.05" value={ambienceVolume} onChange={(event) => setAmbienceVolume(Number(event.target.value))} aria-label="Háttérhangok hangereje" />
+                  <small>Környezeti hangok és a Bálterem közös zenéje.</small>
+                </label>
+                <label className="castle-personal-volume">
+                  <span><b><MessageCircle size={14} /> Beszélgetések</b><strong>{Math.round(voiceVolume * 100)}%</strong></span>
+                  <input type="range" min="0" max="1" step="0.05" value={voiceVolume} onChange={(event) => setVoiceVolume(Number(event.target.value))} aria-label="Beszélgetések hangereje" />
+                  <small>A közeledben lévő vendégek hangereje.</small>
+                </label>
+              </section>
+
+              <section className="castle-personal-section castle-personal-profile-section">
+                <div className="castle-personal-section-heading">
+                  <div><small>04 / PROFIL</small><h3>Karakter és vendégazonosító</h3></div>
+                </div>
+                <div className="castle-personal-profile-actions">
+                  <button type="button" onClick={() => { setAvatarModalOpen(true); setPersonalPanelOpen(false); }}>
+                    <Camera size={15} /><span>Avatar módosítása</span>
+                  </button>
+                  <button type="button" onClick={rename}>
+                    <UserRound size={15} /><span>Név módosítása</span>
+                  </button>
+                  <button type="button" className="logout" onClick={() => void logout()}>
+                    <DoorOpen size={15} /><span>Kilépés</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+            <div className="castle-personal-panel-footer">
+              <span><i className={status === "connected" ? "connected" : ""} /> {status === "connected" ? "KASTÉLYKAPCSOLAT ÉL" : status === "loading" ? "KAPCSOLÓDÁS..." : "HELYI MÓD"}</span>
+              <button type="button" onClick={() => setPersonalPanelOpen(false)}>KÉSZ</button>
+            </div>
+          </aside>
+        ) : null}
 
         <button
           className={chatOpen ? "castle-communication-fab active" : "castle-communication-fab"}
@@ -2666,7 +2694,7 @@ export default function CastleLobby() {
                           <span className={"castle-person-avatar seed-" + player.avatarSeed}>{player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU")}</span>
                           <span>
                             <strong>{player.name}</strong>
-                            <small>{ROOMS.find((room) => room.id === player.room)?.name || (player.room === "roof-terrace" ? "Tetőterasz" : "Kastély")} · {player.status}</small>
+                            <small>{ROOMS.find((room) => room.id === player.room)?.name || (player.room === "roof-terrace" ? "Tetőterasz" : "Kastély")} · {presenceStatusLabel(player.status)}</small>
                           </span>
                           {unreadDirectByUser[player.id] ? <b className="castle-person-unread">{unreadDirectByUser[player.id] > 9 ? "9+" : unreadDirectByUser[player.id]}</b> : null}
                           <i />

@@ -6289,3 +6289,159 @@ body:has(.castle-app) {
     animation: none;
   }
 }
+
+
+/* Avatar-centred personal control console. */
+.castle-personal-panel {
+  position: fixed;
+  z-index: 90;
+  left: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  width: min(410px, calc(100vw - 34px));
+  max-height: min(82dvh, 760px);
+  overflow: hidden;
+  border: 1px solid rgba(220,181,120,.5);
+  border-radius: 5px;
+  outline: none;
+  color: #eee7d9;
+  background: linear-gradient(135deg,rgba(28,27,23,.985),rgba(9,12,10,.99) 72%);
+  box-shadow: 0 24px 80px rgba(0,0,0,.68),inset 0 1px rgba(255,255,255,.025);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  animation: castle-personal-panel-in .22s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes castle-personal-panel-in {
+  from { opacity:0; transform:translateY(10px) scale(.985); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+.castle-personal-panel-header {
+  display:grid;
+  grid-template-columns:43px minmax(0,1fr) 30px;
+  align-items:center;
+  gap:12px;
+  padding:16px 16px 14px;
+  border-bottom:1px solid rgba(238,216,184,.13);
+  background:linear-gradient(100deg,rgba(228,184,115,.07),transparent 70%);
+}
+.castle-personal-avatar {
+  display:grid;
+  place-items:center;
+  width:43px;
+  height:43px;
+  overflow:hidden;
+  border:1px solid rgba(226,181,115,.7);
+  border-radius:50%;
+  color:#f0d7b3;
+  background:radial-gradient(circle at 35% 25%,#514638,#171612 74%);
+  font-family:Georgia,serif;
+  font-size:19px;
+  font-weight:600;
+  box-shadow:0 0 18px rgba(220,177,111,.12);
+}
+.castle-personal-avatar img { width:100%;height:100%;object-fit:cover; }
+.castle-personal-panel-identity { min-width:0; }
+.castle-personal-panel-identity > small {
+  display:block;margin-bottom:4px;color:#c2a477;font-size:7px;font-weight:700;letter-spacing:.16em;
+}
+.castle-personal-panel-identity h2 {
+  overflow:hidden;margin:0;color:#f4ead9;font-family:Georgia,serif;font-size:19px;font-weight:500;letter-spacing:-.02em;text-overflow:ellipsis;white-space:nowrap;
+}
+.castle-personal-panel-identity p {
+  overflow:hidden;margin:4px 0 0;color:#a99d89;font-size:8px;letter-spacing:.06em;text-overflow:ellipsis;white-space:nowrap;
+}
+.castle-personal-panel-identity p span { padding:0 4px;color:#6f6b60; }
+.castle-personal-close {
+  display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(238,216,184,.16);border-radius:3px;color:#c7b99f;background:rgba(255,255,255,.025);cursor:pointer;
+}
+.castle-personal-close:hover { border-color:rgba(226,181,115,.54);color:#ffe4ba; }
+.castle-personal-panel-body {
+  min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(220,181,120,.35) transparent;
+}
+.castle-personal-section {
+  display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(238,216,184,.1);
+}
+.castle-personal-section-heading { display:flex;align-items:flex-end;justify-content:space-between;gap:10px; }
+.castle-personal-section-heading > div { min-width:0; }
+.castle-personal-section-heading small {
+  display:block;margin-bottom:4px;color:#b99566;font-size:7px;font-weight:700;letter-spacing:.16em;
+}
+.castle-personal-section-heading h3 { margin:0;color:#e9e1d3;font-family:Georgia,serif;font-size:15px;font-weight:500; }
+.castle-personal-current-status,.castle-personal-volume-zone { flex:0 0 auto;color:#c9ab7f;font-size:8px;letter-spacing:.04em; }
+.castle-personal-presence { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+.castle-personal-presence button {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:62px;padding:8px 5px;border:1px solid rgba(238,216,184,.13);border-radius:3px;color:#b9b19f;background:rgba(255,255,255,.02);font:inherit;font-size:8px;text-align:center;cursor:pointer;transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.castle-personal-presence button svg { color:#c6a575; }
+.castle-personal-presence button:hover,.castle-personal-presence button:focus-visible { outline:none;border-color:rgba(226,181,115,.42);color:#f1e4ce;background:rgba(226,181,115,.07); }
+.castle-personal-presence button.active { border-color:rgba(226,181,115,.67);color:#ffe4b9;background:rgba(177,130,68,.15);box-shadow:inset 0 1px rgba(255,255,255,.04),0 0 15px rgba(220,177,111,.07); }
+.castle-personal-section-note { margin:0;color:#8f887b;font-size:8px;line-height:1.45; }
+.castle-personal-audio-row {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:49px;padding:7px 9px;border:1px solid rgba(238,216,184,.12);border-radius:3px;background:rgba(0,0,0,.15);
+}
+.castle-personal-control-copy { display:flex;align-items:center;gap:9px;min-width:0; }
+.castle-personal-control-icon {
+  display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid rgba(226,181,115,.18);border-radius:3px;color:#d3b17d;background:rgba(226,181,115,.05);
+}
+.castle-personal-control-copy > span:last-child { display:grid;gap:3px;min-width:0; }
+.castle-personal-control-copy strong { color:#eee4d3;font-size:9px;font-weight:600; }
+.castle-personal-control-copy small { overflow:hidden;color:#9c9384;font-size:8px;text-overflow:ellipsis;white-space:nowrap; }
+.castle-personal-switch {
+  position:relative;flex:0 0 39px;width:39px;height:22px;padding:0;border:1px solid rgba(238,216,184,.24);border-radius:12px;background:rgba(0,0,0,.4);cursor:pointer;transition:background .18s ease,border-color .18s ease;
+}
+.castle-personal-switch > span {
+  position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#827c70;transition:transform .18s ease,background .18s ease;
+}
+.castle-personal-switch.active { border-color:rgba(173,190,145,.65);background:rgba(104,132,84,.27); }
+.castle-personal-switch.active > span { transform:translateX(17px);background:#d3e2be;box-shadow:0 0 8px rgba(173,204,147,.42); }
+.castle-personal-switch.mic-active { border-color:rgba(226,181,115,.64);background:rgba(177,130,68,.2); }
+.castle-personal-switch.mic-active > span { background:#f0cd91;box-shadow:0 0 8px rgba(235,184,110,.42); }
+.castle-personal-switch:disabled { opacity:.38;cursor:not-allowed; }
+.castle-personal-inline-hint { display:flex;align-items:flex-start;gap:6px;margin:-2px 0 0;color:#a99b84;font-size:8px;line-height:1.5; }
+.castle-personal-inline-hint svg { flex:0 0 auto;color:#caa66d; }
+.castle-personal-volume { display:grid;gap:7px;padding:9px 10px;border:1px solid rgba(238,216,184,.11);border-radius:3px;background:rgba(0,0,0,.14); }
+.castle-personal-volume > span { display:flex;align-items:center;justify-content:space-between;gap:8px; }
+.castle-personal-volume > span b { display:inline-flex;align-items:center;gap:7px;color:#ddd2bf;font-size:8px;font-weight:600;letter-spacing:.07em; }
+.castle-personal-volume > span b svg { color:#bda071; }
+.castle-personal-volume > span strong { color:#e2c491;font-size:9px;font-weight:600;font-variant-numeric:tabular-nums; }
+.castle-personal-volume input { width:100%;height:15px;margin:0;accent-color:#d4ae75;cursor:pointer; }
+.castle-personal-volume small { color:#8e887d;font-size:8px;line-height:1.35; }
+.castle-personal-profile-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px; }
+.castle-personal-profile-actions button {
+  display:flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:36px;padding:0 9px;border:1px solid rgba(238,216,184,.14);border-radius:3px;color:#d3c5ad;background:rgba(255,255,255,.025);font:inherit;font-size:8px;text-align:left;cursor:pointer;
+}
+.castle-personal-profile-actions button svg { flex:0 0 auto;color:#c6a575; }
+.castle-personal-profile-actions button:hover { border-color:rgba(226,181,115,.45);color:#ffe3b6;background:rgba(226,181,115,.07); }
+.castle-personal-profile-actions button.logout { grid-column:1 / -1;color:#c6a69a; }
+.castle-personal-profile-actions button.logout svg { color:#bd8f7e; }
+.castle-personal-panel-footer {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:35px;padding:7px 15px;border-top:1px solid rgba(238,216,184,.11);background:rgba(0,0,0,.22);
+}
+.castle-personal-panel-footer > span { display:inline-flex;align-items:center;gap:7px;color:#958d7d;font-size:7px;font-weight:700;letter-spacing:.12em; }
+.castle-personal-panel-footer > span i { width:6px;height:6px;border-radius:50%;background:#a88d66;box-shadow:0 0 7px rgba(168,141,102,.4); }
+.castle-personal-panel-footer > span i.connected { background:#a8c18f;box-shadow:0 0 7px rgba(168,193,143,.55); }
+.castle-personal-panel-footer > button { padding:5px 10px;border:1px solid rgba(238,216,184,.2);border-radius:2px;color:#cfc0a7;background:transparent;font:inherit;font-size:7px;font-weight:700;letter-spacing:.12em;cursor:pointer; }
+.castle-personal-panel-footer > button:hover { border-color:rgba(226,181,115,.55);color:#ffe3b6; }
+
+@media (min-width: 981px) {
+  .castle-personal-panel { left:18px;bottom:18px; }
+}
+@media (max-width: 980px) {
+  .castle-personal-panel { left:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 24px));max-height:min(82dvh,720px); }
+  .castle-communication-fab { bottom:calc(14px + env(safe-area-inset-bottom));right:12px; }
+}
+@media (max-width: 560px) {
+  .castle-personal-panel { left:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100vw - 20px);max-height:min(84dvh,720px); }
+  .castle-personal-panel-header { padding:13px 13px 11px; }
+  .castle-personal-section { padding:12px 13px;gap:8px; }
+  .castle-personal-presence { gap:5px; }
+  .castle-personal-presence button { min-height:57px;gap:5px;font-size:7px; }
+  .castle-personal-profile-actions button { min-height:35px;padding-inline:7px; }
+  .castle-personal-panel-footer { padding-inline:13px; }
+}
+.castle-app.personal-panel-open .castle-communication-fab { opacity:.18;pointer-events:none; }
+@media (prefers-reduced-motion: reduce) {
+  .castle-personal-panel { animation:none; }
+  .castle-personal-switch,.castle-personal-switch > span { transition:none; }
+}

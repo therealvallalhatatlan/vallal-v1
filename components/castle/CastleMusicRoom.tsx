@@ -13,7 +13,6 @@ import {
   Radio,
   SkipForward,
   Volume2,
-  VolumeX,
 } from "lucide-react";
 import { createClient } from "@/lib/browser";
 import "./CastleLobby.css";
@@ -47,7 +46,7 @@ type MusicSnapshot = {
 type Props = {
   nickname: string;
   audioEnabled: boolean;
-  onToggleAudio: () => void;
+  ambienceVolume: number;
   onNotice: (message: string, kind?: "info" | "error" | "success") => void;
 };
 
@@ -189,7 +188,7 @@ async function apiRequest(method: "GET" | "POST", body?: Record<string, unknown>
   return result;
 }
 
-export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio, onNotice }: Props) {
+export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume, onNotice }: Props) {
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null);
   const [sessionId, setSessionId] = useState("");
   const [presenceReady, setPresenceReady] = useState(false);
@@ -211,7 +210,9 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
   const sessionIdRef = useRef("");
   const serverClockOffsetRef = useRef(0);
   const nicknameRef = useRef(nickname);
+  const ambienceVolumeRef = useRef(ambienceVolume);
   nicknameRef.current = nickname;
+  ambienceVolumeRef.current = ambienceVolume;
 
   const currentTrack = snapshot?.currentTrack || null;
   const queue = snapshot?.queue || [];
@@ -359,7 +360,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
           onReady: (event: any) => {
             const offset = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
             if (offset > 1) event.target.seekTo(offset, true);
-            event.target.setVolume(audioEnabled ? 65 : 0);
+            event.target.setVolume(audioEnabled ? Math.round(ambienceVolumeRef.current * 100) : 0);
             if (audioEnabled) {
               setNeedsPlayClick(true);
               event.target.playVideo();
@@ -405,7 +406,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
         if (disposed) return;
         const offsetMs = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current) * 1000;
         if (offsetMs > 1000) widget.seekTo(offsetMs);
-        widget.setVolume(audioEnabled ? 65 : 0);
+        widget.setVolume(audioEnabled ? Math.round(ambienceVolumeRef.current * 100) : 0);
         if (audioEnabled) {
           setNeedsPlayClick(true);
           widget.play();
@@ -435,7 +436,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
         return;
       }
       try { audio.currentTime = offset; } catch { /* some streams do not expose seeking */ }
-      audio.volume = audioEnabled ? 0.65 : 0;
+      audio.volume = audioEnabled ? ambienceVolumeRef.current : 0;
       if (audioEnabled) {
         void audio.play().then(() => setNeedsPlayClick(false)).catch(() => setNeedsPlayClick(true));
       } else {
@@ -485,11 +486,11 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
   }, [currentTrack?.id, currentTrack?.started_at, currentTrack?.source, audioEnabled]);
 
   useEffect(() => {
-    const outputVolume = audioEnabled ? 0.65 : 0;
+    const outputVolume = audioEnabled ? Math.max(0, Math.min(1, ambienceVolume)) : 0;
     if (youtubePlayerRef.current?.setVolume) youtubePlayerRef.current.setVolume(Math.round(outputVolume * 100));
     if (soundCloudWidgetRef.current?.setVolume) soundCloudWidgetRef.current.setVolume(Math.round(outputVolume * 100));
     if (directAudioRef.current) directAudioRef.current.volume = outputVolume;
-  }, [audioEnabled]);
+  }, [audioEnabled, ambienceVolume]);
 
   const submitTrack = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -577,17 +578,6 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
           <span className="castle-music-mini-listeners" title="Bálterem hallgatói" aria-label={activeCount + " hallgató"}>
             <Radio size={13} /> {activeCount}
           </span>
-
-          <button
-            type="button"
-            className={audioEnabled ? "castle-music-audio-toggle active" : "castle-music-audio-toggle"}
-            onClick={onToggleAudio}
-            aria-label={audioEnabled ? "Hang kikapcsolása" : "Hang bekapcsolása"}
-            aria-pressed={audioEnabled}
-            title={audioEnabled ? "Hang BE · kikapcsolás" : "Kapcsold be a hangot a közös zene hallgatásához"}
-          >
-            {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-          </button>
 
           <button
             type="button"
