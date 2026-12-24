@@ -30,6 +30,7 @@ import { createClient } from "@/lib/browser";
 // Animal head artwork is rendered as inline SVG so every ear style stays crisp at every zoom level.
 import "./CastleLobby.css";
 import CastleSupportHUD from "./CastleSupportHUD";
+import CastleMusicRoom from "./CastleMusicRoom";
 
 type PresenceStatus = "Beszélgetnék" | "Csak figyelek" | "Távol vagyok";
 type PlayerView = {
@@ -2370,6 +2371,9 @@ export default function CastleLobby() {
 
             </div>
           </div>
+          {currentRoom === "ballroom" ? (
+            <CastleMusicRoom nickname={nickname} audioEnabled={audioEnabled} onNotice={pushNotice} />
+          ) : null}
           {arrivalMessage ? (
             <div className="castle-arrival-status" role="status" aria-live="polite">
               <span key={arrivalMessage}>{arrivalMessage}</span>
