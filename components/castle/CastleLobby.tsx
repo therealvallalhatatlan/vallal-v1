@@ -64,6 +64,7 @@ type ScenePort = {
   moveTo: (x: number, y: number) => void;
   zoomBy: (factor: number) => void;
   resetView: () => void;
+  setAudioEnabled: (enabled: boolean) => void;
   setRoom: (roomKey: RoomKey) => void;
   destroy: () => void;
 };
@@ -97,12 +98,12 @@ function presenceStatusLabel(value: string) {
 
 function presenceStatusBadge(value: string) {
   if (value === "Beszélgetnék") {
-    return { text: "● BESZÉLGETNÉK", color: "#f0c781", backgroundColor: "#2b2115" };
+    return { text: "Beszélgetnék", color: "#e7c99a", backgroundColor: "rgba(54, 43, 29, 0.88)" };
   }
   if (value === "Távol vagyok") {
-    return { text: "◌ NINCS GÉPNÉL", color: "#b3b8af", backgroundColor: "#1b201d" };
+    return { text: "Nincs gépnél", color: "#aaa99f", backgroundColor: "rgba(35, 38, 34, 0.86)" };
   }
-  return { text: "◉ NÉZELŐDIK", color: "#c8d0c0", backgroundColor: "#1d241e" };
+  return { text: "Csak figyelek", color: "#c8c8b9", backgroundColor: "rgba(37, 42, 36, 0.86)" };
 }
 
 type SoundZone = {
@@ -958,28 +959,33 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
       const labelBackground = this.add.graphics();
       const label = this.add.text(0, -44, player.name.slice(0, 18), {
-        fontFamily: "Arial, sans-serif",
-        fontSize: "11px",
-        fontStyle: "bold",
-        color: isLocal ? "#ffe0aa" : "#f2eee5",
-        padding: { x: 9, y: 5 },
+        fontFamily: "Georgia, serif",
+        fontSize: "12px",
+        fontStyle: "normal",
+        letterSpacing: 0.15,
+        color: isLocal ? "#f0d7b0" : "#e8e2d7",
+        padding: { x: 8, y: 4 },
       }).setOrigin(0.5);
-      const statusBadge = this.add.text(0, -69, "", {
-        fontFamily: "Arial, sans-serif",
-        fontSize: "10px",
-        fontStyle: "bold",
-        letterSpacing: 0.7,
-        padding: { x: 6, y: 3 },
+      const statusBadge = this.add.text(0, -67, "", {
+        fontFamily: "Georgia, serif",
+        fontSize: "9px",
+        fontStyle: "normal",
+        letterSpacing: 0.25,
+        padding: { x: 7, y: 3 },
       }).setOrigin(0.5);
+      const audioBadge = isLocal ? this.add.graphics() : null;
       container.add(labelBackground);
       container.add(label);
       container.add(statusBadge);
+      if (audioBadge) container.add(audioBadge);
       container.setData("nameLabel", label);
       container.setData("nameLabelBackground", labelBackground);
       container.setData("statusBadge", statusBadge);
+      container.setData("audioBadge", audioBadge);
       container.setData("avatarFallback", fallback);
       this.updateAvatarNameLabel(container, player.name, isLocal);
       this.updateAvatarStatusBadge(container, player.status);
+      if (isLocal) this.updateAvatarAudioBadge(container, false);
 
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
@@ -993,19 +999,19 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       if (!label || !background) return;
 
       label.setText(name.slice(0, 18));
-      label.setColor(isLocal ? "#ffe0aa" : "#f2eee5");
+      label.setColor(isLocal ? "#f0d7b0" : "#e8e2d7");
       const fallback = container.getData("avatarFallback");
       if (fallback) fallback.setText((name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"));
-      const width = label.width + 10;
-      const height = label.height + 6;
+      const width = label.width + 16;
+      const height = label.height + 8;
       const left = -width / 2;
-      const top = -44 - height / 2;
+      const top = -43 - height / 2;
 
       background.clear();
-      background.fillStyle(0x14120f, 0.94);
-      background.fillRoundedRect(left, top, width, height, 7);
-      background.lineStyle(1, isLocal ? 0xd9ad70 : 0x827866, isLocal ? 0.9 : 0.62);
-      background.strokeRoundedRect(left, top, width, height, 7);
+      background.fillStyle(0x11110f, 0.78);
+      background.fillRoundedRect(left, top, width, height, 9);
+      background.lineStyle(1, isLocal ? 0xc6a779 : 0x777368, isLocal ? 0.62 : 0.34);
+      background.strokeRoundedRect(left, top, width, height, 9);
     }
 
     updateAvatarStatusBadge(container: any, status: string) {
@@ -1014,15 +1020,49 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const appearance = presenceStatusBadge(status);
       badge.setText(appearance.text);
       badge.setStyle({
-        fontFamily: "Arial, sans-serif",
-        fontSize: "10px",
-        fontStyle: "bold",
-        letterSpacing: 0.7,
+        fontFamily: "Georgia, serif",
+        fontSize: "9px",
+        fontStyle: "normal",
+        letterSpacing: 0.25,
         color: appearance.color,
         backgroundColor: appearance.backgroundColor,
-        padding: { x: 6, y: 3 },
+        padding: { x: 7, y: 3 },
       });
-      badge.setPosition(0, -69);
+      badge.setPosition(0, -67);
+    }
+
+    updateAvatarAudioBadge(container: any, enabled: boolean) {
+      const badge = container.getData("audioBadge");
+      if (!badge) return;
+      badge.clear();
+      badge.fillStyle(enabled ? 0x263126 : 0x282925, 0.98);
+      badge.fillCircle(22, 20, 10);
+      badge.lineStyle(1.25, enabled ? 0xc6d4ad : 0xaaa79a, 0.9);
+      badge.strokeCircle(22, 20, 10);
+      badge.fillStyle(enabled ? 0xd5e4bd : 0xb9b5a9, 1);
+      badge.fillPoints([
+        { x: 17.5, y: 17.5 }, { x: 20.5, y: 17.5 },
+        { x: 24.5, y: 14.5 }, { x: 24.5, y: 25.5 },
+        { x: 20.5, y: 22.5 }, { x: 17.5, y: 22.5 },
+      ], true);
+      badge.lineStyle(1.25, enabled ? 0xd5e4bd : 0xb9b5a9, 0.95);
+      if (enabled) {
+        badge.beginPath();
+        badge.arc(21, 20, 6, -0.85, 0.85, false);
+        badge.strokePath();
+        badge.beginPath();
+        badge.arc(21, 20, 8, -0.75, 0.75, false);
+        badge.strokePath();
+      } else {
+        badge.lineBetween(26, 15, 29, 18);
+        badge.lineBetween(29, 15, 26, 18);
+      }
+      container.setData("audioEnabled", enabled);
+    }
+
+    setAudioEnabled(enabled: boolean) {
+      const local = this.currentLocalId ? this.playerObjects.get(this.currentLocalId) : null;
+      if (local) this.updateAvatarAudioBadge(local, enabled);
     }
 
     loadAvatarTexture(player: PlayerView, container: any) {
@@ -1111,6 +1151,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         this.loadAvatarTexture(player, object);
         this.updateAvatarNameLabel(object, player.name, player.id === localId);
         this.updateAvatarStatusBadge(object, player.status);
+        if (player.id === localId) this.updateAvatarAudioBadge(object, Boolean(object.getData("audioEnabled")));
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
         object.setDepth(Math.round(targetY * 2));
@@ -1631,6 +1672,7 @@ export default function CastleLobby() {
           PhaserRuntime,
           (scene) => {
             sceneRef.current = scene;
+            scene.setAudioEnabled(audioEnabledRef.current);
             if (currentRoomRef.current !== "foyer") scene.setRoom(currentRoomRef.current);
             scene.syncPlayers(playersRef.current, localIdRef.current);
           },
@@ -1697,7 +1739,8 @@ export default function CastleLobby() {
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.syncPlayers(players, localId);
-  }, [players, localId, currentRoom]);
+    sceneRef.current.setAudioEnabled(audioEnabled);
+  }, [players, localId, currentRoom, audioEnabled]);
 
   useEffect(() => {
     if (!nickname || nameModal) return;
