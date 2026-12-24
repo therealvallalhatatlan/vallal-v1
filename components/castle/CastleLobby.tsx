@@ -1605,7 +1605,8 @@ export default function CastleLobby() {
     }
   }, [players, localId, ambienceVolume]);
 
-
+  useEffect(() => {
+    const saved = getLocalName();
     const initial = saved || "éjféli vendég";
     setNickname(initial);
     setNicknameInput(initial);
