@@ -126,13 +126,8 @@ const SOUND_ZONES: SoundZone[] = [
   { id: "foyer", label: "Előcsarnok", x: 500, y: 515, radius: 245, gain: 0.16, src: "https://sfxmint.com/dl/ambience-room-tone-40.mp3" },
 ];
 
-const VOICE_AUDIBLE_DISTANCE = 215;
 const MIN_LOBBY_ZOOM = 1;
 const DEFAULT_LOBBY_ZOOM = 1;
-
-function distanceBetweenPlayers(a: PlayerView, b: PlayerView) {
-  return Math.hypot((a.x - b.x) * 1000, (a.y - b.y) * 620);
-}
 
 function getSoundZoneLabel(player: PlayerView | undefined) {
   if (!player) return "Előcsarnok";
@@ -1612,15 +1607,14 @@ export default function CastleLobby() {
     const localPlayer = players.find((player) => player.id === localId) || localPlayerRef.current;
     const liveRoom = roomRef.current as LiveKitRoom | null;
 
-    // Proximity audio: voices fade with distance and disappear outside the local conversation radius.
+    // Room voice: everyone in the same room is heard at the same user-selected volume,
+    // regardless of avatar distance. Other rooms remain muted.
     if (liveRoom && localPlayer) {
       for (const participant of liveRoom.participants.values()) {
         const remotePlayer = players.find((player) => player.id === participant.identity);
-        const distance = remotePlayer && localPlayer && remotePlayer.room === localPlayer.room ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
-        const proximity = distance < VOICE_AUDIBLE_DISTANCE
-          ? Math.pow(1 - distance / VOICE_AUDIBLE_DISTANCE, 0.8)
-          : 0;
-        participant.setVolume(audioEnabled ? Math.max(0, Math.min(1, voiceVolume * proximity)) : 0, Track.Source.Microphone);
+        const isInSameRoom = Boolean(remotePlayer && remotePlayer.room === localPlayer.room);
+        const targetVolume = audioEnabled && isInSameRoom ? Math.max(0, Math.min(1, voiceVolume)) : 0;
+        participant.setVolume(targetVolume, Track.Source.Microphone);
       }
     }
 
@@ -1892,11 +1886,9 @@ export default function CastleLobby() {
           void element.play().catch(() => undefined);
           const localPlayer = localPlayerRef.current;
           const remotePlayer = playersRef.current.find((player) => player.id === participant.identity);
-          const distance = localPlayer && remotePlayer && localPlayer.room === remotePlayer.room ? distanceBetweenPlayers(localPlayer, remotePlayer) : Infinity;
-          const proximity = distance < VOICE_AUDIBLE_DISTANCE
-            ? Math.pow(1 - distance / VOICE_AUDIBLE_DISTANCE, 0.8)
-            : 0;
-          participant.setVolume(audioEnabled ? Math.max(0, Math.min(1, voiceVolume * proximity)) : 0, Track.Source.Microphone);
+          const isInSameRoom = Boolean(localPlayer && remotePlayer && localPlayer.room === remotePlayer.room);
+          const targetVolume = audioEnabled && isInSameRoom ? Math.max(0, Math.min(1, voiceVolume)) : 0;
+          participant.setVolume(targetVolume, Track.Source.Microphone);
         });
 
         liveRoom.on(RoomEvent.TrackUnsubscribed, (track: any) => {
