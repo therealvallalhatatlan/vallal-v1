@@ -2344,7 +2344,16 @@ export default function CastleLobby() {
             <small>ONLINE / NODE 07</small>
           </span>
         </a>
-        <div className="castle-breadcrumb"><span>A KASTÉLY</span><i>/</i><strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : currentRoom === "attic" ? "PADLÁS" : "TETŐTERASZ"}</strong></div>
+        <div className={arrivalMessage ? "castle-breadcrumb arriving" : "castle-breadcrumb"} role="status" aria-live="polite">
+          {arrivalMessage ? (
+            <strong className="castle-breadcrumb-arrival" key={arrivalMessage}>{arrivalMessage}</strong>
+          ) : (
+            <>
+              <span>A KASTÉLY</span><i>/</i>
+              <strong>{currentRoom === "foyer" ? "ELŐCSARNOK" : currentRoom === "ballroom" ? "BÁLTEREM" : currentRoom === "living-room" ? "NAPPALI" : currentRoom === "kitchen" ? "KONYHA" : currentRoom === "attic" ? "PADLÁS" : "TETŐTERASZ"}</strong>
+            </>
+          )}
+        </div>
         <div className="castle-top-meta">
           <span className={"castle-connection-dot " + status} />
           <span>{statusLabel}</span>
@@ -2402,11 +2411,6 @@ export default function CastleLobby() {
               <CastleMusicRoom nickname={nickname} audioEnabled={audioEnabled} onNotice={pushNotice} />
             ) : null}
           </div>
-          {arrivalMessage ? (
-            <div className="castle-arrival-status" role="status" aria-live="polite">
-              <span key={arrivalMessage}>{arrivalMessage}</span>
-            </div>
-          ) : null}
           {controlDockOpen ? (
             <div className="castle-control-dock">
               <div className="castle-player-card">
