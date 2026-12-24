@@ -6233,3 +6233,59 @@ body:has(.castle-app) {
   }
   .castle-music-mini-track .castle-music-marquee-track.is-moving { transform: none; }
 }
+
+
+/* Sound state is communicated by the icon glow alone, with no button frame. */
+.castle-music-mini-actions .castle-music-audio-toggle,
+.castle-music-mini-actions .castle-music-audio-toggle.active,
+.castle-music-mini-actions .castle-music-audio-toggle:not(.active) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  gap: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none;
+}
+.castle-music-mini-actions .castle-music-audio-toggle::before,
+.castle-music-mini-actions .castle-music-audio-toggle:not(.active)::before {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
+.castle-music-mini-actions .castle-music-audio-toggle:not(.active) {
+  color: #ffe0a2;
+}
+.castle-music-mini-actions .castle-music-audio-toggle:not(.active) svg {
+  filter: drop-shadow(0 0 3px rgba(235,184,91,.62));
+  transform-origin: center;
+  animation: castle-radio-icon-glow 1.65s ease-in-out infinite;
+}
+.castle-music-mini-actions .castle-music-audio-toggle.active svg {
+  filter: none;
+  animation: none;
+}
+@keyframes castle-radio-icon-glow {
+  0%, 100% {
+    opacity: .84;
+    filter: drop-shadow(0 0 2px rgba(235,184,91,.48)) drop-shadow(0 0 5px rgba(235,184,91,.22));
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 5px rgba(255,209,128,.95)) drop-shadow(0 0 12px rgba(235,184,91,.62));
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .castle-music-mini-actions .castle-music-audio-toggle:not(.active) svg {
+    animation: none;
+  }
+}

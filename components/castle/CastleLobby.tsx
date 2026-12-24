@@ -1395,7 +1395,7 @@ export default function CastleLobby() {
     arrivalAudio.volume = 0.62;
     arrivalAudioRef.current = arrivalAudio;
 
-    const roomChangeAudio = new Audio("/audio/whup.mp3");
+    const roomChangeAudio = new Audio("/audio/whup2.mp3");
     roomChangeAudio.preload = "auto";
     roomChangeAudio.volume = 0.7;
     roomChangeAudioRef.current = roomChangeAudio;
