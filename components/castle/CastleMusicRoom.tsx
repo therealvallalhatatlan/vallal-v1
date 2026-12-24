@@ -13,7 +13,6 @@ import {
   Radio,
   SkipForward,
   Volume2,
-  VolumeX,
 } from "lucide-react";
 import { createClient } from "@/lib/browser";
 import "./CastleLobby.css";
@@ -48,7 +47,6 @@ type Props = {
   nickname: string;
   audioEnabled: boolean;
   ambienceVolume: number;
-  onToggleAudio: () => void;
   onNotice: (message: string, kind?: "info" | "error" | "success") => void;
 };
 
@@ -190,7 +188,7 @@ async function apiRequest(method: "GET" | "POST", body?: Record<string, unknown>
   return result;
 }
 
-export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume, onToggleAudio, onNotice }: Props) {
+export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume, onNotice }: Props) {
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null);
   const [sessionId, setSessionId] = useState("");
   const [presenceReady, setPresenceReady] = useState(false);
@@ -580,17 +578,6 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
           <span className="castle-music-mini-listeners" title="Bálterem hallgatói" aria-label={activeCount + " hallgató"}>
             <Radio size={13} /> {activeCount}
           </span>
-
-          <button
-            type="button"
-            className={audioEnabled ? "castle-music-audio-toggle active" : "castle-music-audio-toggle"}
-            onClick={onToggleAudio}
-            aria-label={audioEnabled ? "Hang kikapcsolása" : "Hang bekapcsolása"}
-            aria-pressed={audioEnabled}
-            title={audioEnabled ? "Hang BE · kikapcsolás" : "Kapcsold be a hangot a közös zene hallgatásához"}
-          >
-            {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-          </button>
 
           <button
             type="button"
