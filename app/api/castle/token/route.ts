@@ -71,11 +71,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const identity = "castle-" + randomUUID();
+    // Bind the ephemeral LiveKit identity to the authenticated Supabase user.
+    // The suffix keeps concurrent browser sessions unique; the prefix lets
+    // server-side music endpoints verify an actual, connected Ballroom guest.
+    const identity = "castle-" + user.id + "-" + randomUUID();
     const accessToken = new AccessToken(apiKey, apiSecret, {
       identity,
       name: displayName,
       ttl: "4h",
+      metadata: JSON.stringify({ userId: user.id, room: "foyer" }),
     });
 
     accessToken.addGrant({
@@ -85,7 +89,7 @@ export async function POST(request: NextRequest) {
       canPublish: true,
       canPublishSources: [TrackSource.MICROPHONE],
       canPublishData: true,
-      canUpdateOwnMetadata: false,
+      canUpdateOwnMetadata: true,
     });
 
     const token = await accessToken.toJwt();
