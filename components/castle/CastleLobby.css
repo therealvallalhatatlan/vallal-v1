@@ -6493,3 +6493,65 @@ body:has(.castle-app) {
     -webkit-backdrop-filter: blur(28px) saturate(120%);
   }
 }
+
+ 
+/* Compact equalizer-style volume control in the Ballroom player. */
+.castle-music-mini-actions .castle-radio-volume {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 7px;
+  color: #c9a979;
+  border-left: 1px solid rgba(238,216,184,.13);
+  border-right: 1px solid rgba(238,216,184,.13);
+}
+.castle-radio-volume > svg { flex: 0 0 auto; opacity: .9; }
+.castle-radio-volume-bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+}
+.castle-music-mini-actions .castle-radio-volume-bars button {
+  display: block;
+  flex: 0 0 3px;
+  width: 3px;
+  min-width: 3px;
+  min-height: 0;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(215,199,174,.25);
+  cursor: pointer;
+  transition: background .12s ease, box-shadow .12s ease, opacity .12s ease;
+}
+.castle-music-mini-actions .castle-radio-volume-bars button.active {
+  background: #d7ae70;
+  box-shadow: 0 0 5px rgba(215,174,112,.35);
+}
+.castle-music-mini-actions .castle-radio-volume-bars button:hover {
+  background: #ffe0aa;
+}
+.castle-radio-volume > span {
+  min-width: 25px;
+  color: #a99a82;
+  font-size: 7px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .castle-music-mini-actions .castle-radio-volume {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .castle-radio-volume > span { display: none; }
+  .castle-radio-volume-bars { gap: 1px; }
+  .castle-music-mini-actions .castle-radio-volume-bars button {
+    flex-basis: 2px;
+    width: 2px;
+    min-width: 2px;
+  }
+}

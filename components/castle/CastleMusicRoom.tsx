@@ -47,6 +47,7 @@ type Props = {
   nickname: string;
   audioEnabled: boolean;
   ambienceVolume: number;
+  onVolumeChange: (value: number) => void;
   onNotice: (message: string, kind?: "info" | "error" | "success") => void;
 };
 
@@ -188,7 +189,7 @@ async function apiRequest(method: "GET" | "POST", body?: Record<string, unknown>
   return result;
 }
 
-export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume, onNotice }: Props) {
+export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume, onVolumeChange, onNotice }: Props) {
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null);
   const [sessionId, setSessionId] = useState("");
   const [presenceReady, setPresenceReady] = useState(false);
@@ -581,6 +582,28 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
           <span className="castle-music-mini-listeners" title="Bálterem hallgatói" aria-label={activeCount + " hallgató"}>
             <Radio size={13} /> {activeCount}
           </span>
+
+          <div className="castle-radio-volume" role="group" aria-label="Közös zene hangereje" title={"Hangerő: " + Math.round(ambienceVolume * 100) + "%"}>
+            <Volume2 size={13} aria-hidden="true" />
+            <div className="castle-radio-volume-bars">
+              {Array.from({ length: 12 }, (_, index) => {
+                const value = index / 11;
+                const active = ambienceVolume > 0 && value <= ambienceVolume + 0.045;
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className={active ? "active" : ""}
+                    style={{ height: (5 + index * 1.8) + "px" }}
+                    onClick={() => onVolumeChange(value)}
+                    aria-label={"Hangerő " + Math.round(value * 100) + "%"}
+                    aria-pressed={Math.abs(ambienceVolume - value) < 0.046}
+                  />
+                );
+              })}
+            </div>
+            <span>{Math.round(ambienceVolume * 100)}%</span>
+          </div>
 
           {currentTrack ? (
             <button

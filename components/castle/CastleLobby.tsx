@@ -2449,6 +2449,7 @@ export default function CastleLobby() {
                 nickname={nickname}
                 audioEnabled={audioEnabled}
                 ambienceVolume={ambienceVolume}
+                onVolumeChange={setAmbienceVolume}
                 onNotice={pushNotice}
               />
             ) : null}
