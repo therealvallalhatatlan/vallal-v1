@@ -568,7 +568,6 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
           >
             <div className={currentTrack ? "castle-music-marquee-track is-moving" : "castle-music-marquee-track"}>
               <span>{currentTrack?.title || "Még nincs zene a Bálteremben"}</span>
-              {currentTrack ? <span aria-hidden="true">{currentTrack.title}</span> : null}
             </div>
           </div>
           <span>{currentTrack ? sourceLabel(currentTrack.source) + " · beküldte: " + currentTrack.submitted_name : "Küldd be az első számot."}</span>
@@ -585,9 +584,10 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
             onClick={onToggleAudio}
             aria-label={audioEnabled ? "Hang kikapcsolása" : "Hang bekapcsolása"}
             aria-pressed={audioEnabled}
-            title={audioEnabled ? "Hang BE · kikapcsolás" : "Hang KI · bekapcsolás"}
+            title={audioEnabled ? "Hang BE · kikapcsolás" : "Kapcsold be a hangot a közös zene hallgatásához"}
           >
             {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            {!audioEnabled ? <span>HANG BE</span> : null}
           </button>
 
           <button
@@ -604,10 +604,11 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onToggleAudio,
             type="button"
             className="castle-music-mini-submit"
             onClick={() => setMusicDialog("submit")}
-            aria-label="Zene beküldése"
-            title="Zene beküldése"
+            aria-label="Zene hozzáadása"
+            title="Zene hozzáadása"
           >
-            <Plus size={18} />
+            <Plus size={16} />
+            <span>ZENE HOZZÁADÁSA</span>
           </button>
         </div>
       </div>
