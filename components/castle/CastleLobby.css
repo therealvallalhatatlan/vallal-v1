@@ -5934,3 +5934,55 @@ body:has(.castle-app) {
     transform: none;
   }
 }
+
+
+/* In the Ballroom the sound power switch lives in the radio, not the bottom dock. */
+.castle-music-mini-actions .castle-music-audio-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid rgba(238,216,184,.2);
+  border-radius: 3px;
+  color: #b7a88f;
+  background: rgba(0,0,0,.2);
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.castle-music-mini-actions .castle-music-audio-toggle:hover,
+.castle-music-mini-actions .castle-music-audio-toggle:focus-visible {
+  outline: none;
+  border-color: rgba(226,181,115,.56);
+  color: #ffe4ba;
+  background: rgba(226,181,115,.1);
+}
+.castle-music-mini-actions .castle-music-audio-toggle.active {
+  border-color: rgba(164,189,142,.52);
+  color: #dbe8ca;
+  background: rgba(111,137,94,.12);
+}
+.castle-dock-settings-toggle {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 47px;
+  padding: 6px 9px;
+  border: 1px solid rgba(238,216,184,.2);
+  border-radius: 3px;
+  color: #c4b397;
+  background: rgba(255,255,255,.035);
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background .16s ease;
+}
+.castle-dock-settings-toggle:hover,
+.castle-dock-settings-toggle:focus-visible,
+.castle-dock-settings-toggle[aria-expanded="true"] {
+  outline: none;
+  border-color: rgba(226,181,115,.55);
+  color: #ffe4ba;
+  background: rgba(226,181,115,.09);
+}

@@ -17,6 +17,7 @@ import {
   Mic,
   MicOff,
   Send,
+  SlidersHorizontal,
   Trash2,
   UploadCloud,
   UserRound,
@@ -2408,7 +2409,12 @@ export default function CastleLobby() {
               </nav>
             </div>
             {currentRoom === "ballroom" ? (
-              <CastleMusicRoom nickname={nickname} audioEnabled={audioEnabled} onNotice={pushNotice} />
+              <CastleMusicRoom
+                nickname={nickname}
+                audioEnabled={audioEnabled}
+                onToggleAudio={() => setAudioOutputEnabled(!audioEnabled)}
+                onNotice={pushNotice}
+              />
             ) : null}
           </div>
           {controlDockOpen ? (
@@ -2469,11 +2475,24 @@ export default function CastleLobby() {
               </div>
 
               <div className="castle-dock-audio" role="group" aria-label="Hangkapcsolatok">
-                <button type="button" className={audioEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={audioEnabled} onClick={openAudioSettings} title={audioEnabled ? "Hangbeállítások megnyitása" : "Hang bekapcsolása és beállítások"}>
-                  {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-                  <span>Hang {audioEnabled ? "BE" : "KI"}</span>
-                  <small>{audioEnabled ? "Hangbeállítások" : "Bekapcsolás"}</small>
-                </button>
+{currentRoom === "ballroom" ? (
+                  <button
+                    type="button"
+                    className="castle-dock-settings-toggle"
+                    aria-label="Hangbeállítások megnyitása"
+                    aria-expanded={settingsOpen}
+                    onClick={() => setSettingsOpen((value) => !value)}
+                    title="Környezeti hang és beszélgetés beállításai"
+                  >
+                    <SlidersHorizontal size={17} />
+                  </button>
+                ) : (
+                  <button type="button" className={audioEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={audioEnabled} onClick={openAudioSettings} title={audioEnabled ? "Hangbeállítások megnyitása" : "Hang bekapcsolása és beállítások"}>
+                    {audioEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+                    <span>Hang {audioEnabled ? "BE" : "KI"}</span>
+                    <small>{audioEnabled ? "Hangbeállítások" : "Bekapcsolás"}</small>
+                  </button>
+                )}
                 <button type="button" className={micEnabled ? "castle-dock-toggle active" : "castle-dock-toggle"} aria-pressed={micEnabled} onClick={toggleMicrophone} disabled={status !== "connected" && !micEnabled} title={micEnabled ? "Mikrofon kikapcsolása" : "Mikrofon bekapcsolása"}>
                   {micEnabled ? <Mic size={17} /> : <MicOff size={17} />}
                   <span>Mikrofon {micEnabled ? "BE" : "KI"}</span>
