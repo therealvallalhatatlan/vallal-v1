@@ -1,0 +1,697 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  Link2,
+  Music2,
+  Radio,
+  SkipForward,
+  Volume2,
+} from "lucide-react";
+import { createClient } from "@/lib/browser";
+import "./CastleLobby.css";
+
+type TrackSource = "youtube" | "soundcloud" | "mp3" | "spotify";
+type MusicTrack = {
+  id: string;
+  source: TrackSource;
+  url: string;
+  title: string;
+  submitted_by: string;
+  submitted_name: string;
+  status: "queued" | "playing" | "played" | "skipped" | "reference";
+  created_at: string;
+  played_at?: string | null;
+  vote_score?: number;
+  my_vote?: number;
+  started_at?: string | null;
+};
+type MusicSnapshot = {
+  currentTrack: MusicTrack | null;
+  queue: MusicTrack[];
+  references: MusicTrack[];
+  listenerCount: number;
+  skipVotes: number;
+  requiredSkipVotes: number;
+  hasVotedToSkip: boolean;
+  serverNow: string;
+  version: number;
+};
+type Props = {
+  nickname: string;
+  audioEnabled: boolean;
+  onNotice: (message: string, kind?: "info" | "error" | "success") => void;
+};
+
+declare global {
+  interface Window {
+    YT?: any;
+    onYouTubeIframeAPIReady?: () => void;
+    SC?: any;
+  }
+}
+
+const supabase = createClient();
+let youtubeApiPromise: Promise<void> | null = null;
+let soundCloudApiPromise: Promise<void> | null = null;
+
+function loadScript(src: string) {
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[src="' + src + '"]');
+    if (existing) {
+      if (src.includes("youtube") && window.YT?.Player) return resolve();
+      if (src.includes("soundcloud") && window.SC?.Widget) return resolve();
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("A zenei lejátszó nem töltődött be.")), { once: true });
+      window.setTimeout(() => {
+        if ((src.includes("youtube") && window.YT?.Player) || (src.includes("soundcloud") && window.SC?.Widget)) resolve();
+      }, 12000);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("A zenei lejátszó nem töltődött be."));
+    document.head.appendChild(script);
+    window.setTimeout(() => {
+      if ((src.includes("youtube") && window.YT?.Player) || (src.includes("soundcloud") && window.SC?.Widget)) resolve();
+    }, 12000);
+  });
+}
+
+function ensureYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve();
+  if (youtubeApiPromise) return youtubeApiPromise;
+  youtubeApiPromise = new Promise<void>((resolve, reject) => {
+    const previous = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (previous) previous();
+      if (window.YT?.Player) resolve();
+      else reject(new Error("A YouTube-lejátszó nem indult el."));
+    };
+    void loadScript("https://www.youtube.com/iframe_api").catch(reject);
+  });
+  return youtubeApiPromise;
+}
+
+function ensureSoundCloudApi() {
+  if (window.SC?.Widget) return Promise.resolve();
+  if (soundCloudApiPromise) return soundCloudApiPromise;
+  soundCloudApiPromise = loadScript("https://w.soundcloud.com/player/api.js");
+  return soundCloudApiPromise;
+}
+
+function getSessionId() {
+  const key = "vh_castle_music_session";
+  try {
+    const saved = window.sessionStorage.getItem(key);
+    if (saved && /^[0-9a-f-]{36}$/i.test(saved)) return saved;
+    const next = window.crypto.randomUUID();
+    window.sessionStorage.setItem(key, next);
+    return next;
+  } catch {
+    return window.crypto.randomUUID();
+  }
+}
+
+function youtubeVideoId(rawUrl: string) {
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "youtu.be") return url.pathname.split("/").filter(Boolean)[0] || "";
+    const v = url.searchParams.get("v");
+    if (v) return v;
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length >= 2 && ["embed", "shorts", "live", "v"].includes(parts[0])) return parts[1];
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+function expectedPosition(startedAt?: string | null, serverOffsetMs = 0) {
+  if (!startedAt) return 0;
+  const startedAtMs = new Date(startedAt).getTime();
+  const elapsed = (Date.now() + serverOffsetMs - startedAtMs) / 1000;
+  return Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
+}
+
+function sourceLabel(source: TrackSource) {
+  if (source === "youtube") return "YOUTUBE";
+  if (source === "soundcloud") return "SOUNDCLOUD";
+  if (source === "spotify") return "SPOTIFY / AJÁNLÁS";
+  return "KÖZVETLEN MP3";
+}
+
+function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+
+function detectHint(value: string) {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    if (host.includes("spotify")) return "Spotify-linket ajánlásként mentünk el. Nem indul el közös automatikus lejátszásban.";
+    if (host.includes("youtube") || host.includes("youtu.be")) return "YouTube-videóként kerül a közös lejátszási sorba.";
+    if (host.includes("soundcloud")) return "SoundCloud-számként kerül a közös lejátszási sorba.";
+    if (value.toLowerCase().split("?")[0].endsWith(".mp3")) return "Közvetlen MP3-hivatkozásként kerül a közös sorba.";
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+async function apiRequest(method: "GET" | "POST", body?: Record<string, unknown>) {
+  const { data, error } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (error || !token) throw new Error("A közös zenegéphez jelentkezz be újra.");
+  const response = await fetch("/api/castle/music", {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+    },
+    cache: "no-store",
+    ...(method === "POST" ? { body: JSON.stringify(body || {}) } : {}),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "A zenei művelet most nem sikerült.");
+  return result;
+}
+
+export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Props) {
+  const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null);
+  const [sessionId, setSessionId] = useState("");
+  const [presenceReady, setPresenceReady] = useState(false);
+  const [urlInput, setUrlInput] = useState("");
+  const [titleInput, setTitleInput] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [votingTrackId, setVotingTrackId] = useState("");
+  const [votingSkip, setVotingSkip] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(0.65);
+  const [playerError, setPlayerError] = useState("");
+  const [needsPlayClick, setNeedsPlayClick] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState("");
+  const youtubePlayerRef = useRef<any>(null);
+  const soundCloudWidgetRef = useRef<any>(null);
+  const directAudioRef = useRef<HTMLAudioElement | null>(null);
+  const soundCloudFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const advancedForTrackRef = useRef<string | null>(null);
+  const sessionIdRef = useRef("");
+  const serverClockOffsetRef = useRef(0);
+  const musicVolumeRef = useRef(musicVolume);
+  const nicknameRef = useRef(nickname);
+  nicknameRef.current = nickname;
+  musicVolumeRef.current = musicVolume;
+
+  const currentTrack = snapshot?.currentTrack || null;
+  const queue = snapshot?.queue || [];
+  const references = snapshot?.references || [];
+  const activeCount = snapshot?.listenerCount || 0;
+  const skipRequired = snapshot?.requiredSkipVotes || 1;
+  const acceptSnapshot = useCallback((value: unknown) => {
+    if (!value || typeof value !== "object") return;
+    const next = value as MusicSnapshot;
+    if (next.serverNow) {
+      const serverTime = new Date(next.serverNow).getTime();
+      if (Number.isFinite(serverTime)) serverClockOffsetRef.current = serverTime - Date.now();
+    }
+    setSnapshot(next);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const result = await apiRequest("GET");
+    if (result.snapshot) acceptSnapshot(result.snapshot);
+    setPageError("");
+  }, [acceptSnapshot]);
+
+  const runAction = useCallback(async (body: Record<string, unknown>) => {
+    const result = await apiRequest("POST", { ...body, sessionId: sessionIdRef.current, displayName: nicknameRef.current });
+    if (result.snapshot) acceptSnapshot(result.snapshot);
+    return result;
+  }, [acceptSnapshot]);
+
+  useEffect(() => {
+    const currentSessionId = getSessionId();
+    sessionIdRef.current = currentSessionId;
+    setSessionId(currentSessionId);
+    let active = true;
+    let refreshTimer: number | null = null;
+    const refreshSoon = () => {
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        if (active) void refresh().catch(() => undefined);
+      }, 180);
+    };
+
+    const heartbeat = async () => {
+      try {
+        await runAction({ action: "heartbeat" });
+        if (active) {
+          setPresenceReady(true);
+          setPageError("");
+        }
+      } catch (error) {
+        if (active) {
+          setPresenceReady(false);
+          setPageError(error instanceof Error ? error.message : "A Bálterem-kapcsolat nem frissült.");
+        }
+      }
+    };
+    const load = async () => {
+      try {
+        await heartbeat();
+        if (active) await refresh();
+      } catch (error) {
+        if (active) setPageError(error instanceof Error ? error.message : "A zenei lista nem érhető el.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void load();
+    const heartbeatTimer = window.setInterval(() => void heartbeat(), 15000);
+    const pollTimer = window.setInterval(() => void refresh().catch(() => undefined), 9000);
+    const channel = supabase
+      .channel("castle-music-ballroom-" + currentSessionId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "castle_music_tracks" }, refreshSoon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "castle_music_votes" }, refreshSoon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "castle_music_skip_votes" }, refreshSoon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "castle_music_presence" }, refreshSoon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "castle_music_state" }, refreshSoon)
+      .subscribe();
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void heartbeat();
+        void refresh().catch(() => undefined);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      active = false;
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      window.clearInterval(heartbeatTimer);
+      window.clearInterval(pollTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      void supabase.removeChannel(channel);
+      void apiRequest("POST", { action: "leave", sessionId: currentSessionId, displayName: nicknameRef.current }).catch(() => undefined);
+    };
+  }, [refresh, runAction]);
+
+  useEffect(() => {
+    advancedForTrackRef.current = null;
+    setPlayerError("");
+    setNeedsPlayClick(false);
+  }, [currentTrack?.id]);
+
+  const advanceTrack = useCallback(async (trackId: string) => {
+    if (advancedForTrackRef.current === trackId || !sessionIdRef.current) return;
+    advancedForTrackRef.current = trackId;
+    try {
+      await runAction({ action: "advance", trackId });
+      await refresh();
+    } catch (error) {
+      advancedForTrackRef.current = null;
+      setPlayerError(error instanceof Error ? error.message : "A következő szám nem indult el.");
+    }
+  }, [refresh, runAction]);
+
+  useEffect(() => {
+    if (!currentTrack || currentTrack.source !== "youtube") return;
+    let disposed = false;
+    let player: any = null;
+    let autoplayTimer: number | null = null;
+    const videoId = youtubeVideoId(currentTrack.url);
+    if (!videoId) {
+      setPlayerError("Ez a YouTube-link nem tartalmaz lejátszható videót.");
+      return;
+    }
+
+    void ensureYouTubeApi().then(() => {
+      if (disposed) return;
+      const mountId = "castle-youtube-" + currentTrack.id.replace(/-/g, "");
+      player = new window.YT.Player(mountId, {
+        width: "100%",
+        height: "100%",
+        videoId,
+        playerVars: {
+          autoplay: audioEnabled ? 1 : 0,
+          controls: 0,
+          disablekb: 1,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin,
+          start: Math.floor(expectedPosition(currentTrack.started_at, serverClockOffsetRef.current)),
+        },
+        events: {
+          onReady: (event: any) => {
+            const offset = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
+            if (offset > 1) event.target.seekTo(offset, true);
+            event.target.setVolume(Math.round(musicVolumeRef.current * 100));
+            if (audioEnabled) {
+              setNeedsPlayClick(true);
+              event.target.playVideo();
+              autoplayTimer = window.setTimeout(() => {
+                if (!disposed && event.target.getPlayerState?.() !== 1) setNeedsPlayClick(true);
+              }, 1800);
+            } else {
+              event.target.pauseVideo();
+            }
+          },
+          onStateChange: (event: any) => {
+            if (event.data === 1) setNeedsPlayClick(false);
+            if (event.data === 0) void advanceTrack(currentTrack.id);
+          },
+          onAutoplayBlocked: () => setNeedsPlayClick(true),
+          onError: () => setPlayerError("A YouTube nem engedte lejátszani ezt a videót. Szavazzatok az átugrásáról."),
+        },
+      });
+      youtubePlayerRef.current = player;
+    }).catch((error: unknown) => {
+      if (!disposed) setPlayerError(error instanceof Error ? error.message : "A YouTube-lejátszó nem töltődött be.");
+    });
+
+    return () => {
+      disposed = true;
+      if (autoplayTimer !== null) window.clearTimeout(autoplayTimer);
+      if (player) {
+        try { player.destroy(); } catch { /* player may not have finished initialising */ }
+      }
+      if (youtubePlayerRef.current === player) youtubePlayerRef.current = null;
+    };
+  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
+
+  useEffect(() => {
+    if (!currentTrack || currentTrack.source !== "soundcloud") return;
+    let disposed = false;
+    let widget: any = null;
+    void ensureSoundCloudApi().then(() => {
+      if (disposed || !soundCloudFrameRef.current || !window.SC?.Widget) return;
+      widget = window.SC.Widget(soundCloudFrameRef.current);
+      soundCloudWidgetRef.current = widget;
+      widget.bind(window.SC.Widget.Events.READY, () => {
+        if (disposed) return;
+        const offsetMs = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current) * 1000;
+        if (offsetMs > 1000) widget.seekTo(offsetMs);
+        widget.setVolume(Math.round(musicVolumeRef.current * 100));
+        if (audioEnabled) {
+          setNeedsPlayClick(true);
+          widget.play();
+        } else {
+          widget.pause();
+        }
+      });
+      widget.bind(window.SC.Widget.Events.PLAY, () => setNeedsPlayClick(false));
+      widget.bind(window.SC.Widget.Events.FINISH, () => void advanceTrack(currentTrack.id));
+      widget.bind(window.SC.Widget.Events.ERROR, () => setPlayerError("A SoundCloud nem tudta betölteni ezt a számot."));
+    }).catch((error: unknown) => {
+      if (!disposed) setPlayerError(error instanceof Error ? error.message : "A SoundCloud-lejátszó nem töltődött be.");
+    });
+    return () => {
+      disposed = true;
+      soundCloudWidgetRef.current = null;
+    };
+  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
+
+  useEffect(() => {
+    const audio = directAudioRef.current;
+    if (!currentTrack || currentTrack.source !== "mp3" || !audio) return;
+    const onMetadata = () => {
+      const offset = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
+      if (Number.isFinite(audio.duration) && offset >= audio.duration - 1) {
+        void advanceTrack(currentTrack.id);
+        return;
+      }
+      try { audio.currentTime = offset; } catch { /* some streams do not expose seeking */ }
+      audio.volume = musicVolumeRef.current;
+      if (audioEnabled) {
+        void audio.play().then(() => setNeedsPlayClick(false)).catch(() => setNeedsPlayClick(true));
+      } else {
+        audio.pause();
+      }
+    };
+    const onEnded = () => void advanceTrack(currentTrack.id);
+    const onError = () => setPlayerError("A közvetlen MP3-link nem érhető el vagy nem támogatja a lejátszást.");
+    audio.addEventListener("loadedmetadata", onMetadata);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+    if (audio.readyState >= 1) onMetadata();
+    return () => {
+      disposed = true;
+      audio.removeEventListener("loadedmetadata", onMetadata);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
+      audio.pause();
+    };
+  }, [currentTrack?.id, currentTrack?.url, currentTrack?.started_at, audioEnabled, advanceTrack]);
+
+  useEffect(() => {
+    const syncTimer = window.setInterval(() => {
+      if (!currentTrack || !audioEnabled) return;
+      const expected = expectedPosition(currentTrack.started_at, serverClockOffsetRef.current);
+      if (currentTrack.source === "youtube" && youtubePlayerRef.current?.getCurrentTime) {
+        const actual = youtubePlayerRef.current.getCurrentTime();
+        if (Number.isFinite(actual) && Math.abs(actual - expected) > 3) {
+          youtubePlayerRef.current.seekTo(expected, true);
+          youtubePlayerRef.current.playVideo();
+        }
+      } else if (currentTrack.source === "soundcloud" && soundCloudWidgetRef.current?.getPosition) {
+        soundCloudWidgetRef.current.getPosition((actualMs: number) => {
+          if (Number.isFinite(actualMs) && Math.abs(actualMs / 1000 - expected) > 3) {
+            soundCloudWidgetRef.current?.seekTo(expected * 1000);
+            soundCloudWidgetRef.current?.play();
+          }
+        });
+      } else if (currentTrack.source === "mp3" && directAudioRef.current) {
+        const audio = directAudioRef.current;
+        if (audio.readyState >= 1 && Math.abs(audio.currentTime - expected) > 3) {
+          try { audio.currentTime = expected; } catch { /* stream does not support seeking */ }
+        }
+      }
+    }, 12000);
+    return () => window.clearInterval(syncTimer);
+  }, [currentTrack?.id, currentTrack?.started_at, currentTrack?.source, audioEnabled]);
+
+  useEffect(() => {
+    if (youtubePlayerRef.current?.setVolume) youtubePlayerRef.current.setVolume(Math.round(musicVolume * 100));
+    if (soundCloudWidgetRef.current?.setVolume) soundCloudWidgetRef.current.setVolume(Math.round(musicVolume * 100));
+    if (directAudioRef.current) directAudioRef.current.volume = musicVolume;
+  }, [musicVolume]);
+
+  const submitTrack = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!urlInput.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      const result = await runAction({ action: "submit", url: urlInput.trim(), title: titleInput.trim(), displayName: nickname });
+      setUrlInput("");
+      setTitleInput("");
+      const message = result.result?.referenceOnly
+        ? "A Spotify-link ajánlásként bekerült. A közös műsorba YouTube, SoundCloud vagy MP3 kerülhet."
+        : "A zenéd bekerült a közös várólistába.";
+      onNotice(message, "success");
+      await refresh();
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : "A zenét nem sikerült beküldeni.", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const vote = async (track: MusicTrack, direction: 1 | -1) => {
+    if (votingTrackId) return;
+    const nextValue = track.my_vote === direction ? 0 : direction;
+    setVotingTrackId(track.id);
+    try {
+      await runAction({ action: "vote", trackId: track.id, value: nextValue });
+      await refresh();
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : "A szavazatot nem sikerült rögzíteni.", "error");
+    } finally {
+      setVotingTrackId("");
+    }
+  };
+
+  const voteToSkip = async () => {
+    if (!currentTrack || votingSkip || snapshot?.hasVotedToSkip) return;
+    setVotingSkip(true);
+    try {
+      const result = await runAction({ action: "skip", trackId: currentTrack.id });
+      await refresh();
+      if (result.result?.skipped) onNotice("A közösség megszavazta az átugrást. Jön a következő szám.", "success");
+      else onNotice("Az átugrási szavazatod rögzítettük.", "info");
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : "A szavazatot nem sikerült leadni.", "error");
+    } finally {
+      setVotingSkip(false);
+    }
+  };
+
+  const hint = useMemo(() => detectHint(urlInput), [urlInput]);
+
+  return (
+    <section className="castle-music-room" aria-label="Bálterem közösségi zenegép">
+      <div className="castle-music-heading">
+        <div>
+          <span className="castle-music-kicker"><Radio size={13} /> CASTLE RADIO / NODE 01</span>
+          <h2>Közös zenegép</h2>
+          <p>Vendégek hozzák a zenét. A közösség rendezi a sorrendet.</p>
+        </div>
+        <div className="castle-music-live">
+          <i />
+          <span>{loading ? "KAPCSOLÓDÁS" : pageError ? "KAPCSOLATI HIBA" : "BÁLTEREM / LIVE"}</span>
+          <b>{activeCount}</b>
+        </div>
+      </div>
+
+      {pageError ? <div className="castle-music-error">{pageError}</div> : null}
+
+      <div className="castle-music-layout">
+        <div className="castle-music-main">
+          <div className="castle-music-now">
+            <div className="castle-music-section-label"><Music2 size={14} /> MOST SZÓL</div>
+            {currentTrack ? (
+              <>
+                <div className="castle-music-track-title">
+                  <div>
+                    <strong>{currentTrack.title}</strong>
+                    <span>{sourceLabel(currentTrack.source)} · beküldte {currentTrack.submitted_name}</span>
+                  </div>
+                  <span className="castle-music-playing-dot"><i /> LEJÁTSZÁS</span>
+                </div>
+
+                <div className={"castle-music-player-frame " + (currentTrack.source === "youtube" ? "youtube" : currentTrack.source === "soundcloud" ? "soundcloud" : "audio")}>
+                  {currentTrack.source === "youtube" ? (
+                    <div className="castle-music-youtube-host" id={"castle-youtube-" + currentTrack.id.replace(/-/g, "")} />
+                  ) : currentTrack.source === "soundcloud" ? (
+                    <iframe
+                      key={currentTrack.id}
+                      ref={soundCloudFrameRef}
+                      title="SoundCloud közös lejátszó"
+                      src={"https://w.soundcloud.com/player/?url=" + encodeURIComponent(currentTrack.url) + "&auto_play=false&hide_related=true&show_comments=false&show_user=true&visual=false&show_reposts=false"}
+                      allow="autoplay"
+                      loading="lazy"
+                    />
+                  ) : currentTrack.source === "mp3" ? (
+                    <>
+                      <audio ref={directAudioRef} src={currentTrack.url} preload="auto" />
+                      <div className="castle-music-mp3-visual">
+                        <Music2 size={34} />
+                        <span>KÖZVETLEN MP3 / SZINKRONIZÁLT LEJÁTSZÁS</span>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+
+                {needsPlayClick && audioEnabled ? (
+                  <button
+                    className="castle-music-resume"
+                    type="button"
+                    onClick={() => {
+                      setNeedsPlayClick(false);
+                      if (currentTrack.source === "youtube") youtubePlayerRef.current?.playVideo?.();
+                      if (currentTrack.source === "soundcloud") soundCloudWidgetRef.current?.play?.();
+                      if (currentTrack.source === "mp3" && directAudioRef.current) void directAudioRef.current.play().catch(() => setNeedsPlayClick(true));
+                    }}
+                  >
+                    <Volume2 size={15} /> LEJÁTSZÁS INDÍTÁSA
+                  </button>
+                ) : null}
+                {playerError ? <div className="castle-music-error">{playerError}</div> : null}
+
+                <div className="castle-music-controls">
+                  <div className="castle-music-skip-copy">
+                    <strong>Átugrás közös szavazással</strong>
+                    <span>{snapshot?.skipVotes || 0} / {skipRequired} szükséges szavazat · {activeCount} jelenlévő</span>
+                  </div>
+                  <button type="button" onClick={() => void voteToSkip()} disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}>
+                    <SkipForward size={15} />
+                    {snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="castle-music-empty-current">
+                <Music2 size={25} />
+                <strong>Még nincs zene a Bálteremben.</strong>
+                <span>Küldd be az első számot, és elindul a közös adás.</span>
+              </div>
+            )}
+          </div>
+
+          <div className="castle-music-volume">
+            <label htmlFor="castle-music-volume"><Volume2 size={14} /> SAJÁT HANGERŐ</label>
+            <input id="castle-music-volume" type="range" min="0" max="1" step="0.05" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.target.value))} />
+            <strong>{Math.round(musicVolume * 100)}%</strong>
+            {!audioEnabled ? <span>Kapcsold be a HANG gombot a közös zene hallgatásához.</span> : null}
+            {!presenceReady ? <span>A Bálterem-kapcsolat ellenőrzése folyamatban van.</span> : null}
+          </div>
+        </div>
+
+        <div className="castle-music-side">
+          <div className="castle-music-queue">
+            <div className="castle-music-section-label"><Link2 size={14} /> KÖVETKEZIK <span>{queue.length}</span></div>
+            {queue.length === 0 ? (
+              <div className="castle-music-queue-empty">A várólista üres. Legyen valaki az első.</div>
+            ) : (
+              <div className="castle-music-queue-list">
+                {queue.map((track, index) => (
+                  <div className="castle-music-queue-row" key={track.id}>
+                    <span className="castle-music-position">{String(index + 1).padStart(2, "0")}</span>
+                    <div className="castle-music-queue-title">
+                      <strong>{track.title}</strong>
+                      <small>{sourceLabel(track.source)} · {track.submitted_name}</small>
+                    </div>
+                    <div className="castle-music-voting">
+                      <button type="button" aria-label="Fel szavazat" aria-pressed={track.my_vote === 1} className={track.my_vote === 1 ? "active" : ""} onClick={() => void vote(track, 1)} disabled={votingTrackId !== "" && votingTrackId !== track.id || Boolean(votingTrackId)}>
+                        <ArrowUp size={14} />
+                      </button>
+                      <b>{track.vote_score || 0}</b>
+                      <button type="button" aria-label="Le szavazat" aria-pressed={track.my_vote === -1} className={track.my_vote === -1 ? "active" : ""} onClick={() => void vote(track, -1)} disabled={Boolean(votingTrackId)}>
+                        <ArrowDown size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <form className="castle-music-submit" onSubmit={submitTrack}>
+            <div className="castle-music-section-label"><Music2 size={14} /> ZENE BEKÜLDÉSE</div>
+            <label htmlFor="castle-music-url">ZENE LINKJE</label>
+            <input id="castle-music-url" type="url" inputMode="url" autoComplete="url" placeholder="https://..." value={urlInput} onChange={(event) => setUrlInput(event.target.value)} required maxLength={2048} />
+            {hint ? <small>{hint}</small> : <small>YouTube, SoundCloud vagy közvetlen MP3. Spotify-link ajánlásként menthető.</small>}
+            <label htmlFor="castle-music-title">CÍM / ELŐADÓ (OPCIONÁLIS)</label>
+            <input id="castle-music-title" type="text" placeholder="Előadó – szám címe" value={titleInput} onChange={(event) => setTitleInput(event.target.value)} maxLength={120} />
+            <button type="submit" disabled={submitting || !sessionId || !presenceReady || !urlInput.trim()}>
+              <Link2 size={15} /> {submitting ? "BEKÜLDÉS..." : "BEKÜLDÉS A LISTÁBA"}
+            </button>
+            <p>Automatikusan bekerül a sorba. Egy vendégnek egyszerre legfeljebb három várakozó száma lehet.</p>
+          </form>
+        </div>
+      </div>
+
+      {references.length > 0 ? (
+        <div className="castle-music-references">
+          <div className="castle-music-section-label">SPOTIFY-AJÁNLÁSOK <span>· NEM RÉSZE A KÖZÖS LEJÁTSZÁSNAK</span></div>
+          {references.map((track) => (
+            <a key={track.id} href={track.url} target="_blank" rel="noopener noreferrer">
+              <span><strong>{track.title}</strong><small>Ajánlotta: {track.submitted_name}</small></span>
+              <ExternalLink size={14} />
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
