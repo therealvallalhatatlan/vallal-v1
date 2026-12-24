@@ -5191,6 +5191,38 @@ body:has(.castle-app) {
   background: #c9a979;
   font-size: 8px;
 }
+
+.castle-music-mini-actions .castle-music-mini-skip {
+  border-color: rgba(190,126,98,.38);
+  color: #e2b69f;
+  background: rgba(112,48,35,.16);
+}
+.castle-music-mini-actions .castle-music-mini-skip:hover {
+  border-color: rgba(220,151,117,.72);
+  color: #ffe0cc;
+  background: rgba(133,57,38,.27);
+}
+.castle-music-mini-actions .castle-music-mini-skip.voted {
+  border-color: rgba(226,181,115,.48);
+  color: #f0d2a4;
+  background: rgba(174,123,66,.14);
+}
+.castle-music-mini-actions .castle-music-mini-skip:disabled {
+  opacity: .8;
+  cursor: default;
+}
+.castle-music-mini-skip b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 2px;
+  color: #251b13;
+  background: rgba(226,181,115,.82);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
 .castle-music-mini-error {
   margin-top: 4px;
   color: #d6a18b;
