@@ -498,7 +498,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, onNotice }: Pr
       setUrlInput("");
       setTitleInput("");
       const message = result.result?.referenceOnly
-        ? "A Spotify-link ajánlásként bekerült. A közös műsorba YouTube, SoundCloud vagy MP3 kerülhet."
+        ? "A hivatkozás külső zenejavaslatként bekerült. A közös műsorba YouTube, SoundCloud vagy MP3 kerülhet."
         : "A zenéd bekerült a közös várólistába.";
       onNotice(message, "success");
       await refresh();
