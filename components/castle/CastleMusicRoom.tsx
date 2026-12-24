@@ -193,6 +193,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
   const [snapshot, setSnapshot] = useState<MusicSnapshot | null>(null);
   const [sessionId, setSessionId] = useState("");
   const [presenceReady, setPresenceReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [urlInput, setUrlInput] = useState("");
   const [titleInput, setTitleInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -233,6 +234,7 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
   const refresh = useCallback(async () => {
     const result = await apiRequest("GET");
     if (result.snapshot) acceptSnapshot(result.snapshot);
+    setIsAdmin(result.isAdmin === true);
     setPageError("");
   }, [acceptSnapshot]);
 
@@ -547,6 +549,25 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
     }
   };
 
+  const adminSkipTrack = async () => {
+    if (!isAdmin || !currentTrack || votingSkip) return;
+    const trackId = currentTrack.id;
+    setVotingSkip(true);
+    try {
+      const result = await runAction({ action: "admin_skip", trackId });
+      await refresh();
+      if (result.result?.changed) {
+        onNotice("Adminisztrátorként átugrottad a számot. Jön a következő.", "success");
+      } else {
+        onNotice("A szám közben már megváltozott, a lejátszó frissült.", "info");
+      }
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : "Az admin átugrás nem sikerült.", "error");
+    } finally {
+      setVotingSkip(false);
+    }
+  };
+
   const hint = useMemo(() => detectHint(urlInput), [urlInput]);
 
   useEffect(() => {
@@ -608,22 +629,38 @@ export default function CastleMusicRoom({ nickname, audioEnabled, ambienceVolume
           </div>
 
           {currentTrack ? (
-            <button
-              type="button"
-              className={snapshot?.hasVotedToSkip ? "castle-music-mini-skip voted" : "castle-music-mini-skip"}
-              onClick={() => void voteToSkip()}
-              disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}
-              aria-label={snapshot?.hasVotedToSkip
-                ? "Már leadtad az átugrási szavazatodat"
-                : "Az aktuális szám átugrásának megszavazása"}
-              title={snapshot?.hasVotedToSkip
-                ? "Az átugrási szavazatodat már leadtad."
-                : "Átugrás megszavazása · " + (snapshot?.skipVotes || 0) + " / " + skipRequired + " szavazat"}
-            >
-              <SkipForward size={15} />
-              <span>{snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}</span>
-              <b>{snapshot?.skipVotes || 0}/{skipRequired}</b>
-            </button>
+            isAdmin ? (
+              <button
+                type="button"
+                className="castle-music-mini-skip"
+                onClick={() => void adminSkipTrack()}
+                disabled={votingSkip}
+                aria-label="Adminisztrátori átugrás, következő szám indítása"
+                title="Admin vezérlés · azonnal a következő számra lép"
+                style={{ borderColor: "rgba(224,175,104,.62)", color: "rgba(255,218,162,.96)" }}
+              >
+                <SkipForward size={15} />
+                <span>{votingSkip ? "UGRÁS..." : "KÖVETKEZŐ"}</span>
+                <b>ADMIN</b>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={snapshot?.hasVotedToSkip ? "castle-music-mini-skip voted" : "castle-music-mini-skip"}
+                onClick={() => void voteToSkip()}
+                disabled={!presenceReady || votingSkip || Boolean(snapshot?.hasVotedToSkip)}
+                aria-label={snapshot?.hasVotedToSkip
+                  ? "Már leadtad az átugrási szavazatodat"
+                  : "Az aktuális szám átugrásának megszavazása"}
+                title={snapshot?.hasVotedToSkip
+                  ? "Az átugrási szavazatodat már leadtad."
+                  : "Átugrás megszavazása · " + (snapshot?.skipVotes || 0) + " / " + skipRequired + " szavazat"}
+              >
+                <SkipForward size={15} />
+                <span>{snapshot?.hasVotedToSkip ? "SZAVAZTÁL" : votingSkip ? "SZAVAZAT..." : "ÁTUGRÁS"}</span>
+                <b>{snapshot?.skipVotes || 0}/{skipRequired}</b>
+              </button>
+            )
           ) : null}
           <button
             type="button"
