@@ -462,11 +462,14 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
     handlePointerMove(pointer: any) {
       const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
       const canvas = (this.game as any)?.canvas as HTMLCanvasElement | undefined;
-      if (localPlayer && canvas) {
+      if (canvas) {
         const worldPoint = this.screenToWorld(pointer.x, pointer.y);
-        const avatarX = localPlayer.x * 1000;
-        const avatarY = localPlayer.y * 620 + 22;
-        const overAvatar = Math.abs(worldPoint.x - avatarX) <= 82 && worldPoint.y >= avatarY - 82 && worldPoint.y <= avatarY + 68;
+        const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
+        const avatarY = localPlayer ? localPlayer.y * 620 + 22 : -Infinity;
+        const overAvatar = Boolean(localPlayer)
+          && Math.abs(worldPoint.x - avatarX) <= 82
+          && worldPoint.y >= avatarY - 82
+          && worldPoint.y <= avatarY + 68;
         canvas.style.cursor = overAvatar ? "pointer" : "";
       }
       if (!this.activePointers.has(pointer.id)) return;
@@ -516,10 +519,22 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
 
       if (drag && drag.id === pointer.id && !drag.moved) {
         const now = Date.now();
+        const worldPoint = this.screenToWorld(pointer.x, pointer.y);
+        const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
+        const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
+        const avatarY = localPlayer ? localPlayer.y * 620 + 22 : -Infinity;
+        const tappedLocalAvatar = Boolean(localPlayer)
+          && Math.abs(worldPoint.x - avatarX) <= 82
+          && worldPoint.y >= avatarY - 82
+          && worldPoint.y <= avatarY + 68;
         const isDoubleTap = this.lastTap &&
           now - this.lastTap.at < 330 &&
           Math.hypot(pointer.x - this.lastTap.x, pointer.y - this.lastTap.y) < 34;
-        if (isDoubleTap) {
+
+        if (tappedLocalAvatar) {
+          this.handlePointer(pointer);
+          this.lastTap = null;
+        } else if (isDoubleTap) {
           const target = this.screenToWorld(pointer.x, pointer.y);
           if (this.viewZoom > 1.2) this.resetView();
           else this.focusAt(target.x, target.y, 2.1);
@@ -2294,7 +2309,7 @@ export default function CastleLobby() {
         );
       }
     }
-  }, [micEnabled, audioEnabled, status, presenceStatus, updatePresence, pushNotice]);
+  }, [micEnabled, audioEnabled, status, updatePresence, pushNotice]);
 
   const selectPresenceStatus = useCallback(async (nextStatus: PresenceStatus) => {
     // A presence choice describes availability; microphone transmission is a separate control.
@@ -2429,7 +2444,6 @@ export default function CastleLobby() {
                 nickname={nickname}
                 audioEnabled={audioEnabled}
                 ambienceVolume={ambienceVolume}
-                onToggleAudio={() => setAudioOutputEnabled(!audioEnabled)}
                 onNotice={pushNotice}
               />
             ) : null}
