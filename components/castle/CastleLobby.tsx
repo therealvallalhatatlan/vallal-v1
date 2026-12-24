@@ -1267,7 +1267,7 @@ export default function CastleLobby() {
     setNotices((current) => current.filter((notice) => notice.id !== id));
   }, []);
 
-  const changeRoom = useCallback((roomKey: RoomKey) => {
+  const changeRoom = useCallback(async (roomKey: RoomKey) => {
     const targetRoom = ROOMS.find((room) => room.id === roomKey) || (roomKey === "roof-terrace" ? { name: "Tetőterasz" } : null);
     if (!targetRoom || !isRoomKey(roomKey)) return;
 
@@ -1295,23 +1295,30 @@ export default function CastleLobby() {
             : roomKey === "roof-terrace"
               ? { x: 0.5, y: 0.58 }
               : { x: 0.5, y: 0.52 };
+    const activeRoom = roomRef.current as LiveKitRoom | null;
+    if (activeRoom) {
+      // Update the LiveKit-backed room marker before mounting the radio UI.
+      // This avoids a heartbeat racing ahead of the server-side presence check.
+      let currentMetadata: Record<string, unknown> = {};
+      try {
+        const parsed = JSON.parse(activeRoom.localParticipant.metadata || "{}");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) currentMetadata = parsed;
+      } catch { /* start with a clean metadata object */ }
+      try {
+        await activeRoom.localParticipant.setMetadata(JSON.stringify({ ...currentMetadata, room: roomKey }));
+      } catch (error) {
+        console.warn("[castle] Could not update verified room metadata.", error);
+        pushNotice("A helyiségváltást most nem sikerült hitelesíteni. Próbáld újra.", "error");
+        return;
+      }
+    }
+
     if (currentPlayer) {
       const updatedPlayer = { ...currentPlayer, room: roomKey, ...spawn };
       localPlayerRef.current = updatedPlayer;
       setPlayers((current) => current.map((player) => player.id === updatedPlayer.id ? updatedPlayer : player));
 
-      const activeRoom = roomRef.current as LiveKitRoom | null;
       if (activeRoom) {
-        // The metadata is signed by the active LiveKit session and is checked
-        // server-side before a user can submit music or vote.
-        let currentMetadata: Record<string, unknown> = {};
-        try {
-          const parsed = JSON.parse(activeRoom.localParticipant.metadata || "{}");
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) currentMetadata = parsed;
-        } catch { /* start with a clean metadata object */ }
-        void activeRoom.localParticipant.setMetadata(JSON.stringify({ ...currentMetadata, room: roomKey })).catch((error: unknown) => {
-          console.warn("[castle] Could not update verified room metadata.", error);
-        });
         const { id: _id, ...presencePlayer } = updatedPlayer;
         const packet = new TextEncoder().encode(JSON.stringify({ type: "presence", player: presencePlayer }));
         void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
@@ -1859,6 +1866,18 @@ export default function CastleLobby() {
           liveRoom.disconnect();
           return;
         }
+
+        // If a room button was used while the initial connection was loading,
+        // reconcile the token's initial foyer metadata before publishing presence.
+        let initialMetadata: Record<string, unknown> = {};
+        try {
+          const parsed = JSON.parse(liveRoom.localParticipant.metadata || "{}");
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) initialMetadata = parsed;
+        } catch { /* token metadata should be valid JSON; use a clean fallback */ }
+        await liveRoom.localParticipant.setMetadata(JSON.stringify({
+          ...initialMetadata,
+          room: currentRoomRef.current,
+        }));
 
         const localId = liveRoom.localParticipant.identity;
         setLocalId(localId);
