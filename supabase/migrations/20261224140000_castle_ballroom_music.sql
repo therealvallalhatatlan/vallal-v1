@@ -271,8 +271,12 @@ begin
   where p.room = 'ballroom'
     and p.last_seen > now() - interval '60 seconds';
 
-  select count(*)::integer into v_vote_count
+  select count(distinct sv.user_id)::integer into v_vote_count
   from public.castle_music_skip_votes sv
+  join public.castle_music_presence p
+    on p.user_id = sv.user_id
+   and p.room = 'ballroom'
+   and p.last_seen > now() - interval '60 seconds'
   where sv.track_id = p_track_id;
 
   v_required := greatest(1, floor(greatest(v_active_count, 1) / 2.0)::integer + 1);
