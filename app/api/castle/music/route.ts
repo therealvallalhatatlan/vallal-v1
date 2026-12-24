@@ -122,7 +122,9 @@ async function isVerifiedLiveKitBallroomParticipant(userId: string): Promise<boo
   if (!url || !apiKey || !apiSecret) return false;
 
   try {
-    const service = new RoomServiceClient(url, apiKey, apiSecret);
+    // The browser connects over WSS, while the RoomServiceClient uses HTTPS.
+    const serviceUrl = url.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:");
+    const service = new RoomServiceClient(serviceUrl, apiKey, apiSecret);
     const participants = await service.listParticipants("castle-foyer");
     const identityPrefix = "castle-" + userId + "-";
     return participants.some((participant) => {
