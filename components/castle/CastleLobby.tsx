@@ -1226,6 +1226,10 @@ export default function CastleLobby() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 981px)").matches) setChatOpen(true);
+  }, []);
   const [communicationTab, setCommunicationTab] = useState<"chat" | "people">("chat");
   const [activeConversation, setActiveConversation] = useState<{ id: string; name: string } | null>(null);
   const [directText, setDirectText] = useState("");

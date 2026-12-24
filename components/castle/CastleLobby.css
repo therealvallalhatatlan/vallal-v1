@@ -6477,3 +6477,19 @@ body:has(.castle-app) {
   .castle-personal-panel { animation:none; }
   .castle-personal-switch,.castle-personal-switch > span { transition:none; }
 }
+
+
+/* Desktop: keep the chat docked on the right, clear of the room navigation. */
+@media (min-width: 981px) {
+  .castle-chat-drawer.castle-communication-drawer {
+    top: 238px;
+    right: 20px;
+    bottom: 96px;
+    left: auto;
+    width: min(490px, calc(100vw - 40px));
+    max-height: none;
+    background: linear-gradient(145deg, rgba(18,17,14,.62), rgba(9,11,10,.56));
+    backdrop-filter: blur(28px) saturate(120%);
+    -webkit-backdrop-filter: blur(28px) saturate(120%);
+  }
+}
