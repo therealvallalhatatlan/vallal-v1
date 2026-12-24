@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromToken, parseBearerToken } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { RoomServiceClient } from "livekit-server-sdk";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,6 +77,31 @@ function detectProvider(raw: unknown):
   return null;
 }
 
+async function isVerifiedLiveKitBallroomParticipant(userId: string): Promise<boolean> {
+  const url = process.env.LIVEKIT_URL;
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  if (!url || !apiKey || !apiSecret) return false;
+
+  try {
+    const service = new RoomServiceClient(url, apiKey, apiSecret);
+    const participants = await service.listParticipants("castle-foyer");
+    const identityPrefix = "castle-" + userId + "-";
+    return participants.some((participant) => {
+      if (!participant.identity.startsWith(identityPrefix)) return false;
+      try {
+        const metadata = JSON.parse(participant.metadata || "{}");
+        return metadata?.userId === userId && metadata?.room === "ballroom";
+      } catch {
+        return false;
+      }
+    });
+  } catch (error) {
+    console.error("[castle-music] Could not verify LiveKit Ballroom presence", error);
+    return false;
+  }
+}
+
 async function requireBallroomPresence(
   supabase: ReturnType<typeof supabaseAdmin>,
   userId: string,
@@ -92,7 +118,7 @@ async function requireBallroomPresence(
     .maybeSingle();
 
   if (error || !data) return false;
-  return true;
+  return isVerifiedLiveKitBallroomParticipant(userId);
 }
 
 async function getSnapshot(userId: string) {
@@ -206,6 +232,9 @@ export async function POST(request: NextRequest) {
 
   if (action === "heartbeat") {
     if (!isSessionId(sessionId)) return jsonError("Érvénytelen munkamenet.", 400);
+    if (!(await isVerifiedLiveKitBallroomParticipant(user.id))) {
+      return jsonError("A zenei jelenléthez ténylegesen a Bálteremben kell tartózkodnod.", 409);
+    }
     const displayName = cleanText(body?.displayName, 22);
     if (displayName.length < 2) return jsonError("A becenév legalább két karakter legyen.", 400);
     const { error } = await supabase.from("castle_music_presence").upsert({
