@@ -1323,7 +1323,7 @@ export default function CastleLobby() {
         id: item.id.slice(0, 100),
         senderId: item.senderId.slice(0, 120),
         name: item.name.slice(0, 22),
-        text: item.text.replace(/[\\x00-\\x1F<>]/g, "").slice(0, 180),
+        text: item.text.replace(/[\x00-\x1F<>]/g, "").slice(0, 180),
         at: Number(item.at),
       })) : [];
       setMessages(restored);
