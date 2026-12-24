@@ -465,7 +465,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       if (canvas) {
         const worldPoint = this.screenToWorld(pointer.x, pointer.y);
         const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
-        const avatarY = localPlayer ? localPlayer.y * 620 + 22 : -Infinity;
+        const avatarY = localPlayer ? localPlayer.y * 620 : -Infinity;
         const overAvatar = Boolean(localPlayer)
           && Math.abs(worldPoint.x - avatarX) <= 82
           && worldPoint.y >= avatarY - 82
@@ -522,7 +522,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         const worldPoint = this.screenToWorld(pointer.x, pointer.y);
         const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
         const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
-        const avatarY = localPlayer ? localPlayer.y * 620 + 22 : -Infinity;
+        const avatarY = localPlayer ? localPlayer.y * 620 : -Infinity;
         const tappedLocalAvatar = Boolean(localPlayer)
           && Math.abs(worldPoint.x - avatarX) <= 82
           && worldPoint.y >= avatarY - 82
@@ -1159,7 +1159,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const localPlayer = this.currentPlayers.find((player) => player.id === this.currentLocalId && player.room === this.currentRoom);
       if (localPlayer) {
         const avatarX = localPlayer.x * 1000;
-        const avatarY = localPlayer.y * 620 + 22;
+        const avatarY = localPlayer.y * 620;
         if (Math.abs(x - avatarX) <= 82 && y >= avatarY - 82 && y <= avatarY + 68) {
           onOpenPersonalPanel();
           return;
