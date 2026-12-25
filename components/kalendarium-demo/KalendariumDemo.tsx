@@ -54,6 +54,7 @@ export default function KalendariumDemo() {
   const [saved, setSaved] = useState<string[]>(["0326"])
   const [activeDrop, setActiveDrop] = useState<string | null>(null)
   const [dropLoading, setDropLoading] = useState(false)
+  const [pageLoading, setPageLoading] = useState(true)
   const [playing, setPlaying] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [filter, setFilter] = useState("Összes")
@@ -92,6 +93,30 @@ export default function KalendariumDemo() {
     const timer = window.setTimeout(() => setDropLoading(false), 620)
     return () => window.clearTimeout(timer)
   }, [activeDrop, dropLoading])
+
+  useEffect(() => {
+    let finishTimer: number | undefined
+    let fallbackTimer: number | undefined
+    const finishLoading = () => {
+      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
+      finishTimer = window.setTimeout(() => setPageLoading(false), 360)
+    }
+
+    if (document.readyState === "complete") {
+      finishTimer = window.setTimeout(() => setPageLoading(false), 520)
+    } else {
+      window.addEventListener("load", finishLoading, { once: true })
+      fallbackTimer = window.setTimeout(finishLoading, 7000)
+    }
+
+    return () => {
+      window.removeEventListener("load", finishLoading)
+      if (finishTimer !== undefined) window.clearTimeout(finishTimer)
+      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer)
+    }
+  }, [])
+
+  const screenLoading = pageLoading || dropLoading
 
   function openDrop(id: string) {
     setDropLoading(true)
@@ -142,7 +167,7 @@ export default function KalendariumDemo() {
   return (
     <main className="min-h-screen bg-[#111512] text-[#e8eae6] selection:bg-[#dce2dc] selection:text-[#111512]">
       <style>{`.content-above:has(.kalendarium-demo-shell) > header { display: none !important; }`}</style>
-      <div className="kalendarium-demo-shell mx-auto min-h-screen w-full max-w-[1800px]">
+      <div className="kalendarium-demo-shell mx-auto min-h-screen w-full max-w-[1648px]">
         <div className="min-h-screen lg:grid lg:grid-cols-[266px_minmax(0,1fr)]">
           <aside className="kal-desktop-rail sticky top-0 hidden h-screen flex-col overflow-hidden border-r border-[#39413b] bg-[#090c0a] px-5 py-5 lg:flex">
             <button type="button" onClick={()=>setTab("today")} className="text-left">
@@ -230,7 +255,7 @@ export default function KalendariumDemo() {
                       <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[56%_44%] grayscale contrast-[1.06] brightness-[.88] transition duration-700 lg:object-[55%_42%]" style={{ transform: "scaleX(-1)" }}/>
                       <div className="kal-feature-gradient absolute inset-0 bg-gradient-to-t from-[#090c0a]/95 via-[#090c0a]/35 to-[#090c0a]/5 sm:bg-gradient-to-t sm:from-[#090c0a] sm:via-[#090c0a]/58 sm:to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
                     </div>
-                    <div className="relative flex h-full min-h-[280px] flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[430px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:min-h-[400px] lg:w-[61%] lg:px-9 lg:py-8">
+                    <div className="relative flex h-full min-h-[280px] flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[430px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:min-h-[400px] lg:w-[61%] lg:justify-end lg:px-9 lg:py-8">
                       <div className="text-[8px] font-semibold uppercase tracking-[.22em] text-[#d9f36b] sm:text-[10px] sm:tracking-[.24em]">NOVELLA / V.</div>
                       <h2 className="kal-feature-display mt-1.5 max-w-[310px] text-[clamp(1.65rem,7.1vw,2.05rem)] font-extrabold uppercase leading-[.9] tracking-[-.035em] text-[#f0eee5] sm:mt-3 sm:max-w-[610px] sm:text-[clamp(2.35rem,4.2vw,4.5rem)] sm:leading-[.91] lg:mt-3 lg:max-w-[520px] lg:text-[clamp(2.8rem,3.4vw,3.55rem)] lg:leading-[.9]">TALÁLKOZÁS AZ<br/>ERDŐ ISTENEIVEL</h2>
                       <p className="mt-2 max-w-[340px] font-serif text-[11px] leading-[1.35] text-[#deded4] sm:mt-4 sm:max-w-[460px] sm:text-[15px] sm:leading-6 md:text-[17px] lg:mt-3 lg:max-w-[470px] lg:text-[16px] lg:leading-[1.55]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
@@ -526,6 +551,33 @@ export default function KalendariumDemo() {
             65% { opacity: 1; }
             100% { clip-path: inset(0 0 0 0); opacity: 1; transform: translateY(0); }
           }
+          .kal-screen-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 260ms ease, visibility 0s linear 260ms;
+          }
+          .kal-screen-loader.is-active {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 100ms ease, visibility 0s;
+          }
+          .kal-screen-loader svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+          }
+          .kal-screen-loader-orbit {
+            animation: kal-screen-edge-orbit 2.2s linear infinite;
+            filter: drop-shadow(0 0 2px rgba(217,243,107,.55));
+          }
+          @keyframes kal-screen-edge-orbit {
+            to { stroke-dashoffset: -1000; }
+          }
           @keyframes kalendarium-loader-line {
             0% { transform: scaleX(0); transform-origin: left; opacity: .45; }
             80% { transform: scaleX(1); transform-origin: left; opacity: 1; }
@@ -548,8 +600,32 @@ export default function KalendariumDemo() {
               transform: none !important;
               will-change: auto !important;
             }
+            .kal-screen-loader-orbit {
+              animation: none !important;
+              stroke-dasharray: none !important;
+              filter: none !important;
+            }
           }
         `}</style>
+
+        <div className={`kal-screen-loader ${screenLoading ? "is-active" : ""}`} aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+            <rect
+              x="0.14"
+              y="0.14"
+              width="99.72"
+              height="99.72"
+              pathLength="1000"
+              fill="none"
+              stroke="#d9f36b"
+              strokeWidth="1.5"
+              strokeDasharray="76 924"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              className="kal-screen-loader-orbit"
+            />
+          </svg>
+        </div>
 
         {modal!=="none"&&<div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={()=>setModal("none")}><div className="w-full max-w-md border border-[#59625b] bg-[#1a201b] p-5" onClick={e=>e.stopPropagation()}>
           <div className="mb-5 flex items-center justify-between"><h2 className="text-xl font-bold">{modal==="settings"?"Beállítások":modal==="event"?"Új esemény":modal==="task"?"Új feladat":modal==="note"?"Jegyzet mentése":"Új hozzáadása"}</h2><IconButton label="Bezárás" onClick={()=>setModal("none")}><X size={17}/></IconButton></div>
