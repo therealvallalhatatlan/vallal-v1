@@ -453,7 +453,6 @@ export default function KalendariumDemo() {
         </div></div>}
           </div>
         </div>
-      </div>
     </main>
   )
 }
