@@ -40,6 +40,7 @@ type PlayerView = {
   avatarSeed: number;
   avatarUrl?: string;
   status: string;
+  micEnabled: boolean;
   room: RoomKey;
 };
 
@@ -946,10 +947,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const avatarBacking = this.add.graphics();
       avatarBacking.fillStyle(0x090908, 1);
       avatarBacking.fillCircle(0, -43, 42);
-      avatarBacking.lineStyle(4, isLocal ? 0xf0c887 : 0xd7ad70, 0.98);
-      avatarBacking.strokeCircle(0, -43, 42);
-      avatarBacking.lineStyle(1, 0xffe6bd, 0.62);
-      avatarBacking.strokeCircle(0, -43, 36.5);
+      avatarBacking.lineStyle(2.4, isLocal ? 0xe7bd7d : 0xc49b65, 0.96);
+      avatarBacking.strokeCircle(0, -43, 40.5);
       container.add(avatarBacking);
 
       const fallback = this.add.text(0, -43, (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"), {
@@ -963,9 +962,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const labelBackground = this.add.graphics();
       const label = this.add.text(0, 8, "", {
         fontFamily: "Georgia, serif",
-        fontSize: "15px",
+        fontSize: "10px",
         fontStyle: "bold",
-        letterSpacing: 0.12,
+        letterSpacing: 0.08,
         color: "#f5e3c6",
         padding: { x: 0, y: 0 },
       }).setOrigin(0.5);
@@ -974,20 +973,35 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const statusBadgeDot = this.add.graphics();
       const statusBadge = this.add.text(0, 39, "", {
         fontFamily: "Arial, sans-serif",
-        fontSize: "9px",
+        fontSize: "7px",
         fontStyle: "bold",
-        letterSpacing: 1.05,
+        letterSpacing: 0.8,
         color: "#e7c99a",
         padding: { x: 0, y: 0 },
       }).setOrigin(0.5);
 
       const presenceIcon = this.add.graphics();
+      const microphoneLiveDot = this.add.graphics();
+      microphoneLiveDot.fillStyle(0xf05249, 1);
+      microphoneLiveDot.fillCircle(41, -28, 4.2);
+      microphoneLiveDot.lineStyle(1.25, 0x080908, 1);
+      microphoneLiveDot.strokeCircle(41, -28, 4.2);
+      microphoneLiveDot.setVisible(false);
+      this.tweens.add({
+        targets: microphoneLiveDot,
+        alpha: 0.18,
+        duration: 520,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
       container.add(labelBackground);
       container.add(label);
       container.add(statusBadgeBackground);
       container.add(statusBadgeDot);
       container.add(statusBadge);
       container.add(presenceIcon);
+      container.add(microphoneLiveDot);
 
       container.setData("nameLabel", label);
       container.setData("nameLabelBackground", labelBackground);
@@ -995,6 +1009,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       container.setData("statusBadgeBackground", statusBadgeBackground);
       container.setData("statusBadgeDot", statusBadgeDot);
       container.setData("presenceIcon", presenceIcon);
+      container.setData("microphoneLiveDot", microphoneLiveDot);
+      container.setData("micEnabled", Boolean(player.micEnabled));
       container.setData("avatarFallback", fallback);
       container.setData("isLocal", isLocal);
       this.updateAvatarNameLabel(container, player.name, isLocal);
@@ -1016,23 +1032,23 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       label.setText(displayName);
       label.setStyle({
         fontFamily: "Georgia, serif",
-        fontSize: "15px",
+        fontSize: "10px",
         fontStyle: "bold",
-        letterSpacing: 0.12,
+        letterSpacing: 0.08,
         color: "#f5e3c6",
         padding: { x: 0, y: 0 },
       });
       const fallback = container.getData("avatarFallback");
       if (fallback) fallback.setText((name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"));
 
-      const width = Math.min(230, label.width + 30);
-      const height = label.height + 14;
+      const width = Math.min(210, label.width + 24);
+      const height = label.height + 10;
       const left = -width / 2;
       const top = 8 - height / 2;
       background.clear();
       background.fillStyle(0x080908, 0.96);
-      background.fillRoundedRect(left, top, width, height, 13);
-      background.lineStyle(isLocal ? 1.8 : 1.45, isLocal ? 0xdcb474 : 0xb58a55, isLocal ? 0.94 : 0.82);
+      background.fillRoundedRect(left, top, width, height, 10);
+      background.lineStyle(isLocal ? 1.35 : 1.1, isLocal ? 0xdcb474 : 0xb58a55, isLocal ? 0.88 : 0.72);
       background.strokeRoundedRect(left, top, width, height, 13);
     }
 
@@ -1041,6 +1057,7 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const background = container.getData("statusBadgeBackground");
       const dot = container.getData("statusBadgeDot");
       const icon = container.getData("presenceIcon");
+      const microphoneLiveDot = container.getData("microphoneLiveDot");
       if (!badge || !background || !dot || !icon) return;
 
       const talking = status === "Beszélgetnék";
@@ -1052,27 +1069,28 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       badge.setText(text);
       badge.setStyle({
         fontFamily: "Arial, sans-serif",
-        fontSize: "9px",
+        fontSize: "7px",
         fontStyle: "bold",
-        letterSpacing: 1.05,
+        letterSpacing: 0.8,
         color,
         padding: { x: 0, y: 0 },
       });
 
-      const badgeWidth = badge.width + 28;
-      const badgeHeight = badge.height + 10;
+      const badgeWidth = badge.width + 20;
+      const badgeHeight = badge.height + 8;
       const left = -badgeWidth / 2;
       const centerY = 40;
       background.clear();
       background.fillStyle(0x080908, 0.95);
-      background.fillRoundedRect(left, centerY - badgeHeight / 2, badgeWidth, badgeHeight, 11);
-      background.lineStyle(1.1, away ? 0x77756b : 0x9b774b, away ? 0.52 : 0.72);
+      background.fillRoundedRect(left, centerY - badgeHeight / 2, badgeWidth, badgeHeight, 9);
+      background.lineStyle(0.9, away ? 0x77756b : 0x9b774b, away ? 0.48 : 0.66);
       background.strokeRoundedRect(left, centerY - badgeHeight / 2, badgeWidth, badgeHeight, 11);
 
       dot.clear();
       dot.fillStyle(dotColor, 1);
-      dot.fillCircle(left + 12, centerY, 2.7);
-      badge.setPosition(left + 21 + badge.width / 2, centerY);
+      dot.fillCircle(left + 9, centerY, 2.1);
+      badge.setPosition(left + 16 + badge.width / 2, centerY);
+      if (microphoneLiveDot) microphoneLiveDot.setVisible(talking && Boolean(container.getData("micEnabled")));
 
       // Status icon pinned to the lower-right edge of the portrait.
       const iconX = 31;
@@ -1162,11 +1180,6 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         context.clip();
         context.drawImage(image, sx, sy, side, side, 5, 5, 150, 150);
         context.restore();
-        context.beginPath();
-        context.arc(80, 80, 75, 0, Math.PI * 2);
-        context.lineWidth = 6;
-        context.strokeStyle = "#e3bb7e";
-        context.stroke();
 
         this.textures.addCanvas(textureKey, canvas);
         const avatarImage = this.add.image(0, -43, textureKey).setDisplaySize(72, 72);
@@ -1202,6 +1215,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         this.loadAvatarTexture(player, object);
         this.updateAvatarNameLabel(object, player.name, player.id === localId);
         this.updateAvatarStatusBadge(object, player.status);
+        object.setData("micEnabled", Boolean(player.micEnabled));
+        const microphoneLiveDot = object.getData("microphoneLiveDot");
+        if (microphoneLiveDot) microphoneLiveDot.setVisible(player.status === "Beszélgetnék" && Boolean(player.micEnabled));
         if (player.id === localId) this.updateAvatarAudioBadge(object, Boolean(object.getData("audioEnabled")));
         const targetX = player.x * 1000;
         const targetY = player.y * 620;
@@ -1852,6 +1868,7 @@ export default function CastleLobby() {
         avatarSeed: Number.isFinite(rawSeed) ? Math.min(4, Math.max(0, Math.trunc(rawSeed))) : 0,
         avatarUrl: isSafeAvatarUrl(raw?.avatarUrl) ? raw.avatarUrl : undefined,
         status,
+        micEnabled: raw?.micEnabled === true,
         room: isRoomKey(raw?.room) ? raw.room : "foyer",
       };
     }
@@ -1890,6 +1907,7 @@ export default function CastleLobby() {
           avatarSeed: Math.floor(Math.random() * 5),
           avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
           status: "Csak figyelek",
+          micEnabled: false,
           room: currentRoomRef.current,
         };
 
@@ -1905,7 +1923,7 @@ export default function CastleLobby() {
           publish({
             type: "presence",
             player: current
-              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, status: current.status, room: current.room }
+              ? { name: current.name, x: current.x, y: current.y, avatarSeed: current.avatarSeed, avatarUrl: current.avatarUrl, status: current.status, micEnabled: current.micEnabled, room: current.room }
               : localPlayer,
           });
         };
@@ -1978,6 +1996,10 @@ export default function CastleLobby() {
           }
           if (message?.type === "status" && typeof message.status === "string" && allowedStatuses.includes(message.status)) {
             setPlayers((current) => current.map((player) => player.id === senderId ? { ...player, status: message.status } : player));
+            return;
+          }
+          if (message?.type === "microphone" && typeof message.enabled === "boolean") {
+            setPlayers((current) => current.map((player) => player.id === senderId ? { ...player, micEnabled: message.enabled } : player));
             return;
           }
           if (message?.type === "direct_message") {
@@ -2061,7 +2083,13 @@ export default function CastleLobby() {
           if (roomRef.current === liveRoom) roomRef.current = null;
           setStatus("offline");
           setMicEnabled(false);
-          setPlayers((current) => current.filter((player) => player.id === liveRoom.localParticipant.identity));
+          const disconnectedLocalId = liveRoom.localParticipant.identity;
+          if (localPlayerRef.current?.id === disconnectedLocalId) {
+            localPlayerRef.current = { ...localPlayerRef.current, micEnabled: false };
+          }
+          setPlayers((current) => current
+            .filter((player) => player.id === disconnectedLocalId)
+            .map((player) => ({ ...player, micEnabled: false })));
           pushNotice("A kapcsolat megszakadt. Frissítsd az oldalt az újbóli csatlakozáshoz.", "error");
         });
 
@@ -2122,6 +2150,7 @@ export default function CastleLobby() {
             avatarSeed: 0,
             avatarUrl: isSafeAvatarUrl(avatarUrl) ? avatarUrl : undefined,
             status: "Csak figyelek",
+            micEnabled: false,
             room: currentRoomRef.current,
           };
           localPlayerRef.current = localPlayer;
@@ -2405,6 +2434,24 @@ export default function CastleLobby() {
     }
   }, []);
 
+  const publishMicrophoneState = useCallback((enabled: boolean) => {
+    const playerId = localIdRef.current;
+    const currentPlayer = localPlayerRef.current;
+    if (playerId && currentPlayer && currentPlayer.id === playerId) {
+      const updated = { ...currentPlayer, micEnabled: enabled };
+      localPlayerRef.current = updated;
+      setPlayers((current) => current.map((player) => player.id === playerId ? updated : player));
+    }
+
+    const activeRoom = roomRef.current as LiveKitRoom | null;
+    if (activeRoom) {
+      const packet = new TextEncoder().encode(JSON.stringify({ type: "microphone", enabled }));
+      void activeRoom.localParticipant.publishData(packet, DataPacket_Kind.RELIABLE).catch((error: unknown) => {
+        console.warn("[castle] Could not sync microphone state.", error);
+      });
+    }
+  }, []);
+
   const toggleMicrophone = useCallback(async () => {
     const liveRoom = roomRef.current as LiveKitRoom | null;
     if (!liveRoom || status !== "connected") {
@@ -2421,6 +2468,7 @@ export default function CastleLobby() {
     try {
       await liveRoom.localParticipant.setMicrophoneEnabled(nextEnabled);
       setMicEnabled(nextEnabled);
+      publishMicrophoneState(nextEnabled);
       if (nextEnabled) updatePresence("Beszélgetnék");
       pushNotice(
         nextEnabled
@@ -2442,7 +2490,7 @@ export default function CastleLobby() {
         );
       }
     }
-  }, [micEnabled, audioEnabled, status, updatePresence, pushNotice]);
+  }, [micEnabled, audioEnabled, status, updatePresence, publishMicrophoneState, pushNotice]);
 
   const selectPresenceStatus = useCallback(async (nextStatus: PresenceStatus) => {
     // A presence choice describes availability; microphone transmission is a separate control.
@@ -2455,6 +2503,7 @@ export default function CastleLobby() {
       try {
         await liveRoom.localParticipant.setMicrophoneEnabled(false);
         setMicEnabled(false);
+        publishMicrophoneState(false);
       } catch {
         pushNotice("A mikrofont nem sikerült kikapcsolni. A jelenléti állapotot nem változtattuk meg.", "error");
         return;
@@ -2464,7 +2513,7 @@ export default function CastleLobby() {
     if (nextStatus === "Beszélgetnék" && !audioEnabled) setAudioOutputEnabled(true);
     if (nextStatus === "Távol vagyok") setAudioOutputEnabled(false);
     updatePresence(nextStatus);
-  }, [audioEnabled, micEnabled, setAudioOutputEnabled, updatePresence, pushNotice]);
+  }, [audioEnabled, micEnabled, setAudioOutputEnabled, updatePresence, publishMicrophoneState, pushNotice]);
 
   const rename = useCallback(() => {
     setNicknameInput(nickname);
