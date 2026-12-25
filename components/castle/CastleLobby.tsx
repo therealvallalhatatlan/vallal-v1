@@ -2083,7 +2083,13 @@ export default function CastleLobby() {
           if (roomRef.current === liveRoom) roomRef.current = null;
           setStatus("offline");
           setMicEnabled(false);
-          setPlayers((current) => current.filter((player) => player.id === liveRoom.localParticipant.identity));
+          const disconnectedLocalId = liveRoom.localParticipant.identity;
+          if (localPlayerRef.current?.id === disconnectedLocalId) {
+            localPlayerRef.current = { ...localPlayerRef.current, micEnabled: false };
+          }
+          setPlayers((current) => current
+            .filter((player) => player.id === disconnectedLocalId)
+            .map((player) => ({ ...player, micEnabled: false })));
           pushNotice("A kapcsolat megszakadt. Frissítsd az oldalt az újbóli csatlakozáshoz.", "error");
         });
 
