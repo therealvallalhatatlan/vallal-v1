@@ -16,7 +16,7 @@ type Submission = { id: string; title: string; author: string; date: string; for
 type NoteItem = { id: number; type: "text" | "audio"; title: string; content?: string }
 
 const drops = [
-  { id: "0327", date: "03.27.", title: "TALÁLKOZÁS AZ ERDŐ ISTENEIVEL", type: "story" as DropType, creator: "V.", format: "Novella · Fotósorozat · Zene", image: "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=1600&q=88", summary: "Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk." },
+  { id: "0327", date: "03.27.", title: "TALÁLKOZÁS AZ ERDŐ ISTENEIVEL", type: "story" as DropType, creator: "V.", format: "Novella · Fotósorozat · Zene", image: "/img/1785588403896.png", summary: "Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk." },
   { id: "0326", date: "03.26.", title: "RÓKA LILLA", type: "gallery" as DropType, creator: "Róka Lilla", format: "Alkotóportré · Fotó", image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85", summary: "Fotó, test, város, árnyék. Egy alkotó képei és gondolatai." },
   { id: "0325", date: "03.25.", title: "ANALOG VETÍTÉS", type: "video" as DropType, creator: "Analog", format: "Menj el! · Vetítés", image: "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=900&q=85", summary: "Kísérleti rövidfilmek és közös mozizás Budapesten." },
   { id: "0324", date: "03.24.", title: "HETI MIX #13", type: "music" as DropType, creator: "Unknown Transmission", format: "Hallgatnivaló · Poszt-punk / techno / ambient", image: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=900&q=85", summary: "Hangok, amelyek hagynak időt a gondolatnak." },
@@ -219,7 +219,7 @@ export default function KalendariumDemo() {
 
                   <article className="kal-featured group relative isolate mt-0 aspect-[2.1/1] min-h-0 overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-auto sm:min-h-[440px]">
                     <div className="absolute inset-0">
-                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_30%] grayscale contrast-[1.08] brightness-[.78] transition duration-700 group-hover:scale-[1.025]"/>
+                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_30%] grayscale contrast-[1.08] brightness-[.78] transition duration-700" style={{ transform: "scaleX(-1)" }}/>
                       <div className="absolute inset-0 bg-gradient-to-t from-[#090c0a]/95 via-[#090c0a]/35 to-[#090c0a]/5 sm:bg-gradient-to-t sm:from-[#090c0a] sm:via-[#090c0a]/58 sm:to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
                       <div className="absolute inset-y-0 left-0 hidden w-[54%] bg-[#090c0a] md:block"/>
                       <div className="absolute inset-y-0 left-[37%] hidden w-[26%] bg-gradient-to-r from-[#090c0a] via-[#090c0a]/85 to-transparent md:block"/>
@@ -440,7 +440,7 @@ export default function KalendariumDemo() {
           ):(
             <div key={activeDrop} className="kalendarium-unfold mx-auto min-h-screen max-w-3xl px-5 pb-12 pt-4 sm:px-8">
               <div className="flex items-center justify-between"><IconButton label="Vissza" onClick={()=>setActiveDrop(null)}><ArrowLeft/></IconButton><div className="flex gap-1"><IconButton label="Mentés" onClick={()=>toggleSave(selectedDrop.id)}><Bookmark fill={saved.includes(selectedDrop.id)?"currentColor":"none"}/></IconButton><IconButton label="Továbbiak"><MoreHorizontal/></IconButton></div></div>
-              <img src={selectedDrop.image} alt="" className="mt-5 max-h-[48vh] w-full object-cover grayscale"/>
+              <img src={selectedDrop.image} alt="" className="mt-5 max-h-[48vh] w-full object-cover grayscale" style={selectedDrop.id === "0327" ? { transform: "scaleX(-1)" } : undefined}/>
               <div className={`${cx.eyebrow} mt-5`}>{selectedDrop.date} / MAI KÜLDEMÉNY</div>
               <h1 className={`${cx.title} mt-3 text-4xl sm:text-6xl`}>{selectedDrop.title}</h1>
               <p className="mt-3 text-sm text-[#aeb7af]">{selectedDrop.summary}</p>
