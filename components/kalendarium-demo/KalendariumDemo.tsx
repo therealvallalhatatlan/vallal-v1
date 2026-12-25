@@ -205,7 +205,19 @@ export default function KalendariumDemo() {
                       <div className="border-l border-[#59625b] pl-3 text-[10px] uppercase leading-[1.7] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     </div>
                     <div className="flex items-center justify-between gap-3 border-b border-[#39413b] py-2">
-                      <div className="text-[8px] u                  <article className="kal-featured group relative isolate mt-0 aspect-[2.1/1] min-h-0 overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-auto sm:min-h-[440px]">
+                      <span className="text-[8px] uppercase tracking-[.18em] text-[#d4d7ce]">A MAI KIADÁS / 087. SZÁM</span>
+                      <span className="bg-[#d9f36b] px-3 py-1 font-serif text-[9px] font-bold leading-none tracking-[.08em] text-[#111512]">MA</span>
+                    </div>
+                  </div>
+                  <div className="hidden flex-wrap items-end justify-between gap-4 border-b border-[#39413b] pb-4 sm:flex">
+                    <div className="flex items-end gap-4 sm:gap-6">
+                      <h1 className="kal-feature-display text-[clamp(4.7rem,10vw,8.3rem)] font-extrabold leading-[.84] tracking-[-.065em] tabular-nums">03.27.</h1>
+                      <div className="mb-2 border-l border-[#59625b] pl-4 text-[11px] uppercase leading-[1.8] tracking-[.16em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
+                    </div>
+                    <div className="mb-2 text-[10px] uppercase leading-[1.8] tracking-[.2em] text-[#d4d7ce] sm:text-xs">A MAI KIADÁS / 087. SZÁM</div>
+                  </div>
+
+                  <article className="kal-featured group relative isolate mt-0 aspect-[2.1/1] min-h-0 overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-auto sm:min-h-[440px]">
                     <div className="absolute inset-0">
                       <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_30%] grayscale contrast-[1.08] brightness-[.78] transition duration-700 group-hover:scale-[1.025]"/>
                       <div className="absolute inset-0 bg-gradient-to-t from-[#090c0a]/95 via-[#090c0a]/35 to-[#090c0a]/5 sm:bg-gradient-to-t sm:from-[#090c0a] sm:via-[#090c0a]/58 sm:to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
