@@ -35,7 +35,7 @@ const initialEvents: EventItem[] = [
 const weekdays = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
 const cx = {
   eyebrow: "font-mono text-[9px] uppercase tracking-[.2em] text-[#9ba39c]",
-  title: "font-sans font-extrabold uppercase tracking-[-.045em] leading-[.9]",
+  title: "kal-feature-display font-extrabold uppercase tracking-[-.04em] leading-[.92]",
   button: "inline-flex min-h-11 items-center justify-center gap-2 border border-[#59625b] px-4 text-[11px] font-semibold uppercase tracking-[.12em] transition hover:bg-[#e8eae6] hover:text-[#111512] disabled:opacity-40",
 }
 
@@ -145,7 +145,7 @@ export default function KalendariumDemo() {
         <div className="min-h-screen lg:grid lg:grid-cols-[266px_minmax(0,1fr)]">
           <aside className="sticky top-0 hidden h-screen flex-col border-r border-[#39413b] bg-[#090c0a] px-5 py-6 lg:flex">
             <button type="button" onClick={()=>setTab("today")} className="text-left">
-              <span className="block font-serif text-[39px] italic leading-[.9] tracking-[-.07em] text-[#eeeae0]">Vállalhatatlan</span>
+              <img src="/img/logo.png" alt="Vállalhatatlan" className="block h-auto w-[212px] max-w-full object-contain object-left" />
               <span className="mt-2 block pl-1 font-serif text-[12px] tracking-[.19em] text-[#d3d4c9]">KALENDÁRIUM 2027</span>
             </button>
             <div className="mt-10 border-t border-[#39413b] pt-5">
@@ -180,9 +180,9 @@ export default function KalendariumDemo() {
                   </button>
                 </div>
               </div>
-              <div className="flex min-h-[76px] items-center justify-between gap-3 lg:hidden">
+              <div className="flex min-h-[82px] items-center justify-between gap-3 lg:hidden">
                 <button type="button" onClick={()=>setTab("today")} className="min-w-0 text-left">
-                  <span className="block font-serif text-[34px] italic leading-[.88] tracking-[-.07em] text-[#eeeae0]">Vállalhatatlan</span>
+                  <img src="/img/logo.png" alt="Vállalhatatlan" className="block h-auto w-[202px] max-w-full object-contain object-left" />
                   <span className="mt-1.5 block pl-0.5 font-serif text-[10px] tracking-[.18em] text-[#c6c8bd]">KALENDÁRIUM 2027</span>
                 </button>
                 <div className="flex shrink-0 items-center gap-1">
@@ -200,29 +200,30 @@ export default function KalendariumDemo() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#39413b] pb-4">
                     <div className="flex items-end gap-4 sm:gap-6">
-                      <h1 className={cx.title + " text-[clamp(4.5rem,11vw,8.6rem)] tabular-nums"}>03.27.</h1>
+                      <h1 className="kal-feature-display text-[clamp(4.7rem,10vw,8.3rem)] font-extrabold leading-[.84] tracking-[-.065em] tabular-nums">03.27.</h1>
                       <div className="mb-2 border-l border-[#59625b] pl-4 text-[11px] uppercase leading-[1.8] tracking-[.16em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     </div>
                     <div className="mb-2 text-[10px] uppercase leading-[1.8] tracking-[.2em] text-[#d4d7ce] sm:text-xs">A MAI KIADÁS / 087. SZÁM</div>
                   </div>
 
-                  <div className="relative mt-5 overflow-hidden border border-[#39413b] bg-[#0c100d]">
-                    <button type="button" onClick={()=>openDrop("0327")} className="group relative block min-h-[330px] w-full overflow-hidden text-left sm:min-h-[390px] lg:min-h-[420px]">
-                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[center_32%] grayscale opacity-80 transition duration-700 group-hover:scale-[1.025] group-hover:opacity-65"/>
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#080b09] via-[#080b09]/75 to-[#080b09]/5"/>
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#080b09]/85 via-transparent to-[#080b09]/10"/>
-                      <div className="relative flex min-h-[330px] max-w-[680px] flex-col justify-end px-5 py-7 sm:min-h-[390px] sm:px-8 sm:py-9 lg:min-h-[420px]">
-                        <div className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#d9f36b]">NOVELLA / V.</div>
-                        <h2 className={cx.title + " mt-3 max-w-[630px] text-[clamp(2rem,4.2vw,4.4rem)]"}>TALÁLKOZÁS AZ<br className="hidden sm:block"/> ERDŐ ISTENEIVEL</h2>
-                        <p className="mt-4 max-w-[520px] font-serif text-[15px] leading-6 text-[#deded4] sm:text-[17px]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
-                        <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3">
-                          <span className="inline-flex items-center gap-3 bg-[#d9f36b] px-4 py-3 text-[12px] font-bold uppercase tracking-[.15em] text-[#10140e] transition group-hover:bg-[#eef4b4]">ELOLVASOM <ArrowRight size={17}/></span>
-                          <span className="text-[10px] uppercase tracking-[.18em] text-[#e0e1d8]">≈ 8 PERC OLVASÁS</span>
-                          <span className="text-[#e7e9e0]"><Bookmark size={20} strokeWidth={1.5}/></span>
-                        </div>
+                  <article className="kal-featured group relative isolate mt-5 min-h-[420px] overflow-hidden border border-[#39413b] bg-[#090c0a] sm:min-h-[440px]">
+                    <div className="absolute inset-0">
+                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[62%_25%] grayscale contrast-[1.08] transition duration-700 group-hover:scale-[1.025]"/>
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#090c0a] via-[#090c0a]/58 to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
+                      <div className="absolute inset-y-0 left-0 hidden w-[54%] bg-[#090c0a] md:block"/>
+                      <div className="absolute inset-y-0 left-[37%] hidden w-[26%] bg-gradient-to-r from-[#090c0a] via-[#090c0a]/85 to-transparent md:block"/>
+                    </div>
+                    <div className="relative flex min-h-[420px] flex-col justify-end px-5 pb-6 pt-36 sm:min-h-[440px] sm:px-8 sm:pb-8 md:min-h-[440px] md:w-[66%] md:justify-center md:px-8 md:py-10 lg:px-10">
+                      <div className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#d9f36b]">NOVELLA / V.</div>
+                      <h2 className="kal-feature-display mt-3 max-w-[610px] text-[clamp(2.35rem,4.2vw,4.5rem)] font-extrabold uppercase leading-[.91] tracking-[-.035em] text-[#f0eee5]">TALÁLKOZÁS AZ<br className="hidden sm:block"/> ERDŐ ISTENEIVEL</h2>
+                      <p className="mt-4 max-w-[460px] font-serif text-[15px] leading-6 text-[#deded4] sm:text-[17px]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
+                      <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#d7d6ca]/45 pt-4">
+                        <button type="button" onClick={()=>openDrop("0327")} className="inline-flex items-center gap-3 text-[15px] font-bold uppercase tracking-[.1em] text-[#f0eee5] transition hover:text-[#d9f36b]">ELOLVASOM <ArrowRight size={20}/></button>
+                        <span className="text-[10px] uppercase tracking-[.18em] text-[#e0e1d8]">≈ 8 PERC OLVASÁS</span>
+                        <button type="button" aria-label="Kiemelt történet mentése" onClick={()=>toggleSave("0327")} className="text-[#e7e9e0] transition hover:text-[#d9f36b]"><Bookmark size={21} strokeWidth={1.5} fill={saved.includes("0327")?"currentColor":"none"}/></button>
                       </div>
-                    </button>
-                  </div>
+                    </div>
+                  </article>
 
                   <section className="mt-8">
                     <div className="mb-4 flex items-center gap-4">
@@ -230,16 +231,21 @@ export default function KalendariumDemo() {
                       <div className="h-px flex-1 bg-[#59625b]"/>
                       <span className="text-[9px] tracking-[.16em] text-[#8e978d]">04 ANYAG</span>
                     </div>
-                    <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 2xl:grid-cols-4">
-                      {drops.slice(1).map((drop,index)=><article key={drop.id} className="group border-b border-[#39413b] py-4 sm:px-3 sm:odd:border-r sm:odd:pr-4 2xl:border-r 2xl:px-3 2xl:py-2 2xl:first:pl-0 2xl:last:border-r-0">
-                        <button type="button" onClick={()=>openDrop(drop.id)} className="block w-full text-left">
+                    <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-5 2xl:grid-cols-4 2xl:gap-x-3">
+                      {drops.slice(1).map((drop,index)=><article key={drop.id} className="group border-b border-[#39413b] py-3 sm:px-2 sm:py-4 2xl:border-r 2xl:px-3 2xl:py-2 2xl:first:pl-0 2xl:last:border-r-0">
+                        <button type="button" onClick={()=>openDrop(drop.id)} className="grid w-full grid-cols-[116px_minmax(0,1fr)_24px] items-center gap-3 text-left sm:block">
                           <div className="relative overflow-hidden bg-[#1a201b]">
                             <img src={drop.image} alt="" className="aspect-[16/10] w-full object-cover grayscale transition duration-500 group-hover:scale-[1.035] group-hover:grayscale-0"/>
-                            <span className="absolute bottom-2 left-2 bg-[#0b0e0c]/90 px-2 py-1 text-[9px] uppercase tracking-[.16em] text-[#d9f36b]">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
+                            <span className="absolute bottom-1 left-1 hidden bg-[#0b0e0c]/90 px-2 py-1 text-[9px] uppercase tracking-[.16em] text-[#d9f36b] sm:block">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
                           </div>
-                          <h3 className="mt-3 font-serif text-[20px] leading-tight text-[#eeeae0] group-hover:text-[#d9f36b]">{drop.title}</h3>
-                          <p className="mt-2 text-[11px] leading-5 text-[#9ba39c]">{drop.format}</p>
-                          <span className="mt-3 inline-flex items-center gap-2 text-[10px] uppercase tracking-[.15em] text-[#c8cec5]">MEGNYITÁS <ArrowRight size={14}/></span>
+                          <div className="min-w-0 sm:mt-3">
+                            <span className="block text-[9px] font-semibold uppercase tracking-[.18em] text-[#d9f36b] sm:mb-1">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
+                            <h3 className="font-serif text-[19px] font-semibold leading-[1.08] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:text-[20px]">{drop.title}</h3>
+                            <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.35] text-[#9ba39c] sm:mt-2 sm:text-[12px]">{drop.summary}</p>
+                            <p className="mt-1 hidden text-[10px] leading-4 text-[#929b91] sm:block">{drop.format}</p>
+                          </div>
+                          <span className="flex items-center justify-end text-[#eeeae0] sm:hidden">{index===2?<Play size={22} strokeWidth={1.5}/>:<ArrowRight size={20} strokeWidth={1.5}/>}</span>
+                          <span className="mt-3 hidden items-center gap-2 text-[10px] uppercase tracking-[.15em] text-[#c8cec5] sm:inline-flex">{index===2?"LEJÁTSZÁS":"MEGNYITÁS"} {index===2?<Play size={13}/>:<ArrowRight size={14}/>}</span>
                         </button>
                       </article>)}
                     </div>
@@ -404,6 +410,27 @@ export default function KalendariumDemo() {
         </div>}
 
         <style>{`
+          .kalendarium-demo-shell {
+            --font-serif: "Bodoni MT", "Didot", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+            --font-sans: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+            font-family: var(--font-serif);
+            letter-spacing: .005em;
+          }
+          .kalendarium-demo-shell .kal-feature-display {
+            font-family: Impact, "Arial Narrow", "Franklin Gothic Medium", sans-serif;
+            font-stretch: condensed;
+            font-weight: 900;
+          }
+          .kalendarium-demo-shell .font-serif { font-family: var(--font-serif); }
+          .kalendarium-demo-shell .font-sans { font-family: var(--font-sans); }
+          .kalendarium-demo-shell button { -webkit-tap-highlight-color: transparent; }
+          @media (max-width: 639px) {
+            .kalendarium-demo-shell .kal-featured { min-height: 430px; }
+            .kalendarium-demo-shell .kal-featured h2 { max-width: 95%; }
+          }
+          @media (min-width: 768px) {
+            .kalendarium-demo-shell .kal-featured { min-height: 440px; }
+          }
           @keyframes kalendarium-featured-progress {
             0% { transform: scaleX(0); opacity: .35; }
             78% { transform: scaleX(.88); opacity: 1; }
