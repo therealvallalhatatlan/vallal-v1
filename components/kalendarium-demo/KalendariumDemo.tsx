@@ -150,17 +150,17 @@ export default function KalendariumDemo() {
               <span className="mt-1 block pl-1 font-serif text-[11px] tracking-[.19em] text-[#d3d4c9]">KALENDÁRIUM 2027</span>
             </button>
             <div className="mt-3 border-t border-[#39413b] pt-4"/>
-            <nav className="mt-2 flex-none space-y-1">
-              {navItems.filter(item=>item.id!=="profile").map(item=><button key={item.id} onClick={()=>setTab(item.id)} className={"flex min-h-[48px] w-full items-center gap-3 border-l-2 px-3 py-3 text-left transition " + (tab===item.id ? "border-[#d9f36b] bg-[#222a20] text-[#d9f36b]" : "border-transparent text-[#c2c7bf] hover:bg-white/[.045] hover:text-white")}>{item.icon}<span className="min-w-0"><span className="block text-[12px] font-medium tracking-[.08em]">{item.label}</span>{item.detail&&<span className="mt-0.5 block text-[9px] tracking-[.14em] opacity-60">{item.detail}</span>}</span></button>)}
+            <nav className="mt-2 flex-none space-y-0.5">
+              {navItems.filter(item=>item.id!=="profile").map(item=><button key={item.id} onClick={()=>setTab(item.id)} className={"flex min-h-[44px] w-full items-center gap-3 border-l-2 px-3 py-2 text-left transition " + (tab===item.id ? "border-[#d9f36b] bg-[#222a20] text-[#d9f36b]" : "border-transparent text-[#c2c7bf] hover:bg-white/[.045] hover:text-white")}>{item.icon}<span className="min-w-0"><span className="block text-[12px] font-medium tracking-[.08em]">{item.label}</span>{item.detail&&<span className="mt-0.5 block text-[9px] tracking-[.14em] opacity-60">{item.detail}</span>}</span></button>)}
             </nav>
-            <div className="mt-7 border-t border-[#39413b] pt-5">
-              <button onClick={()=>setModal("settings")} className="w-full border border-[#d0d2c8]/80 p-4 text-left transition hover:border-[#d9f36b] hover:bg-white/[.04]">
+            <div className="mt-5 border-t border-[#39413b] pt-4">
+              <button onClick={()=>setModal("settings")} className="w-full border border-[#d0d2c8]/80 p-3 text-left transition hover:border-[#d9f36b] hover:bg-white/[.04]">
                 <span className="flex items-center justify-between font-serif text-[15px] tracking-[.1em]">PÁRTOLÓI KÖR <ArrowRight size={17}/></span>
                 <span className="mt-2 block text-xs leading-5 text-[#aeb6ac]">Támogasd a Kalendáriumot!</span>
               </button>
             </div>
             <div className="mt-auto flex min-h-0 flex-1 items-end justify-center overflow-hidden pt-3">
-              <img src="/img/nyul.png" alt="" className="block max-h-[230px] w-full object-contain object-bottom opacity-90" />
+              <img src="/img/nyul.png" alt="" className="block max-h-[250px] w-full object-contain object-bottom opacity-90" />
             </div>
           </aside>
 
@@ -197,10 +197,26 @@ export default function KalendariumDemo() {
 
             <section className="w-full px-4 pb-32 pt-3 sm:px-7 sm:pb-28 sm:pt-5 lg:px-9 lg:pb-12 lg:pt-0">
             {tab === "today" && (
-              <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
+              <>
+              <div className="kal-desktop-date relative isolate hidden h-[134px] items-center overflow-hidden border-b border-[#59625b] lg:-mx-9 lg:flex lg:w-[calc(100%+4.5rem)]">
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+                    <img src="/img/visuals/noise-53.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_22%] grayscale contrast-[1.2] brightness-[.42]"/>
+                    <div className="absolute inset-0 bg-[linear-gradient(90deg,#0d110e_0%,#0d110e_32%,rgba(13,17,14,.94)_47%,rgba(13,17,14,.64)_67%,rgba(13,17,14,.18)_100%)]"/>
+                  </div>
+                  <div className="relative z-10 flex items-center gap-7 px-9">
+                    <h1 className="kal-feature-display whitespace-nowrap text-[clamp(5.4rem,7.2vw,7.4rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
+                    <div className="border-l border-[#59625b] pl-5 text-[12px] uppercase leading-[1.75] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
+                    <div className="ml-1 h-[88px] border-l border-[#59625b]"/>
+                    <div className="flex flex-col gap-1 pl-1 text-[13px] uppercase leading-[1.45] tracking-[.18em] text-[#e2e2d9]">
+                      <span>A MAI KIADÁS</span>
+                      <strong className="font-semibold">087. SZÁM</strong>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-5">
                 <div className="min-w-0">
-                  <div className="sm:hidden">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#59625b] pb-3">
+                  <div className="lg:hidden">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#59625b] pb-3>
                       <h1 className="kal-feature-display whitespace-nowrap text-[clamp(3.3rem,12.2vw,4.2rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
                       <div className="border-l border-[#59625b] pl-3 text-[10px] uppercase leading-[1.7] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     </div>
@@ -209,28 +225,12 @@ export default function KalendariumDemo() {
                       <span className="bg-[#d9f36b] px-3 py-1 font-serif text-[9px] font-bold leading-none tracking-[.08em] text-[#111512]">MA</span>
                     </div>
                   </div>
-                  <div className="kal-desktop-date relative isolate hidden min-h-[150px] items-center overflow-hidden border-b border-[#59625b] py-3 lg:flex">
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-                      <img src="/img/deaddrop.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_47%] grayscale contrast-[1.2] brightness-[.55]"/>
-                      <div className="absolute inset-0 bg-[linear-gradient(90deg,#0d110e_0%,rgba(13,17,14,.98)_29%,rgba(13,17,14,.78)_51%,rgba(13,17,14,.22)_100%)]"/>
-                    </div>
-                    <div className="relative z-10 flex items-center gap-7">
-                      <h1 className="kal-feature-display whitespace-nowrap text-[clamp(5.4rem,7.2vw,7.4rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
-                      <div className="border-l border-[#59625b] pl-5 text-[12px] uppercase leading-[1.75] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
-                      <div className="ml-1 h-[88px] border-l border-[#59625b]"/>
-                      <div className="flex flex-col gap-1 pl-1 text-[13px] uppercase leading-[1.45] tracking-[.18em] text-[#e2e2d9]">
-                        <span>A MAI KIADÁS</span>
-                        <strong className="font-semibold">087. SZÁM</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <article className="kal-featured group relative isolate mt-0 aspect-[1.95/1] min-h-[280px] overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-[1.95/1] sm:min-h-[430px] lg:-ml-9 lg:mt-0 lg:w-[calc(100%+2.25rem)] lg:min-h-[470px]">
+                                    <article className="kal-featured group relative isolate mt-0 aspect-[1.95/1] min-h-[280px] overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-[1.95/1] sm:min-h-[430px] lg:-ml-9 lg:mt-0 lg:aspect-[2.4/1] lg:w-[calc(100%+2.25rem)] lg:min-h-[400px]">
                     <div className="absolute inset-0">
                       <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[56%_44%] grayscale contrast-[1.06] brightness-[.88] transition duration-700 lg:object-[55%_42%]" style={{ transform: "scaleX(-1)" }}/>
                       <div className="kal-feature-gradient absolute inset-0 bg-gradient-to-t from-[#090c0a]/95 via-[#090c0a]/35 to-[#090c0a]/5 sm:bg-gradient-to-t sm:from-[#090c0a] sm:via-[#090c0a]/58 sm:to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
                     </div>
-                    <div className="relative flex h-full min-h-[280px] flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[430px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:min-h-[470px] lg:w-[61%] lg:px-9 lg:py-8">
+                    <div className="relative flex h-full min-h-[280px] flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[430px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:min-h-[400px] lg:w-[61%] lg:px-9 lg:py-8">
                       <div className="text-[8px] font-semibold uppercase tracking-[.22em] text-[#d9f36b] sm:text-[10px] sm:tracking-[.24em]">NOVELLA / V.</div>
                       <h2 className="kal-feature-display mt-1.5 max-w-[310px] text-[clamp(1.65rem,7.1vw,2.05rem)] font-extrabold uppercase leading-[.9] tracking-[-.035em] text-[#f0eee5] sm:mt-3 sm:max-w-[610px] sm:text-[clamp(2.35rem,4.2vw,4.5rem)] sm:leading-[.91] lg:mt-3 lg:max-w-[520px] lg:text-[clamp(2.8rem,3.4vw,3.55rem)] lg:leading-[.9]">TALÁLKOZÁS AZ<br/>ERDŐ ISTENEIVEL</h2>
                       <p className="mt-2 max-w-[340px] font-serif text-[11px] leading-[1.35] text-[#deded4] sm:mt-4 sm:max-w-[460px] sm:text-[15px] sm:leading-6 md:text-[17px] lg:mt-3 lg:max-w-[470px] lg:text-[16px] lg:leading-[1.55]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
@@ -301,7 +301,7 @@ export default function KalendariumDemo() {
                   </section>
                 </div>
 
-                <aside className="hidden space-y-6 xl:block xl:pt-[160px]">
+                <aside className="hidden space-y-6 xl:block xl:pt-6">
                   <section className="kal-desktop-paper px-5 pb-4 pt-4 text-[#151813]">
                     <div className="flex items-center justify-between border-b border-[#aaa79d] pb-3">
                       <h2 className="font-serif text-[18px] font-bold tracking-wide">A TE NAPOD</h2>
@@ -342,6 +342,7 @@ export default function KalendariumDemo() {
                   </button>
                 </aside>
               </div>
+              </>
             )}
 
             {tab === "calendar" && (
@@ -448,27 +449,23 @@ export default function KalendariumDemo() {
         </div>}
 
         <style>{`
+          @import url("https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Roboto+Condensed:wght@700;800&display=swap");
           .kalendarium-demo-shell {
-            --font-serif: "Bodoni MT", "Didot", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-            --font-sans: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+            --font-serif: "Libre Baskerville", Georgia, serif;
+            --font-sans: "Roboto Condensed", Arial, sans-serif;
             font-family: var(--font-serif);
             letter-spacing: .005em;
           }
           .kalendarium-demo-shell .kal-feature-display {
-            font-family: Impact, "Arial Narrow", "Franklin Gothic Medium", sans-serif;
-            font-stretch: condensed;
-            font-weight: 900;
+            font-family: "Roboto Condensed", Arial, sans-serif;
+            font-stretch: normal;
+            font-weight: 800;
+            font-synthesis: none;
+            letter-spacing: -.055em;
           }
           .kalendarium-demo-shell .font-serif { font-family: var(--font-serif); }
           .kalendarium-demo-shell .font-sans { font-family: var(--font-sans); }
           .kalendarium-demo-shell button { -webkit-tap-highlight-color: transparent; }
-          @media (min-width: 1024px) {
-            .kalendarium-demo-shell .kal-desktop-date .kal-feature-display,
-            .kalendarium-demo-shell .kal-featured h2.kal-feature-display {
-              -webkit-text-stroke: .45px currentColor;
-              text-shadow: .25px 0 currentColor;
-            }
-          }
           .kal-desktop-paper {
             color: #151813;
             background-color: #e7e2d6;
@@ -508,8 +505,8 @@ export default function KalendariumDemo() {
             .kalendarium-demo-shell .kal-featured { min-height: 430px; }
           }
           @media (min-width: 1024px) {
-            .kalendarium-demo-shell .kal-featured { min-height: 470px; }
-            .kalendarium-demo-shell .kal-featured > div:first-child { min-height: 470px; }
+            .kalendarium-demo-shell .kal-featured { min-height: 400px; }
+            .kalendarium-demo-shell .kal-featured > div:first-child { min-height: 400px; }
             .kalendarium-demo-shell .kal-feature-gradient {
               background: linear-gradient(90deg, #090c0a 0%, #090c0a 27%, rgba(9,12,10,.94) 39%, rgba(9,12,10,.68) 51%, rgba(9,12,10,.18) 68%, rgba(9,12,10,0) 84%);
             }
