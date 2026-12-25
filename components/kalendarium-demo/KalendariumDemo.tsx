@@ -140,7 +140,8 @@ export default function KalendariumDemo() {
 
   return (
     <main className="min-h-screen bg-[#111512] text-[#e8eae6] selection:bg-[#dce2dc] selection:text-[#111512]">
-      <div className="mx-auto min-h-screen w-full max-w-[1800px]">
+      <style>{`.content-above:has(.kalendarium-demo-shell) > header { display: none !important; }`}</style>
+      <div className="kalendarium-demo-shell mx-auto min-h-screen w-full max-w-[1800px]">
         <div className="min-h-screen lg:grid lg:grid-cols-[266px_minmax(0,1fr)]">
           <aside className="sticky top-0 hidden h-screen flex-col border-r border-[#39413b] bg-[#090c0a] px-5 py-6 lg:flex">
             <button type="button" onClick={()=>setTab("today")} className="text-left">
