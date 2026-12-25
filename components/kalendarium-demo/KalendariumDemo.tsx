@@ -493,13 +493,13 @@ export default function KalendariumDemo() {
           }
           @media (min-width: 768px) {
             .kalendarium-demo-shell .kal-featured { min-height: 440px; }
+          }
           @media (min-width: 1024px) {
             .kalendarium-demo-shell .kal-featured { min-height: 400px; }
             .kalendarium-demo-shell .kal-featured > div:first-child { min-height: 400px; }
             .kalendarium-demo-shell .kal-feature-gradient {
               background: linear-gradient(90deg, #090c0a 0%, #090c0a 27%, rgba(9,12,10,.94) 39%, rgba(9,12,10,.68) 51%, rgba(9,12,10,.18) 68%, rgba(9,12,10,0) 84%);
             }
-          }
           }
           @keyframes kalendarium-featured-progress {
             0% { transform: scaleX(0); opacity: .35; }
