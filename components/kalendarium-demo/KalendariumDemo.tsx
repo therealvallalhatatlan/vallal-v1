@@ -216,7 +216,7 @@ export default function KalendariumDemo() {
                 <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-5">
                 <div className="min-w-0">
                   <div className="lg:hidden">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#59625b] pb-3>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#59625b] pb-3">
                       <h1 className="kal-feature-display whitespace-nowrap text-[clamp(3.3rem,12.2vw,4.2rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
                       <div className="border-l border-[#59625b] pl-3 text-[10px] uppercase leading-[1.7] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     </div>
