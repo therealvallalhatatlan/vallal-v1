@@ -468,9 +468,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
         const avatarY = localPlayer ? localPlayer.y * 620 : -Infinity;
         const overAvatar = Boolean(localPlayer)
-          && Math.abs(worldPoint.x - avatarX) <= 82
-          && worldPoint.y >= avatarY - 82
-          && worldPoint.y <= avatarY + 68;
+          && Math.abs(worldPoint.x - avatarX) <= 100
+          && worldPoint.y >= avatarY - 78
+          && worldPoint.y <= avatarY + 94;
         canvas.style.cursor = overAvatar ? "pointer" : "";
       }
       if (!this.activePointers.has(pointer.id)) return;
@@ -525,9 +525,9 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         const avatarX = localPlayer ? localPlayer.x * 1000 : -Infinity;
         const avatarY = localPlayer ? localPlayer.y * 620 : -Infinity;
         const tappedLocalAvatar = Boolean(localPlayer)
-          && Math.abs(worldPoint.x - avatarX) <= 82
-          && worldPoint.y >= avatarY - 82
-          && worldPoint.y <= avatarY + 68;
+          && Math.abs(worldPoint.x - avatarX) <= 100
+          && worldPoint.y >= avatarY - 78
+          && worldPoint.y <= avatarY + 94;
         const isDoubleTap = this.lastTap &&
           now - this.lastTap.at < 330 &&
           Math.hypot(pointer.x - this.lastTap.x, pointer.y - this.lastTap.y) < 34;
@@ -935,68 +935,71 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         .setAlpha(0)
         .setScale(0.72);
 
+      // A single, consistent avatar lockup: portrait, nameplate, then presence.
       const shadow = this.add.graphics();
-      shadow.fillStyle(0x080706, 0.62);
-      shadow.fillEllipse(0, 37, 46, 11);
-      shadow.fillStyle(0xe4b66f, isLocal ? 0.18 : 0.07);
-      shadow.fillEllipse(0, 34, isLocal ? 61 : 54, 17);
+      shadow.fillStyle(0x080706, 0.68);
+      shadow.fillEllipse(0, 82, 72, 14);
+      shadow.fillStyle(0xe4b66f, isLocal ? 0.23 : 0.14);
+      shadow.fillEllipse(0, 79, isLocal ? 92 : 84, 19);
       container.add(shadow);
 
       const avatarBacking = this.add.graphics();
-      avatarBacking.fillStyle(0x171612, 1);
-      avatarBacking.fillCircle(0, 0, 27);
-      avatarBacking.lineStyle(2, isLocal ? 0xe4b66f : 0x918675, 0.92);
-      avatarBacking.strokeCircle(0, 0, 27);
+      avatarBacking.fillStyle(0x090908, 1);
+      avatarBacking.fillCircle(0, -43, 42);
+      avatarBacking.lineStyle(4, isLocal ? 0xf0c887 : 0xd7ad70, 0.98);
+      avatarBacking.strokeCircle(0, -43, 42);
+      avatarBacking.lineStyle(1, 0xffe6bd, 0.62);
+      avatarBacking.strokeCircle(0, -43, 36.5);
       container.add(avatarBacking);
 
-      const fallback = this.add.text(0, 0, (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"), {
+      const fallback = this.add.text(0, -43, (player.name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"), {
         fontFamily: "Georgia, serif",
-        fontSize: "23px",
+        fontSize: "31px",
         fontStyle: "bold",
-        color: isLocal ? "#f5d6a1" : "#e8e0d1",
+        color: "#f5d6a1",
       }).setOrigin(0.5);
       container.add(fallback);
 
       const labelBackground = this.add.graphics();
-      const label = this.add.text(0, -44, player.name.slice(0, 18), {
+      const label = this.add.text(0, 8, "", {
         fontFamily: "Georgia, serif",
-        fontSize: "12px",
-        fontStyle: "normal",
-        letterSpacing: 0.15,
-        color: isLocal ? "#f0d7b0" : "#e8e2d7",
-        padding: { x: 8, y: 4 },
-      }).setOrigin(0.5);
-      const statusBadge = this.add.text(0, -67, "", {
-        fontFamily: "Georgia, serif",
-        fontSize: "9px",
-        fontStyle: "normal",
-        letterSpacing: 0.25,
-        padding: { x: 7, y: 3 },
-      }).setOrigin(0.5);
-      const audioBadge = isLocal ? this.add.graphics() : null;
-      const audioHint = isLocal ? this.add.text(0, 58, "KATTINTS A HANGHOZ", {
-        fontFamily: "Arial, sans-serif",
-        fontSize: "8px",
+        fontSize: "15px",
         fontStyle: "bold",
-        letterSpacing: 0.75,
+        letterSpacing: 0.12,
+        color: "#f5e3c6",
+        padding: { x: 0, y: 0 },
+      }).setOrigin(0.5);
+
+      const statusBadgeBackground = this.add.graphics();
+      const statusBadgeDot = this.add.graphics();
+      const statusBadge = this.add.text(0, 39, "", {
+        fontFamily: "Arial, sans-serif",
+        fontSize: "9px",
+        fontStyle: "bold",
+        letterSpacing: 1.05,
         color: "#e7c99a",
-        backgroundColor: "rgba(17, 17, 15, 0.88)",
-        padding: { x: 7, y: 4 },
-      }).setOrigin(0.5) : null;
+        padding: { x: 0, y: 0 },
+      }).setOrigin(0.5);
+
+      const presenceIcon = this.add.graphics();
       container.add(labelBackground);
       container.add(label);
+      container.add(statusBadgeBackground);
+      container.add(statusBadgeDot);
       container.add(statusBadge);
-      if (audioBadge) container.add(audioBadge);
-      if (audioHint) container.add(audioHint);
+      container.add(presenceIcon);
+
       container.setData("nameLabel", label);
       container.setData("nameLabelBackground", labelBackground);
       container.setData("statusBadge", statusBadge);
-      container.setData("audioBadge", audioBadge);
-      container.setData("audioHint", audioHint);
+      container.setData("statusBadgeBackground", statusBadgeBackground);
+      container.setData("statusBadgeDot", statusBadgeDot);
+      container.setData("presenceIcon", presenceIcon);
       container.setData("avatarFallback", fallback);
+      container.setData("isLocal", isLocal);
       this.updateAvatarNameLabel(container, player.name, isLocal);
       this.updateAvatarStatusBadge(container, player.status);
-      if (isLocal) this.updateAvatarAudioBadge(container, false);
+      this.updateAvatarAudioBadge(container, false);
 
       container.setDepth(Math.round(player.y * 1000));
       container.setData("avatarUrl", "");
@@ -1009,70 +1012,102 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       const background = container.getData("nameLabelBackground");
       if (!label || !background) return;
 
-      label.setText(name.slice(0, 18));
-      label.setColor(isLocal ? "#f0d7b0" : "#e8e2d7");
+      const displayName = (isLocal ? "♛ " : "") + name.slice(0, 18);
+      label.setText(displayName);
+      label.setStyle({
+        fontFamily: "Georgia, serif",
+        fontSize: "15px",
+        fontStyle: "bold",
+        letterSpacing: 0.12,
+        color: "#f5e3c6",
+        padding: { x: 0, y: 0 },
+      });
       const fallback = container.getData("avatarFallback");
       if (fallback) fallback.setText((name.trim().charAt(0) || "V").toLocaleUpperCase("hu-HU"));
-      const width = label.width + 16;
-      const height = label.height + 8;
-      const left = -width / 2;
-      const top = -43 - height / 2;
 
+      const width = Math.min(230, label.width + 30);
+      const height = label.height + 14;
+      const left = -width / 2;
+      const top = 8 - height / 2;
       background.clear();
-      background.fillStyle(0x11110f, 0.78);
-      background.fillRoundedRect(left, top, width, height, 9);
-      background.lineStyle(1, isLocal ? 0xc6a779 : 0x777368, isLocal ? 0.62 : 0.34);
-      background.strokeRoundedRect(left, top, width, height, 9);
+      background.fillStyle(0x080908, 0.96);
+      background.fillRoundedRect(left, top, width, height, 13);
+      background.lineStyle(isLocal ? 1.8 : 1.45, isLocal ? 0xdcb474 : 0xb58a55, isLocal ? 0.94 : 0.82);
+      background.strokeRoundedRect(left, top, width, height, 13);
     }
 
     updateAvatarStatusBadge(container: any, status: string) {
       const badge = container.getData("statusBadge");
-      if (!badge) return;
-      const appearance = presenceStatusBadge(status);
-      badge.setText(appearance.text);
+      const background = container.getData("statusBadgeBackground");
+      const dot = container.getData("statusBadgeDot");
+      const icon = container.getData("presenceIcon");
+      if (!badge || !background || !dot || !icon) return;
+
+      const talking = status === "Beszélgetnék";
+      const away = status === "Távol vagyok";
+      const text = talking ? "BESZÉLGETEK" : away ? "NINCS GÉPNÉL" : "HALLGATÓZOM";
+      const color = away ? "#a6a297" : talking ? "#f0c987" : "#e5d6bb";
+      const dotColor = away ? 0x929087 : talking ? 0xe7b96f : 0xd8c49f;
+
+      badge.setText(text);
       badge.setStyle({
-        fontFamily: "Georgia, serif",
+        fontFamily: "Arial, sans-serif",
         fontSize: "9px",
-        fontStyle: "normal",
-        letterSpacing: 0.25,
-        color: appearance.color,
-        backgroundColor: appearance.backgroundColor,
-        padding: { x: 7, y: 3 },
+        fontStyle: "bold",
+        letterSpacing: 1.05,
+        color,
+        padding: { x: 0, y: 0 },
       });
-      badge.setPosition(0, -67);
+
+      const badgeWidth = badge.width + 28;
+      const badgeHeight = badge.height + 10;
+      const left = -badgeWidth / 2;
+      const centerY = 40;
+      background.clear();
+      background.fillStyle(0x080908, 0.95);
+      background.fillRoundedRect(left, centerY - badgeHeight / 2, badgeWidth, badgeHeight, 11);
+      background.lineStyle(1.1, away ? 0x77756b : 0x9b774b, away ? 0.52 : 0.72);
+      background.strokeRoundedRect(left, centerY - badgeHeight / 2, badgeWidth, badgeHeight, 11);
+
+      dot.clear();
+      dot.fillStyle(dotColor, 1);
+      dot.fillCircle(left + 12, centerY, 2.7);
+      badge.setPosition(left + 21 + badge.width / 2, centerY);
+
+      // Status icon pinned to the lower-right edge of the portrait.
+      const iconX = 31;
+      const iconY = -17;
+      icon.clear();
+      icon.fillStyle(0x080908, 1);
+      icon.fillCircle(iconX, iconY, 12);
+      icon.lineStyle(2, 0xe1b875, 0.98);
+      icon.strokeCircle(iconX, iconY, 12);
+
+      if (talking) {
+        icon.fillStyle(0xf1d3a4, 1);
+        icon.fillRoundedRect(iconX - 2.7, iconY - 6, 5.4, 9.5, 2.7);
+        icon.lineStyle(1.6, 0xf1d3a4, 1);
+        icon.beginPath();
+        icon.arc(iconX, iconY - 0.5, 6.3, 0.15, Math.PI - 0.15, false);
+        icon.strokePath();
+        icon.lineBetween(iconX, iconY + 5.5, iconX, iconY + 8);
+        icon.lineBetween(iconX - 4, iconY + 8, iconX + 4, iconY + 8);
+      } else if (away) {
+        icon.fillStyle(0xe0d4bd, 1);
+        icon.fillCircle(iconX, iconY, 4.7);
+        icon.fillStyle(0x080908, 1);
+        icon.fillCircle(iconX + 2.4, iconY - 2, 4.7);
+      } else {
+        icon.lineStyle(1.8, 0xf1d3a4, 1);
+        icon.strokeEllipse(iconX, iconY, 13, 8);
+        icon.fillStyle(0xf1d3a4, 1);
+        icon.fillCircle(iconX, iconY, 2.5);
+      }
     }
 
     updateAvatarAudioBadge(container: any, enabled: boolean) {
-      const badge = container.getData("audioBadge");
-      if (!badge) return;
-      badge.clear();
-      badge.fillStyle(enabled ? 0x263126 : 0x282925, 0.98);
-      badge.fillCircle(22, 20, 10);
-      badge.lineStyle(1.25, enabled ? 0xc6d4ad : 0xaaa79a, 0.9);
-      badge.strokeCircle(22, 20, 10);
-      badge.fillStyle(enabled ? 0xd5e4bd : 0xb9b5a9, 1);
-      badge.fillPoints([
-        { x: 17.5, y: 17.5 }, { x: 20.5, y: 17.5 },
-        { x: 24.5, y: 14.5 }, { x: 24.5, y: 25.5 },
-        { x: 20.5, y: 22.5 }, { x: 17.5, y: 22.5 },
-      ], true);
-      badge.lineStyle(1.25, enabled ? 0xd5e4bd : 0xb9b5a9, 0.95);
-      if (enabled) {
-        badge.beginPath();
-        badge.arc(21, 20, 6, -0.85, 0.85, false);
-        badge.strokePath();
-        badge.beginPath();
-        badge.arc(21, 20, 8, -0.75, 0.75, false);
-        badge.strokePath();
-      } else {
-        badge.lineBetween(26, 15, 29, 18);
-        badge.lineBetween(29, 15, 26, 18);
-      }
-      const hint = container.getData("audioHint");
-      if (hint) {
-        hint.setText(enabled ? "HANGBEÁLLÍTÁSOK" : "KATTINTS A HANGHOZ");
-        hint.setColor(enabled ? "#cbd8b8" : "#e7c99a");
-      }
+      // Output volume and mute controls remain in the personal control panel.
+      // Keep the state available on the local avatar without adding a second competing badge.
       container.setData("audioEnabled", enabled);
     }
 
@@ -1113,8 +1148,8 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
       image.onload = () => {
         if (!container.active || container.getData("avatarVersion") !== version || container.getData("avatarUrl") !== avatarUrl) return;
         const canvas = document.createElement("canvas");
-        canvas.width = 128;
-        canvas.height = 128;
+        canvas.width = 160;
+        canvas.height = 160;
         const context = canvas.getContext("2d");
         if (!context) return;
 
@@ -1123,18 +1158,18 @@ function makeScene(PhaserRuntime: any, onReady: (scene: ScenePort) => void, onMo
         const sy = (image.naturalHeight - side) / 2;
         context.save();
         context.beginPath();
-        context.arc(64, 64, 61, 0, Math.PI * 2);
+        context.arc(80, 80, 75, 0, Math.PI * 2);
         context.clip();
-        context.drawImage(image, sx, sy, side, side, 3, 3, 122, 122);
+        context.drawImage(image, sx, sy, side, side, 5, 5, 150, 150);
         context.restore();
         context.beginPath();
-        context.arc(64, 64, 61, 0, Math.PI * 2);
-        context.lineWidth = 5;
-        context.strokeStyle = "#d9ad70";
+        context.arc(80, 80, 75, 0, Math.PI * 2);
+        context.lineWidth = 6;
+        context.strokeStyle = "#e3bb7e";
         context.stroke();
 
         this.textures.addCanvas(textureKey, canvas);
-        const avatarImage = this.add.image(0, 0, textureKey).setDisplaySize(52, 52);
+        const avatarImage = this.add.image(0, -43, textureKey).setDisplaySize(72, 72);
         container.addAt(avatarImage, 2);
         container.setData("avatarImage", avatarImage);
         container.setData("avatarTextureKey", textureKey);
