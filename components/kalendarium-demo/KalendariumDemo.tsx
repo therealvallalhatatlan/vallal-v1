@@ -11,7 +11,7 @@ type Tab = "today" | "calendar" | "discover" | "creators" | "submit" | "archive"
 type View = "week" | "month"
 type DropType = "story" | "music" | "gallery" | "video"
 type Task = { id: number; title: string; done: boolean }
-type EventItem = { id: number; time: string; title: string; duration: string }
+type EventItem = { id: number; time: string; title: string; duration: string; done: boolean }
 type Submission = { id: string; title: string; author: string; date: string; format: string; notification: string }
 type NoteItem = { id: number; type: "text" | "audio"; title: string; content?: string }
 
@@ -29,8 +29,8 @@ const initialTasks: Task[] = [
   { id: 3, title: "Esemény egyeztetés", done: false },
 ]
 const initialEvents: EventItem[] = [
-  { id: 1, time: "14:00", title: "Pszichológus", duration: "14:00–15:00" },
-  { id: 2, time: "20:00", title: "Vetítés @ Analog", duration: "20:00–22:00" },
+  { id: 1, time: "14:00", title: "Pszichológus", duration: "14:00–15:00", done: false },
+  { id: 2, time: "20:00", title: "Vetítés @ Analog", duration: "20:00–22:00", done: false },
 ]
 const weekdays = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
 const cx = {
@@ -98,6 +98,7 @@ export default function KalendariumDemo() {
     setActiveDrop(id)
   }
   function toggleTask(id: number) { setTasks(current => current.map(task => task.id === id ? { ...task, done: !task.done } : task)) }
+  function toggleEvent(id: number) { setEvents(current => current.map(event => event.id === id ? { ...event, done: !event.done } : event)) }
   function removeTask(id: number) { setTasks(current => current.filter(task => task.id !== id)) }
   function removeEvent(id: number) { setEvents(current => current.filter(event => event.id !== id)) }
   function saveTextNote() {
@@ -117,7 +118,7 @@ export default function KalendariumDemo() {
   }
   function addEvent() {
     if (!newTitle.trim()) return
-    setEvents(current => [...current, { id: Date.now(), time: newTime, title: newTitle.trim(), duration: newTime }].sort((a,b)=>a.time.localeCompare(b.time)))
+    setEvents(current => [...current, { id: Date.now(), time: newTime, title: newTitle.trim(), duration: newTime, done: false }].sort((a,b)=>a.time.localeCompare(b.time)))
     setNewTitle(""); setModal("none")
   }
   function toggleSave(id: string) { setSaved(current => current.includes(id) ? current.filter(x=>x!==id) : [...current,id]) }
@@ -180,78 +181,98 @@ export default function KalendariumDemo() {
                   </button>
                 </div>
               </div>
-              <div className="flex min-h-[82px] items-center justify-between gap-3 lg:hidden">
+              <div className="flex min-h-[66px] items-center justify-between gap-2 py-1 lg:hidden" style={{paddingTop:"env(safe-area-inset-top)"}}>
                 <button type="button" onClick={()=>setTab("today")} className="min-w-0 text-left">
-                  <img src="/img/logo.png" alt="Vállalhatatlan" className="block h-auto w-[202px] max-w-full object-contain object-left" />
-                  <span className="mt-1.5 block pl-0.5 font-serif text-[10px] tracking-[.18em] text-[#c6c8bd]">KALENDÁRIUM 2027</span>
+                  <img src="/img/logo.png" alt="Vállalhatatlan" className="block h-auto w-[138px] max-w-full object-contain object-left" />
+                  <span className="mt-1 block pl-0.5 font-serif text-[8px] tracking-[.2em] text-[#c6c8bd]">KALENDÁRIUM 2027</span>
                 </button>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button type="button" aria-label="Értesítések" onClick={()=>setModal("settings")} className="grid h-10 w-10 place-items-center text-[#e5e7df]"><Bell size={21}/></button>
-                  <button type="button" aria-label="Profil" onClick={()=>setTab("profile")} className="grid h-9 w-9 place-items-center rounded-full border border-[#59625b] bg-[#242a24] text-[10px]">V.</button>
-                  <button type="button" aria-label="Menü" onClick={()=>setMobileMenuOpen(value=>!value)} className="grid h-10 w-10 place-items-center text-[#e5e7df]"><Menu size={23}/></button>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button type="button" aria-label="Értesítések" onClick={()=>setModal("settings")} className="relative grid h-10 w-10 place-items-center text-[#e5e7df]"><Bell size={22} strokeWidth={1.6}/><span className="absolute right-[8px] top-[7px] h-1.5 w-1.5 rounded-full bg-[#d9f36b]"/></button>
+                  <button type="button" aria-label="Profil" onClick={()=>setTab("profile")} className="h-9 w-9 overflow-hidden rounded-full border border-[#59625b] bg-[#242a24]"><img src="/img/avatar.webp" alt="" className="h-full w-full object-cover grayscale"/></button>
+                  <button type="button" aria-label="Menü" onClick={()=>setMobileMenuOpen(value=>!value)} className="grid h-10 w-10 place-items-center text-[#e5e7df]"><Menu size={23} strokeWidth={1.6}/></button>
                 </div>
               </div>
               {mobileMenuOpen&&<div className="absolute inset-x-0 top-full z-40 border-b border-[#39413b] bg-[#0b0e0c] p-3 shadow-2xl lg:hidden"><div className="grid grid-cols-2 gap-1">{navItems.map(item=><button key={item.id} onClick={()=>{setTab(item.id);setMobileMenuOpen(false)}} className={"flex items-center gap-3 border border-[#303832] px-3 py-3 text-left text-[11px] tracking-wide " + (tab===item.id?"border-[#d9f36b] text-[#d9f36b]":"text-[#d4d7cf]")}>{item.icon}<span>{item.label}</span></button>)}<button onClick={()=>{setTab("admin");setMobileMenuOpen(false)}} className="col-span-2 border border-[#303832] px-3 py-3 text-left text-[11px] tracking-wide text-[#aeb6ac]">SZERKESZTŐSÉG ↗</button></div></div>}
             </header>
 
-            <section className="w-full px-4 pb-28 pt-5 sm:px-7 lg:px-8 lg:pb-12">
+            <section className="w-full px-4 pb-32 pt-3 sm:px-7 sm:pb-28 sm:pt-5 lg:px-8 lg:pb-12">
             {tab === "today" && (
               <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-9">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#39413b] pb-4">
-                    <div className="flex items-end gap-4 sm:gap-6">
-                      <h1 className="kal-feature-display text-[clamp(4.7rem,10vw,8.3rem)] font-extrabold leading-[.84] tracking-[-.065em] tabular-nums">03.27.</h1>
-                      <div className="mb-2 border-l border-[#59625b] pl-4 text-[11px] uppercase leading-[1.8] tracking-[.16em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
+                  <div className="sm:hidden">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#59625b] pb-3">
+                      <h1 className="kal-feature-display whitespace-nowrap text-[clamp(3.3rem,12.2vw,4.2rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
+                      <div className="border-l border-[#59625b] pl-3 text-[10px] uppercase leading-[1.7] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     </div>
-                    <div className="mb-2 text-[10px] uppercase leading-[1.8] tracking-[.2em] text-[#d4d7ce] sm:text-xs">A MAI KIADÁS / 087. SZÁM</div>
-                  </div>
-
-                  <article className="kal-featured group relative isolate mt-5 min-h-[420px] overflow-hidden border border-[#39413b] bg-[#090c0a] sm:min-h-[440px]">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#39413b] py-2">
+                      <div className="text-[8px] u                  <article className="kal-featured group relative isolate mt-0 aspect-[2.1/1] min-h-0 overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-auto sm:min-h-[440px]">
                     <div className="absolute inset-0">
-                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[62%_25%] grayscale contrast-[1.08] transition duration-700 group-hover:scale-[1.025]"/>
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#090c0a] via-[#090c0a]/58 to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
+                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_30%] grayscale contrast-[1.08] brightness-[.78] transition duration-700 group-hover:scale-[1.025]"/>
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#090c0a]/95 via-[#090c0a]/35 to-[#090c0a]/5 sm:bg-gradient-to-t sm:from-[#090c0a] sm:via-[#090c0a]/58 sm:to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
                       <div className="absolute inset-y-0 left-0 hidden w-[54%] bg-[#090c0a] md:block"/>
                       <div className="absolute inset-y-0 left-[37%] hidden w-[26%] bg-gradient-to-r from-[#090c0a] via-[#090c0a]/85 to-transparent md:block"/>
                     </div>
-                    <div className="relative flex min-h-[420px] flex-col justify-end px-5 pb-6 pt-36 sm:min-h-[440px] sm:px-8 sm:pb-8 md:min-h-[440px] md:w-[66%] md:justify-center md:px-8 md:py-10 lg:px-10">
-                      <div className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#d9f36b]">NOVELLA / V.</div>
-                      <h2 className="kal-feature-display mt-3 max-w-[610px] text-[clamp(2.35rem,4.2vw,4.5rem)] font-extrabold uppercase leading-[.91] tracking-[-.035em] text-[#f0eee5]">TALÁLKOZÁS AZ<br className="hidden sm:block"/> ERDŐ ISTENEIVEL</h2>
-                      <p className="mt-4 max-w-[460px] font-serif text-[15px] leading-6 text-[#deded4] sm:text-[17px]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
-                      <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#d7d6ca]/45 pt-4">
+                    <div className="relative flex h-full min-h-0 flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[440px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:px-10">
+                      <div className="text-[8px] font-semibold uppercase tracking-[.22em] text-[#d9f36b] sm:text-[10px] sm:tracking-[.24em]">NOVELLA / V.</div>
+                      <h2 className="kal-feature-display mt-1.5 max-w-[310px] text-[clamp(1.65rem,7.1vw,2.05rem)] font-extrabold uppercase leading-[.9] tracking-[-.035em] text-[#f0eee5] sm:mt-3 sm:max-w-[610px] sm:text-[clamp(2.35rem,4.2vw,4.5rem)] sm:leading-[.91]">TALÁLKOZÁS AZ<br/>ERDŐ ISTENEIVEL</h2>
+                      <p className="mt-2 max-w-[340px] font-serif text-[11px] leading-[1.35] text-[#deded4] sm:mt-4 sm:max-w-[460px] sm:text-[15px] sm:leading-6 md:text-[17px]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
+                      <div className="mt-6 hidden flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#d7d6ca]/45 pt-4 sm:flex">
                         <button type="button" onClick={()=>openDrop("0327")} className="inline-flex items-center gap-3 text-[15px] font-bold uppercase tracking-[.1em] text-[#f0eee5] transition hover:text-[#d9f36b]">ELOLVASOM <ArrowRight size={20}/></button>
                         <span className="text-[10px] uppercase tracking-[.18em] text-[#e0e1d8]">≈ 8 PERC OLVASÁS</span>
                         <button type="button" aria-label="Kiemelt történet mentése" onClick={()=>toggleSave("0327")} className="text-[#e7e9e0] transition hover:text-[#d9f36b]"><Bookmark size={21} strokeWidth={1.5} fill={saved.includes("0327")?"currentColor":"none"}/></button>
                       </div>
                     </div>
                   </article>
+                  <div className="flex items-center gap-3 border-y border-[#59625b] px-1 py-2 sm:hidden">
+                    <button type="button" onClick={()=>openDrop("0327")} className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-[#f0eee5]">ELOLVASOM <ArrowRight size={19}/></button>
+                    <span className="ml-auto text-[9px] uppercase tracking-[.16em] text-[#e0e1d8]">≈ 8 PERC</span>
+                    <button type="button" aria-label="Kiemelt történet mentése" onClick={()=>toggleSave("0327")} className="ml-3 text-[#e7e9e0]"><Bookmark size={20} strokeWidth={1.5} fill={saved.includes("0327")?"currentColor":"none"}/></button>
+                  </div>
 
-                  <section className="mt-8">
-                    <div className="mb-4 flex items-center gap-4">
-                      <h2 className="shrink-0 font-serif text-[16px] font-semibold tracking-[.1em] text-[#eeeae0]">MÉG MA A KALENDÁRIUMBAN</h2>
+                  <section className="mt-3 sm:mt-8">
+                    <div className="mb-2 flex items-center gap-3 sm:mb-4 sm:gap-4">
+                      <h2 className="shrink-0 font-serif text-[12px] font-semibold tracking-[.1em] text-[#eeeae0] sm:text-[16px]">MÉG MA A KALENDÁRIUMBAN</h2>
                       <div className="h-px flex-1 bg-[#59625b]"/>
-                      <span className="text-[9px] tracking-[.16em] text-[#8e978d]">04 ANYAG</span>
+                      <span className="hidden text-[9px] tracking-[.16em] text-[#8e978d] sm:inline">04 ANYAG</span>
                     </div>
                     <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-5 2xl:grid-cols-4 2xl:gap-x-3">
-                      {drops.slice(1).map((drop,index)=><article key={drop.id} className="group border-b border-[#39413b] py-3 sm:px-2 sm:py-4 2xl:border-r 2xl:px-3 2xl:py-2 2xl:first:pl-0 2xl:last:border-r-0">
-                        <button type="button" onClick={()=>openDrop(drop.id)} className="grid w-full grid-cols-[116px_minmax(0,1fr)_24px] items-center gap-3 text-left sm:block">
+                      {drops.slice(1).map((drop,index)=><article key={drop.id} className={"group border-b border-[#39413b] py-2.5 sm:px-2 sm:py-4 2xl:border-r 2xl:px-3 2xl:py-2 2xl:first:pl-0 2xl:last:border-r-0 " + (index===3?"hidden sm:block":"")}>
+                        <button type="button" onClick={()=>openDrop(drop.id)} className="grid w-full grid-cols-[96px_minmax(0,1fr)_24px] items-center gap-3 text-left sm:block">
                           <div className="relative overflow-hidden bg-[#1a201b]">
-                            <img src={drop.image} alt="" className="aspect-[16/10] w-full object-cover grayscale transition duration-500 group-hover:scale-[1.035] group-hover:grayscale-0"/>
+                            <img src={drop.image} alt="" className="aspect-[16/9] w-full object-cover grayscale transition duration-500 group-hover:scale-[1.035] group-hover:grayscale-0 sm:aspect-[16/10]"/>
                             <span className="absolute bottom-1 left-1 hidden bg-[#0b0e0c]/90 px-2 py-1 text-[9px] uppercase tracking-[.16em] text-[#d9f36b] sm:block">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
                           </div>
                           <div className="min-w-0 sm:mt-3">
-                            <span className="block text-[9px] font-semibold uppercase tracking-[.18em] text-[#d9f36b] sm:mb-1">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
-                            <h3 className="font-serif text-[19px] font-semibold leading-[1.08] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:text-[20px]">{drop.title}</h3>
-                            <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.35] text-[#9ba39c] sm:mt-2 sm:text-[12px]">{drop.summary}</p>
+                            <span className="block text-[8px] font-semibold uppercase tracking-[.17em] text-[#d9f36b] sm:mb-1 sm:text-[9px] sm:tracking-[.18em]">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
+                            <h3 className="mt-0.5 font-serif text-[16px] font-semibold leading-[1.05] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:hidden">{index===0?"Róka Lilla":index===1?"Analog Vetítés":drop.title}</h3>
+                            <h3 className="hidden font-serif text-[19px] font-semibold leading-[1.08] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:block sm:text-[20px]">{drop.title}</h3>
+                            <p className="mt-1 line-clamp-1 text-[11px] leading-[1.25] text-[#9ba39c] sm:hidden">{index===0?"Fotó, test, város, árnyék.":index===1?"Kísérleti rövidfilmek / Bp.":index===2?"Poszt-punk / techno / ambient":drop.summary}</p>
+                            <p className="mt-1.5 hidden line-clamp-2 text-[11px] leading-[1.35] text-[#9ba39c] sm:mt-2 sm:block sm:text-[12px]">{drop.summary}</p>
                             <p className="mt-1 hidden text-[10px] leading-4 text-[#929b91] sm:block">{drop.format}</p>
+                            <span className="mt-3 hidden items-center gap-2 text-[10px] uppercase tracking-[.15em] text-[#c8cec5] sm:inline-flex">{index===2?"LEJÁTSZÁS":"MEGNYITÁS"} {index===2?<Play size={13}/>:<ArrowRight size={14}/>}</span>
                           </div>
-                          <span className="flex items-center justify-end text-[#eeeae0] sm:hidden">{index===2?<Play size={22} strokeWidth={1.5}/>:<ArrowRight size={20} strokeWidth={1.5}/>}</span>
-                          <span className="mt-3 hidden items-center gap-2 text-[10px] uppercase tracking-[.15em] text-[#c8cec5] sm:inline-flex">{index===2?"LEJÁTSZÁS":"MEGNYITÁS"} {index===2?<Play size={13}/>:<ArrowRight size={14}/>}</span>
+                          <span className="flex items-center justify-end text-[#eeeae0] sm:hidden">{index===2?<span className="grid h-7 w-7 place-items-center rounded-full border border-[#eeeae0]"><Play size={13} fill="currentColor"/></span>:<ArrowRight size={20} strokeWidth={1.6}/>}</span>
                         </button>
                       </article>)}
                     </div>
                   </section>
 
-                  <section className="mt-8 border-t border-[#39413b] pt-6">
+                  <section className="kal-mobile-day mt-3 sm:hidden">
+                    <div className="kal-mobile-paper px-4 pb-2 pt-3">
+                      <div className="flex items-center justify-between border-b border-[#aaa79d] pb-2">
+                        <h2 className="font-serif text-[15px] font-bold tracking-[.08em] text-[#151813]">A TE NAPOD</h2>
+                        <button type="button" aria-label="Naptár megnyitása" onClick={()=>setTab("calendar")} className="grid h-7 w-7 place-items-center text-[#151813]"><CalendarDays size={19}/></button>
+                      </div>
+                      <div className="divide-y divide-[#c5c0b4]">
+                        {events.slice(0,2).map(event=><label key={event.id} className="grid min-h-[31px] grid-cols-[52px_minmax(0,1fr)_18px] items-center gap-2 border-b border-[#c5c0b4]/70 py-1.5 font-serif text-[13px] text-[#151813] last:border-b-0">
+                          <strong className="tabular-nums">{event.time}</strong><span className={event.done?"text-[#777a71] line-through":"text-[#242921]"}>{event.title}</span>
+                          <input type="checkbox" checked={event.done} onChange={()=>toggleEvent(event.id)} aria-label={event.title+" teljesítve"} className="h-[13px] w-[13px] appearance-none border border-[#242921] bg-transparent checked:border-[#242921] checked:bg-[#242921]"/>
+                        </label>)}
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="hidden mt-8 border-t border-[#39413b] pt-6 sm:block">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div><div className={cx.eyebrow}>A KÖVETKEZŐ NAPOK</div><h2 className="mt-2 font-serif text-2xl text-[#eeeae0]">Ami közeledik</h2></div>
                       <button onClick={()=>setTab("calendar")} className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[.16em] text-[#d9f36b]">Teljes naptár <ArrowRight size={14}/></button>
@@ -262,7 +283,7 @@ export default function KalendariumDemo() {
                   </section>
                 </div>
 
-                <aside className="space-y-7 xl:pt-[136px]">
+                <aside className="hidden space-y-7 xl:block xl:pt-[136px]">
                   <section className="border border-[#d6d1c4] bg-[#e7e2d6] p-4 text-[#151813] shadow-[0_8px_24px_rgba(0,0,0,.18)] sm:p-5">
                     <div className="flex items-center justify-between border-b border-[#aaa79d] pb-3">
                       <h2 className="font-serif text-[18px] font-bold tracking-wide">A TE NAPOD</h2>
@@ -387,7 +408,15 @@ export default function KalendariumDemo() {
           </section>
         </div>
 
-        <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#39413b] bg-[#090c0a]/96 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"><div className="mx-auto grid max-w-lg grid-cols-4">{navItems.filter(item=>["today","calendar","discover","profile"].includes(item.id)).map(item=><button key={item.id} onClick={()=>setTab(item.id)} className={"flex flex-col items-center gap-1 py-3 text-[9px] tracking-[.08em] " + (tab===item.id?"text-[#d9f36b]":"text-[#899289]")}>{item.icon}<span>{item.label}</span></button>)}</div></nav>
+        <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#39413b] bg-[#090c0a]/98 px-2 pb-[max(env(safe-area-inset-bottom),10px)] backdrop-blur lg:hidden">
+          <div className="mx-auto grid min-h-[76px] max-w-lg grid-cols-4">
+            {navItems.filter(item=>["today","calendar","discover","profile"].includes(item.id)).map(item=><button key={item.id} onClick={()=>setTab(item.id)} className={"relative flex flex-col items-center justify-center gap-1.5 pb-2 pt-3 text-[10px] tracking-[.08em] " + (tab===item.id?"text-[#eeeae0]":"text-[#899289]")}>
+              <span className="scale-[1.12]">{item.id==="today"?<span className="block h-[14px] w-[14px] bg-current"/>:item.icon}</span>
+              <span>{item.label}</span>
+              {tab===item.id&&<span className="absolute bottom-0 h-[3px] w-11 bg-[#d9f36b]"/>}
+            </button>)}
+          </div>
+        </nav>
 
         {activeDrop&&<div className="fixed inset-0 z-50 overflow-y-auto bg-[#111512]">
           {dropLoading?(
@@ -424,9 +453,31 @@ export default function KalendariumDemo() {
           .kalendarium-demo-shell .font-serif { font-family: var(--font-serif); }
           .kalendarium-demo-shell .font-sans { font-family: var(--font-sans); }
           .kalendarium-demo-shell button { -webkit-tap-highlight-color: transparent; }
+          .kal-mobile-paper {
+            color: #151813;
+            background-color: #e7e2d6;
+            background-image:
+              radial-gradient(rgba(65, 53, 34, .12) .45px, transparent .65px),
+              linear-gradient(180deg, rgba(255,255,255,.18), rgba(90,75,48,.045));
+            background-size: 4px 4px, 100% 100%;
+            clip-path: polygon(0.8% 1%, 7% .2%, 13% 1%, 20% .35%, 28% .9%, 36% .25%, 44% .9%, 52% .3%, 60% .9%, 69% .25%, 77% .9%, 86% .25%, 94% .9%, 99.5% .4%, 99.4% 99%, 92% 99.7%, 84% 98.9%, 76% 99.5%, 68% 98.9%, 59% 99.6%, 50% 98.9%, 41% 99.6%, 32% 98.9%, 23% 99.5%, 14% 98.9%, 6% 99.6%, .5% 99%);
+          }
+          .kal-mobile-paper input[type="checkbox"] { border-radius: 0; position: relative; }
+          .kal-mobile-paper input[type="checkbox"]:checked::after {
+            content: "";
+            position: absolute;
+            left: 3px;
+            top: 0;
+            width: 4px;
+            height: 8px;
+            border: solid #e7e2d6;
+            border-width: 0 1.5px 1.5px 0;
+            transform: rotate(45deg);
+          }
           @media (max-width: 639px) {
-            .kalendarium-demo-shell .kal-featured { min-height: 430px; }
-            .kalendarium-demo-shell .kal-featured h2 { max-width: 95%; }
+            .kalendarium-demo-shell .kal-featured { min-height: 0; height: auto; }
+            .kalendarium-demo-shell .kal-featured h2 { max-width: 94%; }
+            .kalendarium-demo-shell .kal-mobile-day { margin-bottom: 4px; }
           }
           @media (min-width: 768px) {
             .kalendarium-demo-shell .kal-featured { min-height: 440px; }
