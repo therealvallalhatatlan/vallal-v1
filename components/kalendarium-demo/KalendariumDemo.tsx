@@ -233,7 +233,7 @@ export default function KalendariumDemo() {
                     <div className="absolute inset-0 bg-[linear-gradient(90deg,#0d110e_0%,#0d110e_32%,rgba(13,17,14,.94)_47%,rgba(13,17,14,.64)_67%,rgba(13,17,14,.18)_100%)]"/>
                   </div>
                   <div className="relative z-10 flex items-center gap-7 px-9">
-                    <h1 className="kal-feature-display whitespace-nowrap text-[clamp(5.4rem,7.2vw,7.4rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
+                    <h1 aria-label="03.27." className="kal-feature-display whitespace-nowrap text-[clamp(5.4rem,7.2vw,7.4rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]"><DateRoller digits="4851709320" className="kal-date-wheel-1"/><DateRoller digits="8019467523" className="kal-date-wheel-2"/>.<DateRoller digits="7934601852" className="kal-date-wheel-3"/><DateRoller digits="1458296037" className="kal-date-wheel-4"/>.</h1>
                     <div className="border-l border-[#59625b] pl-5 text-[12px] uppercase leading-[1.75] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     <div className="ml-1 h-[88px] border-l border-[#59625b]"/>
                     <div className="flex flex-col gap-1 pl-1 text-[13px] uppercase leading-[1.45] tracking-[.18em] text-[#e2e2d9]">
@@ -246,7 +246,7 @@ export default function KalendariumDemo() {
                 <div className="min-w-0">
                   <div className="lg:hidden">
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-[#59625b] pb-3">
-                      <h1 className="kal-feature-display whitespace-nowrap text-[clamp(3.3rem,12.2vw,4.2rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]">03.27.</h1>
+                      <h1 aria-label="03.27." className="kal-feature-display whitespace-nowrap text-[clamp(3.3rem,12.2vw,4.2rem)] font-extrabold leading-[.82] tracking-[-.065em] tabular-nums text-[#e8e5da]"><DateRoller digits="4851709320" className="kal-date-wheel-1"/><DateRoller digits="8019467523" className="kal-date-wheel-2"/>.<DateRoller digits="7934601852" className="kal-date-wheel-3"/><DateRoller digits="1458296037" className="kal-date-wheel-4"/>.</h1>
                       <div className="border-l border-[#59625b] pl-3 text-[10px] uppercase leading-[1.7] tracking-[.15em] text-[#c6cdc7]">SZOMBAT<br/>13. HÉT<br/>2027</div>
                     </div>
                     <div className="flex items-center justify-between gap-3 border-b border-[#39413b] py-2">
@@ -254,31 +254,23 @@ export default function KalendariumDemo() {
                       <span className="bg-[#d9f36b] px-3 py-1 font-serif text-[9px] font-bold leading-none tracking-[.08em] text-[#111512]">MA</span>
                     </div>
                   </div>
-                                    <article className="kal-featured group relative isolate mt-0 aspect-[1.95/1] min-h-[280px] overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-[1.95/1] sm:min-h-[430px] lg:-ml-9 lg:mt-0 lg:aspect-[2.4/1] lg:w-[calc(100%+2.25rem)] lg:min-h-[400px]">
-                    <div className="absolute inset-0">
-                      <video src="/videos/0420.mp4" autoPlay muted loop playsInline preload="metadata" poster={drops[0].image} aria-hidden="true" tabIndex={-1} className="absolute inset-0 h-full w-full object-cover object-[55%_42%] grayscale contrast-[1.06]"/>
-                      <div className="kal-feature-local-shade pointer-events-none absolute inset-0"/>
-                    </div>
-                    <div className="relative flex h-full min-h-[280px] flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[430px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:min-h-[400px] lg:w-[61%] lg:justify-end lg:px-9 lg:py-8">
+                  <article className="kal-featured kalendarium-featured-card group relative isolate -mx-4 mt-4 overflow-hidden bg-[#090c0a] sm:-mx-7 sm:mt-5 xl:-ml-9 xl:mr-0 xl:mt-0">
+                    <video src="/videos/vmfi.mp4" autoPlay muted loop playsInline preload="metadata" poster={drops[0].image} aria-hidden="true" tabIndex={-1} className="block h-auto w-full object-cover object-[55%_42%] grayscale contrast-[1.06]"/>
+                    <div className="kal-feature-local-shade pointer-events-none absolute inset-0"/>
+                    <div className="absolute inset-0 flex flex-col justify-end px-4 pb-4 pt-10 sm:px-7 sm:pb-8 sm:pt-12 md:w-[66%] md:justify-center md:px-7 md:py-10 lg:w-[61%] lg:justify-end lg:px-9 lg:py-8">
                       <div className="text-[8px] font-semibold uppercase tracking-[.22em] text-[#d9f36b] sm:text-[10px] sm:tracking-[.24em]">NOVELLA / V.</div>
-                      <h2 className="kal-feature-display mt-1.5 max-w-[310px] text-[clamp(1.65rem,7.1vw,2.05rem)] font-extrabold uppercase leading-[.9] tracking-[-.035em] text-[#f0eee5] sm:mt-3 sm:max-w-[610px] sm:text-[clamp(2.35rem,4.2vw,4.5rem)] sm:leading-[.91] lg:mt-3 lg:max-w-[520px] lg:text-[clamp(2.8rem,3.4vw,3.55rem)] lg:leading-[.9]">TALÁLKOZÁS AZ<br/>ERDŐ ISTENEIVEL</h2>
+                      <h2 className="kal-feature-display mt-1.5 max-w-[310px] text-[clamp(1.65rem,7.1vw,2.05rem)] font-extrabold uppercase leading-[.9] tracking-[-.035em] text-[#f0eee5] sm:mt-3 sm:max-w-[610px] sm:text-[clamp(2.35rem,4.2vw,4.5rem)] sm:leading-[.91] lg:mt-3 lg:max-w-[520px] lg:text-[clamp(2.8rem,3.4vw,3.55rem)] lg:leading-[.9]">PORNÓZNI<br/>KEZDÜNK</h2>
                       <p className="mt-2 max-w-[340px] font-serif text-[11px] leading-[1.35] text-[#deded4] sm:mt-4 sm:max-w-[460px] sm:text-[15px] sm:leading-6 md:text-[17px] lg:mt-3 lg:max-w-[470px] lg:text-[16px] lg:leading-[1.55]">Egy történet azokról a dolgokról, amelyekről nem tudjuk, hogy megtörténtek-e velünk.</p>
-                      <div className="mt-6 hidden flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#d7d6ca]/45 pt-4 sm:flex">
+                      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#d7d6ca]/45 pt-3 sm:mt-6 sm:gap-x-7 sm:pt-4">
                         <button type="button" onClick={()=>openDrop("0327")} className="inline-flex items-center gap-3 text-[15px] font-bold uppercase tracking-[.1em] text-[#f0eee5] transition hover:text-[#d9f36b] lg:bg-[#d9f36b] lg:px-4 lg:py-3 lg:text-[#111512] lg:hover:bg-[#e8fa9a] lg:hover:text-[#111512]">ELOLVASOM <ArrowRight size={20}/></button>
                         <span className="text-[10px] uppercase tracking-[.18em] text-[#e0e1d8]">≈ 8 PERC OLVASÁS</span>
                         <button type="button" aria-label="Kiemelt történet mentése" onClick={()=>toggleSave("0327")} className="text-[#e7e9e0] transition hover:text-[#d9f36b]"><Bookmark size={21} strokeWidth={1.5} fill={saved.includes("0327")?"currentColor":"none"}/></button>
                       </div>
                     </div>
                   </article>
-                  <div className="flex items-center gap-3 border-y border-[#59625b] px-1 py-2 sm:hidden">
-                    <button type="button" onClick={()=>openDrop("0327")} className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-[#f0eee5]">ELOLVASOM <ArrowRight size={19}/></button>
-                    <span className="ml-auto text-[9px] uppercase tracking-[.16em] text-[#e0e1d8]">≈ 8 PERC</span>
-                    <button type="button" aria-label="Kiemelt történet mentése" onClick={()=>toggleSave("0327")} className="ml-3 text-[#e7e9e0]"><Bookmark size={20} strokeWidth={1.5} fill={saved.includes("0327")?"currentColor":"none"}/></button>
-                  </div>
-
                   <section className="mt-3 sm:mt-8 lg:mt-6">
                     <div className="mb-2 flex items-center gap-3 sm:mb-4 sm:gap-4">
-                      <h2 className="shrink-0 font-serif text-[12px] font-semibold tracking-[.1em] text-[#eeeae0] sm:text-[16px]">MÉG MA A KALENDÁRIUMBAN</h2>
+                      <h2 className="shrink-0 font-serif text-[12px] font-semibold tracking-[.1em] text-[#eeeae0] sm:text-[16px]">MA AKTUÁLIS</h2>
                       <div className="h-px flex-1 bg-[#59625b]"/>
                       <span className="hidden text-[9px] tracking-[.16em] text-[#8e978d] sm:inline">04 ANYAG</span>
                     </div>
@@ -287,15 +279,15 @@ export default function KalendariumDemo() {
                         <button type="button" onClick={()=>openDrop(drop.id)} className="grid w-full grid-cols-[96px_minmax(0,1fr)_24px] items-center gap-3 text-left sm:block">
                           <div className="relative overflow-hidden bg-[#1a201b]">
                             <img src={drop.image} alt="" className="aspect-[16/9] w-full object-cover grayscale transition duration-500 group-hover:scale-[1.035] group-hover:grayscale-0 sm:aspect-[16/10]"/>
-                            <span className="absolute bottom-1 left-1 hidden bg-[#0b0e0c]/90 px-2 py-1 text-[9px] uppercase tracking-[.16em] text-[#d9f36b] sm:block">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
+                            <span className="absolute bottom-1 left-1 hidden bg-[#0b0e0c]/90 px-2 py-1 text-[9px] uppercase tracking-[.16em] text-[#d9f36b] sm:block">{index===0?"ALKOTÓPORTRÉ":index===1?"NÉZD MEG":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
                           </div>
                           <div className="min-w-0 sm:mt-3">
-                            <span className="block text-[8px] font-semibold uppercase tracking-[.17em] text-[#d9f36b] sm:mb-1 sm:text-[9px] sm:tracking-[.18em]">{index===0?"ALKOTÓPORTRÉ":index===1?"MENJ EL!":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
-                            <h3 className="mt-0.5 font-serif text-[16px] font-semibold leading-[1.05] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:hidden">{index===0?"Róka Lilla":index===1?"Analog Vetítés":drop.title}</h3>
+                            <span className="block text-[8px] font-semibold uppercase tracking-[.17em] text-[#d9f36b] sm:mb-1 sm:text-[9px] sm:tracking-[.18em]">{index===0?"ALKOTÓPORTRÉ":index===1?"NÉZD MEG":index===2?"HALLGATNIVALÓ":"KÉP / VIZUÁL"}</span>
+                            <h3 className="mt-0.5 font-serif text-[16px] font-semibold leading-[1.05] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:hidden">{index===0?"Analóg Angelika":index===1?"Budapest Skizo":drop.title}</h3>
                             <h3 className="hidden font-serif text-[19px] font-semibold leading-[1.08] text-[#eeeae0] transition group-hover:text-[#d9f36b] sm:block sm:text-[20px]">{drop.title}</h3>
-                            <p className="mt-1 line-clamp-1 text-[11px] leading-[1.25] text-[#9ba39c] sm:hidden">{index===0?"Fotó, test, város, árnyék.":index===1?"Kísérleti rövidfilmek / Bp.":index===2?"Poszt-punk / techno / ambient":drop.summary}</p>
+                            <p className="mt-1 line-clamp-2 text-[11px] leading-[1.25] text-[#9ba39c] sm:hidden">{drop.summary}</p>
                             <p className="mt-1.5 hidden line-clamp-2 text-[11px] leading-[1.35] text-[#9ba39c] sm:mt-2 sm:block sm:text-[12px]">{drop.summary}</p>
-                            <p className="mt-1 hidden text-[10px] leading-4 text-[#929b91] sm:block">{drop.format}</p>
+                            {drop.format&&<p className="mt-1 hidden text-[10px] leading-4 text-[#929b91] sm:block">{drop.format}</p>}
                             <span className="mt-3 hidden items-center gap-2 text-[10px] uppercase tracking-[.15em] text-[#c8cec5] sm:inline-flex">{index===2?"LEJÁTSZÁS":"MEGNYITÁS"} {index===2?<Play size={13}/>:<ArrowRight size={14}/>}</span>
                           </div>
                           <span className="flex items-center justify-end text-[#eeeae0] sm:hidden">{index===2?<span className="grid h-7 w-7 place-items-center rounded-full border border-[#eeeae0]"><Play size={13} fill="currentColor"/></span>:<ArrowRight size={20} strokeWidth={1.6}/>}</span>
@@ -316,6 +308,7 @@ export default function KalendariumDemo() {
                           <input type="checkbox" checked={event.done} onChange={()=>toggleEvent(event.id)} aria-label={event.title+" teljesítve"} className="h-[13px] w-[13px] appearance-none border border-[#242921] bg-transparent checked:border-[#242921] checked:bg-[#242921]"/>
                         </label>)}
                       </div>
+                      <button type="button" onClick={()=>setModal("event")} className="mt-1 flex min-h-9 items-center gap-2 border-t border-[#aaa79d] pt-2 font-serif text-[13px] text-[#41483d] transition hover:text-black"><Plus size={17}/> Új esemény / feladat</button>
                     </div>
                   </section>
 
@@ -495,6 +488,20 @@ export default function KalendariumDemo() {
           .kalendarium-demo-shell .font-serif { font-family: var(--font-serif); }
           .kalendarium-demo-shell .font-sans { font-family: var(--font-sans); }
           .kalendarium-demo-shell button { -webkit-tap-highlight-color: transparent; }
+          .kal-date-wheel { display: inline-block; height: .82em; overflow: hidden; vertical-align: top; }
+          .kal-date-wheel > span { display: block; animation: kal-date-reel 1750ms cubic-bezier(.12,.76,.16,1) both; }
+          .kal-date-wheel > span > span { display: block; height: .82em; line-height: .82em; }
+          .kal-date-wheel-1 > span { animation-delay: 0ms; }
+          .kal-date-wheel-2 > span { animation-delay: 100ms; }
+          .kal-date-wheel-3 > span { animation-delay: 200ms; }
+          .kal-date-wheel-4 > span { animation-delay: 300ms; }
+          @keyframes kal-date-reel {
+            0% { transform: translateY(0); }
+            72% { transform: translateY(-5.74em); }
+            84% { transform: translateY(-7.55em); }
+            92% { transform: translateY(-7.18em); }
+            100% { transform: translateY(-7.38em); }
+          }
           .kal-desktop-paper {
             color: #151813;
             background-color: #e7e2d6;
@@ -546,16 +553,8 @@ export default function KalendariumDemo() {
             }
           }
           @media (max-width: 639px) {
-            .kalendarium-demo-shell .kal-featured { min-height: 280px; height: auto; }
             .kalendarium-demo-shell .kal-featured h2 { max-width: 94%; }
             .kalendarium-demo-shell .kal-mobile-day { margin-bottom: 4px; }
-          }
-          @media (min-width: 768px) {
-            .kalendarium-demo-shell .kal-featured { min-height: 430px; }
-          }
-          @media (min-width: 1024px) {
-            .kalendarium-demo-shell .kal-featured { min-height: 400px; }
-            .kalendarium-demo-shell .kal-featured > div:first-child { min-height: 400px; }
           }
           @keyframes kalendarium-featured-progress {
             0% { transform: scaleX(0); opacity: .35; }
@@ -563,9 +562,31 @@ export default function KalendariumDemo() {
             100% { transform: scaleX(1); opacity: .9; }
           }
           @keyframes kalendarium-featured-enter {
-            0% { opacity: 0; transform: translateY(20px) scale(.97); }
-            72% { opacity: 1; transform: translateY(-3px) scale(1.006); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0%, 100% { transform: translate(0, 0) scale(1) skewX(0); filter: none; clip-path: inset(0); }
+            7% { transform: translate(-9px, 2px) scaleX(1.025) skewX(-1.5deg); filter: contrast(1.8) saturate(1.8) hue-rotate(35deg); clip-path: inset(3% 0 0 0); }
+            11% { transform: translate(12px, -1px) scaleX(.97) skewX(1deg); filter: contrast(2.2) saturate(1.5) hue-rotate(-35deg); clip-path: inset(0 0 5% 0); }
+            16% { transform: translate(-4px, 0) scaleX(1.01); filter: contrast(1.6) brightness(1.3); clip-path: inset(12% 0 8% 0); }
+            20% { transform: none; filter: none; clip-path: inset(0); }
+            31% { transform: translate(7px, 1px) scaleX(.985) skewX(.8deg); filter: contrast(2) hue-rotate(70deg); }
+            35% { transform: translate(-11px, -2px) scaleX(1.02); filter: contrast(1.8) brightness(.7); clip-path: inset(18% 0 22% 0); }
+            39% { transform: none; filter: none; clip-path: inset(0); }
+            56% { transform: translate(5px, 0) scaleX(1.012) skewX(-.6deg); filter: contrast(1.7) saturate(1.6) hue-rotate(-25deg); clip-path: inset(5% 0 0 0); }
+            60% { transform: translate(-8px, 1px) scaleX(.98); filter: contrast(2.1) brightness(1.2); clip-path: inset(0 0 14% 0); }
+            64% { transform: none; filter: none; clip-path: inset(0); }
+            78% { transform: translate(10px, -1px) scaleX(1.018) skewX(1.2deg); filter: contrast(2) hue-rotate(45deg); clip-path: inset(24% 0 18% 0); }
+            83% { transform: translate(-6px, 0) scaleX(.99); filter: contrast(1.6) brightness(.75); clip-path: inset(0 0 4% 0); }
+            88% { transform: none; filter: none; clip-path: inset(0); }
+          }
+          @keyframes kalendarium-featured-rgb {
+            0%, 100% { opacity: 0; transform: translateX(0); }
+            7%, 11%, 31%, 35%, 56%, 60%, 78%, 83% { opacity: .8; transform: translateX(10px); }
+            9%, 13%, 33%, 37%, 58%, 62%, 80%, 85% { opacity: .55; transform: translateX(-8px); }
+            16%, 20%, 39%, 42%, 64%, 68%, 88%, 92% { opacity: 0; transform: translateX(0); }
+          }
+          @keyframes kalendarium-featured-scanlines {
+            0%, 100% { opacity: 0; transform: translateY(0); }
+            8%, 12%, 32%, 36%, 57%, 61%, 79%, 84% { opacity: .28; transform: translateY(5px); }
+            17%, 21%, 40%, 44%, 65%, 69%, 89%, 93% { opacity: 0; transform: translateY(-3px); }
           }
           @keyframes kalendarium-unfold {
             0% { clip-path: inset(0 0 100% 0); opacity: .25; transform: translateY(-8px); }
@@ -609,13 +630,36 @@ export default function KalendariumDemo() {
           }
           .kalendarium-featured-card {
             transform-origin: center;
-            animation: kalendarium-featured-enter 820ms cubic-bezier(.2,.75,.25,1) 180ms both;
-            will-change: transform, opacity;
+            animation: kalendarium-featured-enter 700ms steps(1, end) 1s both;
+            will-change: transform, filter, clip-path;
+          }
+          .kalendarium-featured-card::before,
+          .kalendarium-featured-card::after {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            content: "";
+          }
+          .kalendarium-featured-card::before {
+            background: linear-gradient(90deg, rgba(255,0,85,.75), transparent 34%, rgba(0,240,255,.7));
+            mix-blend-mode: screen;
+            animation: kalendarium-featured-rgb 700ms steps(1, end) 1s both;
+          }
+          .kalendarium-featured-card::after {
+            background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(220,255,255,.38) 4px 5px, transparent 6px 9px);
+            mix-blend-mode: screen;
+            animation: kalendarium-featured-scanlines 700ms steps(1, end) 1s both;
+          }
+          @media (min-width: 1024px) {
+            .kalendarium-featured-card { animation: kalendarium-featured-enter 700ms steps(1, end) 1s both; }
+            .kalendarium-featured-card::before { animation: kalendarium-featured-rgb 700ms steps(1, end) 1s both; }
+            .kalendarium-featured-card::after { animation: kalendarium-featured-scanlines 700ms steps(1, end) 1s both; }
           }
           .kalendarium-unfold { animation: kalendarium-unfold 780ms cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
           .kalendarium-loader-line { animation: kalendarium-loader-line 620ms ease-out both; }
           @media (prefers-reduced-motion: reduce) {
-            .kalendarium-featured-progress, .kalendarium-featured-card, .kalendarium-unfold, .kalendarium-loader-line {
+            .kalendarium-featured-progress, .kalendarium-unfold, .kalendarium-loader-line {
               animation: none !important;
               opacity: 1 !important;
               transform: none !important;
