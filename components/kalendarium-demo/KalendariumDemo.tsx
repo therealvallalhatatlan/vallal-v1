@@ -252,8 +252,8 @@ export default function KalendariumDemo() {
                   </div>
                                     <article className="kal-featured group relative isolate mt-0 aspect-[1.95/1] min-h-[280px] overflow-hidden border border-[#39413b] bg-[#090c0a] sm:mt-5 sm:aspect-[1.95/1] sm:min-h-[430px] lg:-ml-9 lg:mt-0 lg:aspect-[2.4/1] lg:w-[calc(100%+2.25rem)] lg:min-h-[400px]">
                     <div className="absolute inset-0">
-                      <img src={drops[0].image} alt="" className="absolute inset-0 h-full w-full object-cover object-[56%_44%] grayscale contrast-[1.06] brightness-[.88] transition duration-700 lg:object-[55%_42%]" style={{ transform: "scaleX(-1)" }}/>
-                      <div className="kal-feature-gradient absolute inset-0 bg-gradient-to-t from-[#090c0a]/95 via-[#090c0a]/35 to-[#090c0a]/5 sm:bg-gradient-to-t sm:from-[#090c0a] sm:via-[#090c0a]/58 sm:to-[#090c0a]/5 md:bg-[linear-gradient(90deg,#090c0a_0%,#090c0a_32%,rgba(9,12,10,.96)_43%,rgba(9,12,10,.58)_56%,rgba(9,12,10,.06)_82%,rgba(9,12,10,0)_100%)]"/>
+                      <video src="/videos/0420.mp4" autoPlay muted loop playsInline preload="metadata" poster={drops[0].image} aria-hidden="true" tabIndex={-1} className="absolute inset-0 h-full w-full object-cover object-[55%_42%] grayscale contrast-[1.06]"/>
+                      <div className="kal-feature-local-shade pointer-events-none absolute inset-0"/>
                     </div>
                     <div className="relative flex h-full min-h-[280px] flex-col justify-end px-3 pb-3 pt-10 sm:min-h-[430px] sm:px-8 sm:pb-8 sm:pt-36 md:w-[66%] md:justify-center md:px-8 md:py-10 lg:min-h-[400px] lg:w-[61%] lg:justify-end lg:px-9 lg:py-8">
                       <div className="text-[8px] font-semibold uppercase tracking-[.22em] text-[#d9f36b] sm:text-[10px] sm:tracking-[.24em]">NOVELLA / V.</div>
@@ -521,6 +521,26 @@ export default function KalendariumDemo() {
             border-width: 0 1.5px 1.5px 0;
             transform: rotate(45deg);
           }
+          .kal-feature-local-shade {
+            background: radial-gradient(
+              ellipse 92% 78% at 7% 100%,
+              rgba(9, 12, 10, .94) 0%,
+              rgba(9, 12, 10, .76) 36%,
+              rgba(9, 12, 10, .34) 59%,
+              transparent 82%
+            );
+          }
+          @media (min-width: 1024px) {
+            .kal-feature-local-shade {
+              background: radial-gradient(
+                ellipse 72% 78% at 5% 100%,
+                rgba(9, 12, 10, .94) 0%,
+                rgba(9, 12, 10, .72) 33%,
+                rgba(9, 12, 10, .28) 55%,
+                transparent 76%
+              );
+            }
+          }
           @media (max-width: 639px) {
             .kalendarium-demo-shell .kal-featured { min-height: 280px; height: auto; }
             .kalendarium-demo-shell .kal-featured h2 { max-width: 94%; }
@@ -532,9 +552,6 @@ export default function KalendariumDemo() {
           @media (min-width: 1024px) {
             .kalendarium-demo-shell .kal-featured { min-height: 400px; }
             .kalendarium-demo-shell .kal-featured > div:first-child { min-height: 400px; }
-            .kalendarium-demo-shell .kal-feature-gradient {
-              background: linear-gradient(90deg, #090c0a 0%, #090c0a 27%, rgba(9,12,10,.94) 39%, rgba(9,12,10,.68) 51%, rgba(9,12,10,.18) 68%, rgba(9,12,10,0) 84%);
-            }
           }
           @keyframes kalendarium-featured-progress {
             0% { transform: scaleX(0); opacity: .35; }
