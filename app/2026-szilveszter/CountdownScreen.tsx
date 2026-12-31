@@ -35,6 +35,75 @@ function timeLabel(value: string) {
   return new Intl.DateTimeFormat("hu-HU", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" }).format(new Date(value));
 }
 
+function Fireworks() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const colors = ["#b8ffce", "#e9f1eb", "#f3333a", "#ffd166", "#8affc1"];
+    type Particle = { x: number; y: number; vx: number; vy: number; life: number; maxLife: number; color: string; size: number };
+    let particles: Particle[] = [];
+    let raf = 0;
+    let lastLaunch = 0;
+    const startedAt = performance.now();
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    const launch = () => {
+      const cx = window.innerWidth * (0.15 + Math.random() * 0.7);
+      const cy = window.innerHeight * (0.12 + Math.random() * 0.38);
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const count = window.innerWidth < 520 ? 46 : 70;
+      for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+        const speed = 1.6 + Math.random() * 3.6;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0, maxLife: 55 + Math.random() * 45,
+          color: Math.random() < 0.25 ? colors[Math.floor(Math.random() * colors.length)] : color,
+          size: 1.4 + Math.random() * 1.8,
+        });
+      }
+    };
+    const tick = (t: number) => {
+      const elapsed = t - startedAt;
+      const launchEvery = elapsed < 12000 ? 650 : 1600;
+      if (elapsed < 45000 && t - lastLaunch > launchEvery) { launch(); lastLaunch = t; }
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter((p) => p.life < p.maxLife);
+      for (const p of particles) {
+        p.life += 1;
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.045; p.vx *= 0.985; p.vy *= 0.99;
+        ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (elapsed < 52000 || particles.length > 0) raf = requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    };
+    launch(); launch(); launch();
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
+  }, []);
+
+  return <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-30" aria-hidden="true" />;
+}
+
 export default function CountdownScreen() {
   const [now, setNow] = useState(Date.now());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -182,6 +251,7 @@ export default function CountdownScreen() {
 
   return (
     <main className="relative isolate flex min-h-svh w-full justify-center overflow-hidden bg-[#030604] font-mono text-[#e7eee8]">
+      {remaining === 0 && <Fireworks />}
       <video
         className="pointer-events-none fixed inset-0 -z-20 h-full w-full bg-[#030604] object-cover object-[center_34%] opacity-70 [filter:grayscale(1)_contrast(1.18)]"
         src="/videos/1231_2.mp4"
@@ -226,7 +296,12 @@ export default function CountdownScreen() {
                 {hours > 0 ? <><span>ÓRA</span><i /><span>PERC</span><i /><span>MÁSODPERC</span></> : <><span>PERC</span><i /><span>MÁSODPERC</span></>}
               </div>
             </>
-          ) : <div className="font-mono text-[clamp(88px,25vw,132px)] font-black leading-[.95] tracking-[-.1em] text-[#e5f5e9] [text-shadow:0_0_20px_rgba(180,255,205,.3),0_2px_12px_#000]">2027</div>}
+          ) : (
+            <>
+              <div className="font-mono text-[clamp(88px,25vw,132px)] font-black leading-[.95] tracking-[-.1em] text-[#e5f5e9] [text-shadow:0_0_20px_rgba(180,255,205,.3),0_2px_12px_#000]">2027</div>
+              <div className="mt-2 text-[clamp(15px,4.6vw,22px)] font-black tracking-[.28em] text-[#b8ffce] [text-shadow:0_0_16px_rgba(140,255,180,.55),0_1px_6px_#000]">BOLDOG ÚJ ÉVET!</div>
+            </>
+          )}
         </section>
 
         <section ref={chatRef} onScroll={handleChatScroll} className={`${styles.chatPane} relative flex min-h-0 flex-col overflow-y-auto overscroll-contain border-b border-[rgba(210,240,218,.56)] [scrollbar-color:rgba(210,240,218,.38)_transparent] [scrollbar-width:thin]`} aria-label="Élő üzenőfal">
