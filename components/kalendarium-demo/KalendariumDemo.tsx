@@ -175,7 +175,7 @@ export default function KalendariumDemo() {
         <div className="min-h-screen lg:grid lg:grid-cols-[266px_minmax(0,1fr)]">
           <aside className="kal-desktop-rail sticky top-0 hidden h-screen flex-col overflow-hidden border-r border-[#39413b] bg-[#090c0a] px-5 py-5 lg:flex">
             <button type="button" onClick={()=>setTab("today")} className="text-left">
-              <img src="/img/logo.png" alt="Vállalhatatlan" className="block h-auto w-[159px] max-w-full object-contain object-left" />
+              <img src="/img/logo.png" alt="Vállalhatatlan" className="block h-auto w-[100px] max-w-full object-contain object-left" />
               <span className="mt-1 block pl-1 font-serif text-[11px] tracking-[.19em] text-[#d3d4c9]">KALENDÁRIUM 2027</span>
             </button>
             <div className="mt-3 border-t border-[#39413b] pt-4"/>

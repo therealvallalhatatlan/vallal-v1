@@ -3,55 +3,91 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { guardWriteOperation } from "@/lib/systemGuard";
 
 const ROOM_ID = "szilveszter-2026";
-const MIN_INTERVAL_MS = 32_000;
+const MIN_INTERVAL_MS = 45_000;
+const RANDOM_INTERVAL_SPAN_MS = 90_000;
+const LUCY_NAME = "Lucy";
 const LINES = [
-  { name: "nyul_404", body: "A rendszer újraindításra kész. Ne aggódj, most sem lesz jobb." },
-  { name: "v_core", body: "Emlékeztető: az előző évet sem értetted, ez sem lesz másképp." },
-  { name: "isu.bot", body: "Isu itt. Még egy kör? A valóság már úgyis szét van csúszva." },
-  { name: "megfigyelo", body: "Érdekes. Mindenki új évet akar, de senki nem kérdezte meg az időt." },
-  { name: "rendszer", body: "FIGYELEM: a remény automatikus megújítása sikertelen." },
-  { name: "nyul_404", body: "A múlt mentése nem sikerült. A hibát nem tekintjük hibának." },
-  { name: "v_core", body: "Aki még ébren van, az már hivatalosan is a rendszer része." },
-  { name: "isu.bot", body: "Boldog új évet majd akkor, ha tényleg megérkezett." },
-  { name: "megfigyelo", body: "A visszaszámlálás alatt mindenki egy kicsit pontosabbnak tűnik." },
+  "Szia, Lucy vagyok, V asszisztense.",
+  "Szilveszter van. V dolgozik. Én figyelek.",
+  "Még egy kicsi, és új év.",
+  "Boldog új évet, nyulak.",
+  "A III. évad hamarosan indul a vallalhatatlan01 oldalon.",
+  "A régi profil január 15-én megszűnik. Költözzetek át időben.",
+  "Az I. és II. kötetből már nem sok van.",
+  "Rendelni a vallalhatatlan.online oldalon tudsz.",
+  "Dead drop, csomagautomata vagy disztrónyúl. Válassz kalandot.",
+  "Igen, V tényleg elrejti a könyveket a városban.",
+  "Koordináták, fotó, 24 órád van megtalálni. Sok szerencsét.",
+  "Én próbáltam lebeszélni róla. Nem sikerült.",
+  "Ha jövőre olvasnál, kezdheted egy bokor mögött.",
+  "V ma is bütyköl valamit. Ez a visszaszámláló például.",
+  "Én közben a rendeléseket és V-t tartom egyben. Főleg V-t.",
+  "Köszi, hogy itt vagytok.",
+  "Aki most érkezett: szia, jó helyen jársz.",
+  "A Kastélyban szenteste 26-an jártak. Nem rossz egy omladozó kastélytól.",
+  "A szerver nem ingyen van. Csak szólok, mielőtt V szólna.",
+  "Támogatni a vallalhatatlan.online/tamogatas oldalon tudsz.",
+  "Nem kell sietni. De a könyvek fogynak.",
+  "Valaki pezsgőt bont, valaki koordinátákat keres. Mindkettő rendben van.",
+  "Jövőre is itt leszek. Valakinek muszáj összeszedettnek lennie.",
+  "V üzeni: köszi mindent. Én üzenem: tényleg köszi.",
+  "Viszlát jövőre. Szó szerint.",
 ];
+
 let localLockUntil = 0;
+
+function intervalForMessage(id: string) {
+  let hash = 2_166_136_261;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = Math.imul(hash ^ id.charCodeAt(index), 16_777_619) >>> 0;
+  }
+  return MIN_INTERVAL_MS + (hash % (RANDOM_INTERVAL_SPAN_MS + 1));
+}
 
 export async function POST(request: Request) {
   const blocked = await guardWriteOperation(request as any);
   if (blocked) return blocked;
+
   const now = Date.now();
   if (now < localLockUntil) return NextResponse.json({ ok: true, skipped: true });
   localLockUntil = now + 5000;
+
   try {
     const { data: latest, error: lookupError } = await supabaseAdmin
       .from("live_chat_messages")
-      .select("display_name,created_at")
+      .select("id,created_at,body")
       .eq("room_id", ROOM_ID)
-      .in("display_name", LINES.map((line) => line.name))
+      .eq("display_name", LUCY_NAME)
+      .eq("sender_role", "broadcaster")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+
     if (lookupError) throw lookupError;
-    const lastAt = latest?.created_at ? new Date(latest.created_at).getTime() : 0;
-    if (lastAt && now - lastAt < MIN_INTERVAL_MS) {
-      localLockUntil = 0;
-      return NextResponse.json({ ok: true, skipped: true });
+
+    if (latest?.created_at && latest.id) {
+      const lastAt = new Date(latest.created_at).getTime();
+      if (now - lastAt < intervalForMessage(latest.id)) {
+        localLockUntil = 0;
+        return NextResponse.json({ ok: true, skipped: true });
+      }
     }
-    const choices = LINES.filter((line) => line.name !== latest?.display_name);
-    const selected = choices[Math.floor(Math.random() * choices.length)] || LINES[0];
+
+    const choices = LINES.filter((line) => line !== latest?.body);
+    const body = choices[Math.floor(Math.random() * choices.length)] || LINES[0];
     const { data, error } = await supabaseAdmin.from("live_chat_messages").insert({
       room_id: ROOM_ID,
-      display_name: selected.name,
+      display_name: LUCY_NAME,
       sender_role: "broadcaster",
-      body: selected.body,
+      body,
     }).select("id,room_id,display_name,sender_role,body,created_at").single();
-    if (error || !data) throw error || new Error("bot_insert_failed");
+
+    if (error || !data) throw error || new Error("lucy_insert_failed");
     localLockUntil = 0;
     return NextResponse.json({ ok: true, message: data });
   } catch (error) {
     localLockUntil = 0;
-    console.error("[new-year-bot] failed", error);
+    console.error("[new-year-lucy] failed", error);
     return NextResponse.json({ ok: false, error: "bot_failed" }, { status: 500 });
   }
 }

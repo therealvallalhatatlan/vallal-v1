@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Bot, Link2, Send, UserRound, X, Beer, Check } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link2, Send, X, Beer, Check } from "lucide-react";
 import { createClient } from "@/lib/browser";
 import styles from "./szilveszter.module.css";
 
@@ -38,6 +38,7 @@ function timeLabel(value: string) {
 export default function CountdownScreen() {
   const [now, setNow] = useState(Date.now());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const chatRef = useRef<HTMLElement | null>(null);
   const [name, setName] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -64,11 +65,16 @@ export default function CountdownScreen() {
 
   useEffect(() => setName(guestId()), []);
 
+  useEffect(() => {
+    const chat = chatRef.current;
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }, [messages]);
+
   const loadMessages = useCallback(async () => {
     try {
       const response = await fetch(`/api/live-chat?room_id=${encodeURIComponent(ROOM_ID)}&limit=40`, { cache: "no-store" });
       const json = await response.json();
-      if (response.ok && json?.ok && Array.isArray(json.messages)) setMessages(json.messages.slice(-5));
+      if (response.ok && json?.ok && Array.isArray(json.messages)) setMessages(json.messages.slice(-40));
     } catch { /* transient network errors do not hide the page */ }
   }, []);
 
@@ -80,7 +86,7 @@ export default function CountdownScreen() {
       ? supabase.channel("new-year-feed:" + ROOM_ID)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_chat_messages", filter: "room_id=eq." + ROOM_ID }, (payload: any) => {
             const incoming = payload.new as ChatMessage;
-            setMessages((current) => [...current.filter((item) => item.id !== incoming.id), incoming].slice(-5));
+            setMessages((current) => [...current.filter((item) => item.id !== incoming.id), incoming].slice(-40));
           }).subscribe()
       : null;
     return () => { clearInterval(poll); if (channel) void channel.unsubscribe(); };
@@ -105,10 +111,10 @@ export default function CountdownScreen() {
         body: JSON.stringify({ room_id: ROOM_ID, display_name: name, sender_role: "viewer", body }),
       });
       const json = await response.json();
-      if (!response.ok || !json?.ok) throw new Error(json?.error || "Nem sikerült elküldeni.");
-      setMessages((current) => [...current.filter((item) => item.id !== json.message.id), json.message].slice(-5));
+      if (!response.ok || !json?.ok) throw new Error(json?.error || "Nem sikerĂĽlt elkĂĽldeni.");
+      setMessages((current) => [...current.filter((item) => item.id !== json.message.id), json.message].slice(-40));
       setDraft("");
-    } catch (e) { setError(e instanceof Error ? e.message : "Hálózati hiba."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "HĂˇlĂłzati hiba."); }
     finally { setSending(false); }
   };
 
@@ -123,7 +129,7 @@ export default function CountdownScreen() {
   const support = async () => {
     const value = Number(amount);
     if (!Number.isInteger(value) || value < 1000 || value > 1000000) {
-      setPaymentError("1000 és 1 000 000 Ft közötti összeget adj meg.");
+      setPaymentError("1000 Ă©s 1 000 000 Ft kĂ¶zĂ¶tti Ă¶sszeget adj meg.");
       return;
     }
     setPaying(true); setPaymentError("");
@@ -134,87 +140,108 @@ export default function CountdownScreen() {
         body: JSON.stringify({ amount: value }),
       });
       const json = await response.json();
-      if (!response.ok || !json?.url) throw new Error(json?.error || "A fizetés most nem indítható.");
+      if (!response.ok || !json?.url) throw new Error(json?.error || "A fizetĂ©s most nem indĂ­thatĂł.");
       window.location.assign(json.url);
-    } catch (e) { setPaymentError(e instanceof Error ? e.message : "Hiba történt."); setPaying(false); }
+    } catch (e) { setPaymentError(e instanceof Error ? e.message : "Hiba tĂ¶rtĂ©nt."); setPaying(false); }
   };
 
   return (
-    <main className={styles.page}>
-      <video className={styles.backgroundVideo} src="/videos/video3_vertical.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
-      <div className={styles.backgroundShade} aria-hidden="true" />
-      <section className={styles.screen}>
-        <header className={styles.header}>
-          <div className={styles.brand}>
-            <img src="/img/logo.png" alt="Vállalhatatlan" />
+    <main className="relative isolate flex min-h-svh w-full justify-center overflow-hidden bg-[#030604] font-mono text-[#e7eee8]">
+      <video
+        className="pointer-events-none fixed inset-0 -z-20 h-full w-full bg-[#030604] object-cover object-[center_34%] opacity-70 [filter:grayscale(1)_contrast(1.18)]"
+        src="/videos/1231_2.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 "
+        aria-hidden="true"
+      />
+      <section className="relative flex h-svh min-h-svh w-full max-w-[520px] flex-col gap-3 overflow-hidden px-[clamp(20px,5vw,27px)] pb-[clamp(22px,4vh,36px)] pt-[clamp(18px,3vh,28px)] before:pointer-events-none before:absolute before:inset-[5px] before:z-10 before:rounded-[16px] before:border-2 before:border-[rgba(211,238,218,0)] before:shadow-[inset_0_0_24px_rgba(187,255,207,.08),0_0_16px_rgba(190,255,210,.08)] before:content-[''] max-[420px]:gap-[10px]">
+        <header className="flex shrink-0 items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <img className="mt-0.5 h-[53px] w-[53px] shrink-0 object-contain brightness-0 invert" src="/img/logo.svg" alt="" />
+            <div className="min-w-0 flex-1">
+              <div className="mt-3 h-px w-full bg-[#e6eee8]/20" />
+              <p className="mb-0 mt-[9px] text-[7px] font-medium tracking-[.3em] text-[#e9f1eb]">2026. 12. 31. CSÜTÖRTÖK</p>
+            </div>
           </div>
-          <div className={styles.live}><i /> LIVE</div>
+          <div className={`scale-60 relative mt-1 flex shrink-0 items-center gap-[9px] px-[13px] py-[9px] font-sans text-[12px] font-black leading-none tracking-[.04em] ${styles.liveCorners}`}>
+            <i className="h-[9px] w-[9px] animate-pulse rounded-full bg-[#f3333a] shadow-[0_0_14px_#f3333a] motion-reduce:animate-none" />
+            LIVE
+          </div>
         </header>
 
-        <div className={styles.date}>2026. 12. 31. CSÜTÖRTÖK</div>
-
-        <section className={`${styles.countdown} ${finalTen ? styles.finalTen : ""}`} aria-live="off">
+        <div className={styles.layoutGrid}>
+        <section className={`${styles.countdownPane} relative flex min-h-0 flex-col justify-center overflow-hidden pb-4 pt-[clamp(10px,2vh,20px)] text-center ${finalTen ? "[&_.digits]:animate-[alarm_.7s_steps(2)_infinite] [&_.digits]:text-white [&_.digits]:[text-shadow:0_0_22px_rgba(230,255,235,.65)] motion-reduce:[&_.digits]:animate-none" : ""}`} aria-live="off">
           {remaining > 0 ? (
             <>
-              <div className={styles.countdownLabel}>HÁTRALEVŐ IDŐ AZ ÚJRAINDÍTÁSIG</div>
-              <div className={styles.digits} data-text={clockText}>
+              <div className="mb-[7px] flex items-center justify-center gap-3 text-[clamp(11px,2.7vw,15px)] font-semibold tracking-[.23em] text-[#edf5ef] max-[380px]:text-[8px] max-[380px]:tracking-[.14em] [text-shadow:0_1px_5px_#000] before:h-px before:flex-1 before:bg-gradient-to-r before:from-transparent before:to-[#d9e8dc]/70 before:content-[''] after:h-px after:flex-1 after:bg-gradient-to-l after:from-transparent after:to-[#d9e8dc]/70 after:content-['']">
+                HÁTRALEVŐ IDŐ AZ ÚJJÁSZÜLETÉSIG
+              </div>
+              <div className={`${styles.glitch} ${styles.crtDigits} digits relative isolate flex items-center justify-center gap-[clamp(0px,.5vw,5px)] whitespace-nowrap font-mono text-[clamp(72px,21.5vw,116px)] font-black leading-[.98] tracking-[-.105em] text-[#d2d4d6] [font-variant-numeric:tabular-nums_lining-nums] [&>span]:inline-block [&>span]:min-w-[1.02em] [&>b]:translate-y-[-.04em] [&>b]:text-[.78em] [&>b]:font-medium [&>b]:tracking-[-.12em] [&>b]:opacity-[.88] [@media(max-height:760px)]:text-[clamp(58px,18vw,92px)]`} data-text={clockText}>
                 {hours > 0 && <><span>{String(hours).padStart(2, "0")}</span><b>:</b></>}
                 <span>{String(minutes).padStart(2, "0")}</span><b>:</b><span>{String(seconds).padStart(2, "0")}</span>
               </div>
-              <div className={styles.units}>{hours > 0 ? <><span>ÓRA</span><i /> <span>PERC</span><i /> <span>MÁSODPERC</span></> : <><span>PERC</span><i /> <span>MÁSODPERC</span></>}</div>
+              <div className="mt-[5px] flex items-center justify-center gap-[clamp(16px,5vw,34px)] text-[clamp(10px,2.8vw,13px)] font-bold tracking-[.19em] text-[#e9f1eb] [&>i]:h-[17px] [&>i]:w-px [&>i]:bg-[#dce8df] [&>i]:opacity-70">
+                {hours > 0 ? <><span>ÓRA</span><i /><span>PERC</span><i /><span>MÁSODPERC</span></> : <><span>PERC</span><i /><span>MÁSODPERC</span></>}
+              </div>
             </>
-          ) : <div className={styles.newYear}>2027</div>}
+          ) : <div className="font-mono text-[clamp(88px,25vw,132px)] font-black leading-[.95] tracking-[-.1em] text-[#e5f5e9] [text-shadow:0_0_20px_rgba(180,255,205,.3),0_2px_12px_#000]">2027</div>}
         </section>
 
-        <section className={styles.feed} aria-label="Élő üzenőfal">
+        <section ref={chatRef} className={`${styles.chatPane} flex min-h-0 flex-col overflow-y-auto overscroll-contain border-b border-[rgba(210,240,218,.56)] [scrollbar-color:rgba(210,240,218,.38)_transparent] [scrollbar-width:thin]`} aria-label="Élő üzenőfal">
+          <div className="mt-auto flex flex-col">
           {messages.map((item) => {
             const bot = item.sender_role === "broadcaster";
             return (
-              <article className={styles.message} key={item.id}>
-                <time>{timeLabel(item.created_at)}</time>
-                <div className={styles.author}>
-                  {bot ? <Bot size={21} /> : <UserRound size={20} />}
-                  <strong>{item.display_name}</strong>
-                  {bot && <small>BOT</small>}
-                </div>
-                <p>{item.body}</p>
+              <article className={`${styles.messageArrive} grid min-h-[42px] grid-cols-[44px_48px_minmax(0,1fr)] items-center gap-[7px] border-t border-[rgba(210,240,218,.42)] px-[5px] py-[5px] [text-shadow:0_1px_4px_#000] max-[420px]:grid-cols-[38px_42px_minmax(0,1fr)] max-[420px]:gap-[5px]`} key={item.id}>
+                <time className="text-[clamp(10px,2.8vw,13px)] tabular-nums text-[#b8e4c4]">{timeLabel(item.created_at)}</time>
+                <span className={`text-[9px] font-bold tracking-[.06em] ${bot ? "text-[#c5e1cd]" : "text-[#aeb9b1]"}`}>{bot ? "LUCY" : "HUMAN"}</span>
+                <p className="m-0 min-w-0 wrap-anywhere text-[clamp(10px,2.75vw,13px)] leading-[1.27]">{item.body}</p>
               </article>
             );
           })}
-          {messages.length === 0 && <div className={styles.empty}>A vonal nyitva. Te lehetsz az első.</div>}
+          {messages.length === 0 && <div className="border-t border-[rgba(210,240,218,.42)] px-1 py-[18px] text-center text-xs text-[#d0ddd3] [text-shadow:0_1px_5px_#000]">A vonal nyitva. Te lehetsz az első.</div>}
+          </div>
         </section>
+        </div>
 
-        <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); void send(); }}>
-          <input value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 200))} placeholder="Írj üzenetet..." maxLength={200} aria-label="Üzenet" />
-          <span>{draft.length} / 200</span>
-          <button type="submit" disabled={!draft.trim() || sending} aria-label="Küldés"><Send size={20} /></button>
+        <form className="flex h-[54px] shrink-0 items-center gap-2 rounded-[10px] border-2 border-[#d1e5d6] bg-[rgba(3,8,5,.72)] py-[5px] pl-[15px] pr-[6px] shadow-[0_0_12px_rgba(190,255,210,.08)] backdrop-blur-[5px]" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+          <input className="min-w-0 flex-1 border-0 bg-transparent [font-family:inherit] text-[clamp(14px,3.5vw,18px)] text-[#c6e1cc] outline-none placeholder:text-[#b8d2bf]" value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 200))} placeholder="ÜZENET A JÖVŐBE..." maxLength={200} aria-label="Üzenet" />
+          <span className="whitespace-nowrap text-[clamp(10px,2.7vw,13px)] tabular-nums text-[#e4eee6]">{draft.length} / 200</span>
+          <button className="grid h-[42px] w-[46px] shrink-0 place-items-center rounded-[7px] border-0 bg-[#d5eadb] text-[#07100a] transition-colors hover:bg-white disabled:opacity-45" type="submit" disabled={!draft.trim() || sending} aria-label="Küldés"><Send size={21} /></button>
         </form>
-        {error && <p className={styles.error}>{error}</p>}
+        {error && <p className="m-0 text-[11px] text-[#ff8585] [text-shadow:0_1px_4px_#000]">{error}</p>}
 
-        <footer className={styles.actions}>
-          <button onClick={() => setShareOpen(true)}><Link2 size={19} /> MEGOSZTÁS</button>
-          <button onClick={() => setSupportOpen(true)}><Beer size={21} /> HÍVD MEG V-T EGY SÖRRE</button>
+        <footer className="grid shrink-0 grid-cols-[1fr_1.35fr] gap-4 pt-1 max-[420px]:gap-[10px]">
+          <button className="flex min-h-[54px] items-center justify-center gap-[10px] rounded-[10px] border-2 border-[#d1e5d6] bg-[rgba(3,8,5,.7)] px-[8px] py-[7px] font-sans text-[clamp(11px,3.25vw,17px)] font-black tracking-[.015em] text-[#edf5ef] backdrop-blur-[5px] transition-colors hover:bg-[#dcefe1] hover:text-[#07100a] max-[420px]:gap-[6px]" onClick={() => setShareOpen(true)}><Link2 size={21} /> MEGOSZTÁS</button>
+          <button className="flex min-h-[54px] items-center justify-center gap-[8px] rounded-[10px] border-2 border-[#d1e5d6] bg-[rgba(3,8,5,.7)] px-[7px] py-[7px] font-sans text-[clamp(10px,2.8vw,15px)] font-black tracking-[.01em] text-[#edf5ef] backdrop-blur-[5px] transition-colors hover:bg-[#dcefe1] hover:text-[#07100a] max-[420px]:gap-[5px]" onClick={() => setSupportOpen(true)}><Beer size={23} /> HÍVD MEG V-T EGY SÖRRE</button>
         </footer>
       </section>
 
-      {shareOpen && <div className={styles.overlay} onClick={() => setShareOpen(false)}>
-        <section className={styles.modal} onClick={(event) => event.stopPropagation()}>
-          <button className={styles.close} onClick={() => setShareOpen(false)} aria-label="Bezárás"><X /></button>
+      {shareOpen && <div className="fixed inset-0 z-20 grid place-items-center bg-[rgba(0,0,0,.82)] p-5 backdrop-blur-[8px]" onClick={() => setShareOpen(false)}>
+        <section className="relative w-full max-w-[360px] border border-[#c9decf] bg-[#080d09] px-[22px] pb-[22px] pt-7 text-center text-[#e9f1eb] shadow-[0_0_50px_#000] [&>h2]:mx-[25px] [&>h2]:mb-[18px] [&>h2]:font-sans [&>h2]:text-xl [&>h2]:font-black [&>h2]:leading-[1.1] [&>h2]:tracking-[.08em] [&>p]:text-xs [&>p]:leading-[1.5] [&>p]:text-[#b7c8bb]" onClick={(event) => event.stopPropagation()}>
+          <button className="absolute right-[9px] top-[9px] border-0 bg-transparent text-[#dce8df]" onClick={() => setShareOpen(false)} aria-label="Bezárás"><X /></button>
           <h2>ADD TOVÁBB A JELET</h2>
-          <img className={styles.qr} src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(PAGE_URL)}`} alt="QR-kód a szilveszteri adáshoz" />
+          <img className="mx-auto mb-3 block h-[190px] w-[190px] bg-white p-[7px]" src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(PAGE_URL)}`} alt="QR-kód a szilveszteri adáshoz" />
           <p>vallalhatatlan.online/2026-szilveszter</p>
-          <button className={styles.modalAction} onClick={() => void share()}>{copied ? <Check size={18} /> : <Link2 size={18} />}{copied ? "MÁSOLVA" : "LINK MÁSOLÁSA"}</button>
+          <button className="mt-4 flex min-h-[45px] w-full items-center justify-center gap-[9px] border border-[#d6e8db] bg-transparent font-extrabold tracking-[.06em] text-[#e8f1ea] active:bg-[#dcefe1] active:text-[#07100a]" onClick={() => void share()}>{copied ? <Check size={18} /> : <Link2 size={18} />}{copied ? "MÁSOLVA" : "LINK MÁSOLÁSA"}</button>
         </section>
       </div>}
 
-      {supportOpen && <div className={styles.overlay} onClick={() => setSupportOpen(false)}>
-        <section className={styles.modal} onClick={(event) => event.stopPropagation()}>
-          <button className={styles.close} onClick={() => setSupportOpen(false)} aria-label="Bezárás"><X /></button>
+      {supportOpen && <div className="fixed inset-0 z-20 grid place-items-center bg-[rgba(0,0,0,.82)] p-5 backdrop-blur-[8px]" onClick={() => setSupportOpen(false)}>
+        <section className="relative w-full max-w-[360px] border border-[#c9decf] bg-[#080d09] px-[22px] pb-[22px] pt-7 text-center text-[#e9f1eb] shadow-[0_0_50px_#000] [&>h2]:mx-[25px] [&>h2]:mb-[18px] [&>h2]:font-sans [&>h2]:text-xl [&>h2]:font-black [&>h2]:leading-[1.1] [&>h2]:tracking-[.08em] [&>p]:text-xs [&>p]:leading-[1.5] [&>p]:text-[#b7c8bb]" onClick={(event) => event.stopPropagation()}>
+          <button className="absolute right-[9px] top-[9px] border-0 bg-transparent text-[#dce8df]" onClick={() => setSupportOpen(false)} aria-label="Bezárás"><X /></button>
           <h2>EGY SÖR V-NEK</h2>
           <p>Ha jól jött az idei adás, dobd be a következő kör árát.</p>
-          <label className={styles.amountLabel}>TÁMOGATÁS (FT)<input inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, "").slice(0, 7))} /></label>
-          {paymentError && <p className={styles.error}>{paymentError}</p>}
-          <button className={styles.modalAction} disabled={paying} onClick={() => void support()}>{paying ? "ÁTIRÁNYÍTÁS..." : "FIZETÉS STRIPE-PAL"}</button>
+          <label className="mt-[18px] grid gap-2 text-left text-[10px] tracking-[.12em] text-[#b8cbbd] [&>input]:w-full [&>input]:border [&>input]:border-[#9db8a4] [&>input]:bg-[#020503] [&>input]:p-3 [&>input]:font-sans [&>input]:text-xl [&>input]:font-bold [&>input]:text-[#eff7f0]">TÁMOGATÁS (FT)<input inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, "").slice(0, 7))} /></label>
+          {paymentError && <p className="m-0 text-[11px] text-[#ff8585] [text-shadow:0_1px_4px_#000]">{paymentError}</p>}
+          <button className="mt-4 flex min-h-[45px] w-full items-center justify-center gap-[9px] border border-[#d6e8db] bg-transparent font-extrabold tracking-[.06em] text-[#e8f1ea] active:bg-[#dcefe1] active:text-[#07100a] disabled:opacity-60" disabled={paying} onClick={() => void support()}>{paying ? "ÁTIRÁNYÍTÁS..." : "FIZETÉS STRIPE-PAL"}</button>
         </section>
       </div>}
     </main>
