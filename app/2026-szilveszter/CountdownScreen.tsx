@@ -22,7 +22,7 @@ function guestId() {
   try {
     let name = localStorage.getItem("vh_new_year_guest");
     if (name?.startsWith("RABBIT-")) return name;
-    const existingNumber = name?.match(/(\\d{4})$/)?.[1];
+    const existingNumber = name?.match(/(\d{4})$/)?.[1];
     name = "RABBIT-" + (existingNumber || Math.floor(1000 + Math.random() * 9000));
     localStorage.setItem("vh_new_year_guest", name);
     return name;
@@ -212,7 +212,7 @@ export default function CountdownScreen() {
           <button className={styles.close} onClick={() => setSupportOpen(false)} aria-label="Bezárás"><X /></button>
           <h2>EGY SÖR V-NEK</h2>
           <p>Ha jól jött az idei adás, dobd be a következő kör árát.</p>
-          <label className={styles.amountLabel}>TÁMOGATÁS (FT)<input inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\\D/g, "").slice(0, 7))} /></label>
+          <label className={styles.amountLabel}>TÁMOGATÁS (FT)<input inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, "").slice(0, 7))} /></label>
           {paymentError && <p className={styles.error}>{paymentError}</p>}
           <button className={styles.modalAction} disabled={paying} onClick={() => void support()}>{paying ? "ÁTIRÁNYÍTÁS..." : "FIZETÉS STRIPE-PAL"}</button>
         </section>
