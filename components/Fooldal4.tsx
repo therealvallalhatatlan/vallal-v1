@@ -23,6 +23,47 @@ type SessionShape = {
   } | null
 }
 
+const SZILVESZTER_BANNER_END = new Date("2027-01-01T01:00:00+01:00").getTime()
+
+function SzilveszterBanner() {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const check = () => setVisible(Date.now() < SZILVESZTER_BANNER_END)
+    check()
+    const timer = window.setInterval(check, 30000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  if (!visible) return null
+
+  return (
+    <section className="animate-fadeIn mx-auto w-full max-w-5xl px-0">
+      <Link
+        href="/2026-szilveszter"
+        className="group flex w-full flex-col gap-3 border border-lime-300/50 bg-lime-300/[0.05] px-4 py-4 text-left transition-colors hover:border-lime-200 hover:bg-lime-300/[0.1] sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        style={{ fontFamily: "var(--font-mono-tech)" }}
+      >
+        <span className="min-w-0">
+          <span className="block text-[9px] uppercase tracking-[0.3em] text-lime-200/70">
+            Ma este / élő
+          </span>
+          <span className="mt-2 block text-base uppercase leading-snug tracking-tight text-zinc-100 sm:text-xl">
+            Szilveszteri visszaszámláló, közös chat, Lucy élőben kommentál.
+          </span>
+          <span className="mt-1 block text-xs leading-5 text-zinc-400 sm:text-sm">
+            Gyere át éjfélre.
+          </span>
+        </span>
+        <span className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 border border-lime-300/65 bg-lime-300/[0.06] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-lime-200 transition-colors group-hover:border-lime-200 group-hover:bg-lime-300/[0.12] group-hover:text-lime-100">
+          Belépés
+          <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+        </span>
+      </Link>
+    </section>
+  )
+}
+
 function FullScreenLoader() {
   return (
     <div
@@ -333,6 +374,9 @@ function GuestHome() {
   return (
     <>
       <div className="mx-auto w-full pb-10 pt-0 sm:pb-32">
+        <div className="mx-auto mt-6 w-full max-w-5xl px-6 sm:mt-10">
+          <SzilveszterBanner />
+        </div>
         <section className="animate-fadeIn mx-auto mt-6 w-full max-w-5xl px-6 sm:mt-16">
           <div className="ml-auto max-w-3xl">
             <p className="text-right text-[19px] italic leading-[1.5] text-zinc-300 sm:text-[23px]" style={{ fontFamily: "var(--font-mono-tech)" }}>
@@ -651,6 +695,9 @@ function MemberHome({ session }: { session: SessionShape }) {
   return (
     <>
       <main className="animate-fadeIn mx-auto w-full max-w-6xl px-5 pb-24 pt-0 sm:px-8 sm:pb-32">
+        <div className="mx-auto mt-6 w-full max-w-5xl">
+          <SzilveszterBanner />
+        </div>
         <MemberGreeting greeting={plan?.greeting ?? "Szia. Jó, hogy itt vagy."} />
         {!loadingPlan && !error && usefulBlocks.map(block => (
           <OrderStatusBlockView key={"order-" + block.orderId} block={block} token={token} onReceived={handleReceived} />
