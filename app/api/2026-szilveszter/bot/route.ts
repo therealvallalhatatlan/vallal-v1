@@ -3,8 +3,11 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { guardWriteOperation } from "@/lib/systemGuard";
 
 const ROOM_ID = "szilveszter-2026";
-const MIN_INTERVAL_MS = 45_000;
-const RANDOM_INTERVAL_SPAN_MS = 90_000;
+// Live Lucy comments come from the assistant during the event. These
+// prewritten lines are only a fallback, so keep them rare: at most one
+// every 10 to 12 minutes after the latest Lucy message.
+const MIN_INTERVAL_MS = 600_000;
+const RANDOM_INTERVAL_SPAN_MS = 120_000;
 const LUCY_NAME = "Lucy";
 const LINES = [
   "Szia, Lucy vagyok, V asszisztense.",
