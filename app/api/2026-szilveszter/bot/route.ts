@@ -37,6 +37,8 @@ const LINES = [
   "Viszlát jövőre. Szó szerint.",
 ];
 
+export const dynamic = "force-dynamic";
+
 let localLockUntil = 0;
 
 function intervalForMessage(id: string) {
@@ -61,7 +63,6 @@ export async function POST(request: Request) {
       .select("id,created_at,body")
       .eq("room_id", ROOM_ID)
       .eq("display_name", LUCY_NAME)
-      .eq("sender_role", "broadcaster")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
