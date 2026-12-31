@@ -183,6 +183,11 @@ export async function POST(req: Request) {
     effectiveDisplayName = nickname.slice(0, 48);
   }
 
+  // Reserve broadcaster messages in the New Year's room for the server-side bot route.
+  if (roomId === 'szilveszter-2026' && effectiveRole === 'broadcaster') {
+    return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 });
+  }
+
   if (!effectiveDisplayName || !isSenderRole(effectiveRole) || !messageBody) {
     console.error('[LIVE CHAT API ERROR]', { step: 'validation', room_id: roomId, payload: { displayName, effectiveRole, messageBody } });
     return NextResponse.json({ ok: false, error: 'missing_fields', debug: 'display name or role missing' }, { status: 400 });
