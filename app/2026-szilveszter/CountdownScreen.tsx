@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Bot, Link2, Send, UserRound, X, Beer, Check } from "lucide-react";
 import { createClient } from "@/lib/browser";
 import styles from "./szilveszter.module.css";
@@ -17,18 +17,17 @@ type ChatMessage = {
 const ROOM_ID = "szilveszter-2026";
 const PAGE_URL = "https://vallalhatatlan.online/2026-szilveszter";
 const TARGET = new Date("2027-01-01T00:00:00+01:00").getTime();
-const CLIPS = ["/videos/nyul.mp4", "/videos/video3_vertical.mp4", "/videos/film2.mp4", "/videos/0420.mp4", "/videos/0819.mp4", "/videos/dd2.mp4"];
 
 function guestId() {
   try {
     let name = localStorage.getItem("vh_new_year_guest");
-    if (!name) {
-      name = "vendeg_" + Math.floor(1000 + Math.random() * 9000);
-      localStorage.setItem("vh_new_year_guest", name);
-    }
+    if (name?.startsWith("RABBIT-")) return name;
+    const existingNumber = name?.match(/(\d{4})$/)?.[1];
+    name = "RABBIT-" + (existingNumber || Math.floor(1000 + Math.random() * 9000));
+    localStorage.setItem("vh_new_year_guest", name);
     return name;
   } catch {
-    return "vendeg_" + Math.floor(1000 + Math.random() * 9000);
+    return "RABBIT-" + Math.floor(1000 + Math.random() * 9000);
   }
 }
 
@@ -43,15 +42,12 @@ export default function CountdownScreen() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [clip, setClip] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [amount, setAmount] = useState("1500");
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState("");
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const lastClip = useRef<string | null>(null);
   const remaining = Math.max(0, Math.floor((TARGET - now) / 1000));
   const hours = Math.floor(remaining / 3600);
   const minutes = Math.floor((remaining % 3600) / 60);
@@ -65,38 +61,6 @@ export default function CountdownScreen() {
 
   useEffect(() => setName(guestId()), []);
 
-  useEffect(() => {
-    let show: ReturnType<typeof setTimeout>;
-    let hide: ReturnType<typeof setTimeout>;
-    let cancelled = false;
-    const next = () => {
-      setClip(null);
-      show = setTimeout(() => {
-        if (cancelled) return;
-        const pool = CLIPS.filter((item) => item !== lastClip.current);
-        const chosen = pool[Math.floor(Math.random() * pool.length)] || CLIPS[0];
-        lastClip.current = chosen;
-        setClip(chosen);
-        hide = setTimeout(next, 5200 + Math.random() * 2800);
-      }, 2400 + Math.random() * 11500);
-    };
-    next();
-    return () => { cancelled = true; clearTimeout(show); clearTimeout(hide); };
-  }, []);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !clip) return;
-    const play = () => {
-      if (Number.isFinite(video.duration) && video.duration > 3) {
-        video.currentTime = Math.random() * Math.max(0, Math.min(video.duration - 2, 18));
-      }
-      void video.play().catch(() => undefined);
-    };
-    video.addEventListener("loadedmetadata", play, { once: true });
-    if (video.readyState >= 1) play();
-    return () => video.removeEventListener("loadedmetadata", play);
-  }, [clip]);
 
   const loadMessages = useCallback(async () => {
     try {
@@ -175,23 +139,18 @@ export default function CountdownScreen() {
 
   return (
     <main className={styles.page}>
+      <video className={styles.backgroundVideo} src="/videos/video3_vertical.mp4" autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+      <div className={styles.backgroundShade} aria-hidden="true" />
       <section className={styles.screen}>
         <header className={styles.header}>
           <div className={styles.brand}>
             <img src="/img/logo.png" alt="Vállalhatatlan" />
-            <span>VÁLLALHATATLAN.ONLINE</span>
           </div>
           <div className={styles.live}><i /> LIVE</div>
-          <div className={styles.date}>2026. 12. 31. CSÜTÖRTÖK</div>
         </header>
 
-        <div className={styles.video}>
-          {clip ? <video key={clip} ref={videoRef} src={clip} muted playsInline preload="metadata" /> : <div className={styles.noise} />}
-          <div className={styles.videoStamp}>SZILVESZTERI ADÁS / 001</div>
-        </div>
-
         <section className={`${styles.countdown} ${finalTen ? styles.finalTen : ""}`} aria-live="off">
-          <div className={styles.kicker}>HÁTRALEVŐ IDŐ AZ ÚJRAINDÍTÁSIG</div>
+          <div className={styles.kicker}>2026. 12. 31. CSÜTÖRTÖK</div>
           {remaining > 0 ? (
             <>
               <div className={styles.digits}>
