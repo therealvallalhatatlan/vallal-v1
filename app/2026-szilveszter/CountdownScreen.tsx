@@ -22,7 +22,7 @@ function guestId() {
   try {
     let name = localStorage.getItem("vh_new_year_guest");
     if (name?.startsWith("RABBIT-")) return name;
-    const existingNumber = name?.match(/(\d{4})$/)?.[1];
+    const existingNumber = name?.match(/(\\d{4})$/)?.[1];
     name = "RABBIT-" + (existingNumber || Math.floor(1000 + Math.random() * 9000));
     localStorage.setItem("vh_new_year_guest", name);
     return name;
@@ -53,6 +53,9 @@ export default function CountdownScreen() {
   const minutes = Math.floor((remaining % 3600) / 60);
   const seconds = remaining % 60;
   const finalTen = remaining > 0 && remaining <= 10;
+  const clockText = hours > 0
+    ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 250);
@@ -60,7 +63,6 @@ export default function CountdownScreen() {
   }, []);
 
   useEffect(() => setName(guestId()), []);
-
 
   const loadMessages = useCallback(async () => {
     try {
@@ -149,11 +151,13 @@ export default function CountdownScreen() {
           <div className={styles.live}><i /> LIVE</div>
         </header>
 
+        <div className={styles.date}>2026. 12. 31. CSÜTÖRTÖK</div>
+
         <section className={`${styles.countdown} ${finalTen ? styles.finalTen : ""}`} aria-live="off">
-          <div className={styles.kicker}>2026. 12. 31. CSÜTÖRTÖK</div>
           {remaining > 0 ? (
             <>
-              <div className={styles.digits}>
+              <div className={styles.countdownLabel}>HÁTRALEVŐ IDŐ AZ ÚJRAINDÍTÁSIG</div>
+              <div className={styles.digits} data-text={clockText}>
                 {hours > 0 && <><span>{String(hours).padStart(2, "0")}</span><b>:</b></>}
                 <span>{String(minutes).padStart(2, "0")}</span><b>:</b><span>{String(seconds).padStart(2, "0")}</span>
               </div>
@@ -208,7 +212,7 @@ export default function CountdownScreen() {
           <button className={styles.close} onClick={() => setSupportOpen(false)} aria-label="Bezárás"><X /></button>
           <h2>EGY SÖR V-NEK</h2>
           <p>Ha jól jött az idei adás, dobd be a következő kör árát.</p>
-          <label className={styles.amountLabel}>TÁMOGATÁS (FT)<input inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, "").slice(0, 7))} /></label>
+          <label className={styles.amountLabel}>TÁMOGATÁS (FT)<input inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\\D/g, "").slice(0, 7))} /></label>
           {paymentError && <p className={styles.error}>{paymentError}</p>}
           <button className={styles.modalAction} disabled={paying} onClick={() => void support()}>{paying ? "ÁTIRÁNYÍTÁS..." : "FIZETÉS STRIPE-PAL"}</button>
         </section>
