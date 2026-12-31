@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link2, Send, X, Beer, Check } from "lucide-react";
@@ -39,6 +39,10 @@ export default function CountdownScreen() {
   const [now, setNow] = useState(Date.now());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const chatRef = useRef<HTMLElement | null>(null);
+  const stickToBottomRef = useRef(true);
+  const initialScrollDoneRef = useRef(false);
+  const lastMessageIdRef = useRef<string | null>(null);
+  const [hasNewMessages, setHasNewMessages] = useState(false);
   const [name, setName] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -65,9 +69,38 @@ export default function CountdownScreen() {
 
   useEffect(() => setName(guestId()), []);
 
-  useEffect(() => {
+  const scrollChatToBottom = useCallback(() => {
     const chat = chatRef.current;
     if (chat) chat.scrollTop = chat.scrollHeight;
+    stickToBottomRef.current = true;
+    setHasNewMessages(false);
+  }, []);
+
+  const handleChatScroll = useCallback(() => {
+    const chat = chatRef.current;
+    if (!chat) return;
+    const distanceFromBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    stickToBottomRef.current = distanceFromBottom <= 100;
+    if (stickToBottomRef.current) setHasNewMessages(false);
+  }, []);
+
+  useEffect(() => {
+    const chat = chatRef.current;
+    if (!chat || messages.length === 0) return;
+    const lastId = messages[messages.length - 1].id;
+    const isNewMessage = lastId !== lastMessageIdRef.current;
+    lastMessageIdRef.current = lastId;
+    if (!initialScrollDoneRef.current) {
+      initialScrollDoneRef.current = true;
+      chat.scrollTop = chat.scrollHeight;
+      return;
+    }
+    if (!isNewMessage) return;
+    if (stickToBottomRef.current) {
+      chat.scrollTop = chat.scrollHeight;
+    } else {
+      setHasNewMessages(true);
+    }
   }, [messages]);
 
   const loadMessages = useCallback(async () => {
@@ -112,6 +145,8 @@ export default function CountdownScreen() {
       });
       const json = await response.json();
       if (!response.ok || !json?.ok) throw new Error(json?.error || "Nem sikerĂĽlt elkĂĽldeni.");
+      stickToBottomRef.current = true;
+      setHasNewMessages(false);
       setMessages((current) => [...current.filter((item) => item.id !== json.message.id), json.message].slice(-40));
       setDraft("");
     } catch (e) { setError(e instanceof Error ? e.message : "HĂˇlĂłzati hiba."); }
@@ -194,7 +229,7 @@ export default function CountdownScreen() {
           ) : <div className="font-mono text-[clamp(88px,25vw,132px)] font-black leading-[.95] tracking-[-.1em] text-[#e5f5e9] [text-shadow:0_0_20px_rgba(180,255,205,.3),0_2px_12px_#000]">2027</div>}
         </section>
 
-        <section ref={chatRef} className={`${styles.chatPane} flex min-h-0 flex-col overflow-y-auto overscroll-contain border-b border-[rgba(210,240,218,.56)] [scrollbar-color:rgba(210,240,218,.38)_transparent] [scrollbar-width:thin]`} aria-label="Élő üzenőfal">
+        <section ref={chatRef} onScroll={handleChatScroll} className={`${styles.chatPane} relative flex min-h-0 flex-col overflow-y-auto overscroll-contain border-b border-[rgba(210,240,218,.56)] [scrollbar-color:rgba(210,240,218,.38)_transparent] [scrollbar-width:thin]`} aria-label="Élő üzenőfal">
           <div className="mt-auto flex flex-col">
           {messages.map((item) => {
             const bot = item.sender_role === "broadcaster";
@@ -208,6 +243,11 @@ export default function CountdownScreen() {
           })}
           {messages.length === 0 && <div className="border-t border-[rgba(210,240,218,.42)] px-1 py-[18px] text-center text-xs text-[#d0ddd3] [text-shadow:0_1px_5px_#000]">A vonal nyitva. Te lehetsz az első.</div>}
           </div>
+          {hasNewMessages && (
+            <button type="button" onClick={scrollChatToBottom} className="sticky bottom-2 z-10 mx-auto mt-2 shrink-0 rounded-full border border-[#d1e5d6] bg-[rgba(3,8,5,.88)] px-4 py-1.5 text-[11px] font-black tracking-[.08em] text-[#edf5ef] shadow-[0_0_14px_rgba(190,255,210,.18)] backdrop-blur-[5px] transition-colors hover:bg-[#dcefe1] hover:text-[#07100a]">
+              ÚJ ÜZENET ↓
+            </button>
+          )}
         </section>
         </div>
 
