@@ -3,6 +3,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { guardWriteOperation } from "@/lib/systemGuard";
 
 const ROOM_ID = "szilveszter-2026";
+// The New Year event is over. The random fallback bot is permanently
+// disabled so open tabs cannot keep posting prewritten lines. Live Lucy
+// messages still go through the separate protected endpoint.
+const BOT_ENABLED = false;
 // Live Lucy comments come from the assistant during the event. These
 // prewritten lines are only a fallback, so keep them rare: at most one
 // every 10 to 12 minutes after the latest Lucy message.
@@ -50,6 +54,10 @@ function intervalForMessage(id: string) {
 }
 
 export async function POST(request: Request) {
+  if (!BOT_ENABLED) {
+    return NextResponse.json({ ok: true, skipped: true, disabled: true });
+  }
+
   const blocked = await guardWriteOperation(request as any);
   if (blocked) return blocked;
 
